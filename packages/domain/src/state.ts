@@ -1,0 +1,52 @@
+import type { DomainEvent } from "./model.ts";
+
+/** Storage contract every ledger backend implements (local SQLite, Fabric world state, tests). */
+export interface Repository {
+  get<T>(key: string): Promise<T | null>;
+  put(key: string, value: unknown): Promise<void>;
+  /** All entities whose key starts with `prefix` (for example "lot:"), keyed by full key. */
+  list<T>(prefix: string): Promise<Record<string, T>>;
+}
+
+/**
+ * The part of a Repository that command execution uses. Synchronous reads and writes are
+ * accepted as well, so a backend can stage writes in memory and commit them itself.
+ */
+export interface CommandStore {
+  get(key: string): unknown;
+  put(key: string, value: unknown): unknown;
+}
+
+/**
+ * Transaction-local view of the ledger. Reads see this transaction's own earlier writes (Fabric
+ * proposals don't), and nothing reaches the store until `flush`, so a command that throws
+ * leaves no partial writes behind.
+ */
+export class WorkingState {
+  readonly repo: CommandStore;
+  readonly cache = new Map<string, unknown>();
+  readonly writes = new Map<string, unknown>();
+  readonly events: DomainEvent[] = [];
+
+  constructor(repo: CommandStore) {
+    this.repo = repo;
+  }
+
+  async get<T>(key: string): Promise<T | null> {
+    if (!this.cache.has(key)) this.cache.set(key, await this.repo.get(key));
+    return structuredClone(this.cache.get(key)) as T | null;
+  }
+
+  put(key: string, value: unknown): void {
+    this.cache.set(key, structuredClone(value));
+    this.writes.set(key, structuredClone(value));
+  }
+
+  event(type: string, data: Record<string, unknown>): void {
+    this.events.push({ type, ...data });
+  }
+
+  async flush(): Promise<void> {
+    for (const [key, value] of this.writes) await this.repo.put(key, value);
+  }
+}

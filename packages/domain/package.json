@@ -1,0 +1,23 @@
+{
+  "name": "@lotus/domain",
+  "version": "0.2.0",
+  "description": "LOTUS business rules: commands, stock and permit invariants, anonymous signals and read projections",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./crypto": "./src/crypto.ts",
+    "./fda": "./src/fda.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p .",
+    "test": "node --test \"test/*.test.ts\""
+  },
+  "dependencies": {
+    "ethers": "^6.17.0",
+    "poseidon-lite": "^0.3.0",
+    "snarkjs": "^0.7.6"
+  },
+  "devDependencies": {
+    "@lotus/zk": "0.1.0"
+  }
+}
