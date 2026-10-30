@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { newPatientSecret, commitmentAt, newPermit } from "@lotus/zk";
+import { countRequest } from "./pace.ts";
 
 export const PASSWORD = "Supply-flow-passphrase-42";
 
@@ -11,6 +12,7 @@ export function apiClient(base: string) {
   let csrf = "";
   const client = {
     async call(path: string, body?: unknown, method = body === undefined ? "GET" : "POST") {
+      countRequest();
       const response = await fetch(`${base}/api${path}`, {
         method,
         headers: {

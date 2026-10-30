@@ -1,5 +1,6 @@
 import type { Browser, BrowserContext, Page } from "playwright";
 import { PASSWORD, emailOf, type StaffKey } from "./api.ts";
+import { countRequest, settle } from "./pace.ts";
 
 export const log = (message: string) => console.log(`  ok  ${message}`);
 
@@ -26,6 +27,9 @@ export async function openContext(
     reducedMotion: "reduce",
     acceptDownloads: true,
   });
+  context.on("request", (request) => {
+    if (new URL(request.url()).pathname.startsWith("/api/")) countRequest();
+  });
   await context.addInitScript(
     (value) => localStorage.setItem("lotus.theme", value),
     options.theme ?? "light",
@@ -35,6 +39,7 @@ export async function openContext(
 
 /** Signs in through the real login form. */
 export async function signIn(context: BrowserContext, key: StaffKey): Promise<Page> {
+  await settle();
   const page = await context.newPage();
   await page.goto("/login?next=/console/overview");
   await page.getByLabel("Email").fill(emailOf(key));
@@ -46,11 +51,19 @@ export async function signIn(context: BrowserContext, key: StaffKey): Promise<Pa
 
 /** Client-side navigation, so one page visits every section without reloading the app. */
 export async function goTo(page: Page, section: string) {
+  await settle();
   await page.evaluate((path) => {
     history.pushState({}, "", path);
     dispatchEvent(new PopStateEvent("popstate"));
   }, `/console/${section}`);
-  await page.locator("main h1").first().waitFor();
+  await page
+    .locator("main h1")
+    .first()
+    .waitFor({ timeout: 10_000 })
+    .catch(async (error) => {
+      const text = (await page.locator("body").innerText()).slice(0, 300);
+      throw new Error(`${section} did not open at ${page.url()}: ${text}`, { cause: error });
+    });
 }
 
 export async function choose(page: Page, label: string | RegExp, option: string | RegExp) {
