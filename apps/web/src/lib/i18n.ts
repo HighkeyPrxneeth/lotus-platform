@@ -1,29 +1,42 @@
-/** Patient-facing recall messages in regional languages. Add keys to `messages` as needed. */
+/** Patient-facing text in English and three regional languages. */
+import { en, type MessageKey } from "./messages/en";
+
 export const LANGUAGES = { en: "English", hi: "हिन्दी", kn: "ಕನ್ನಡ", te: "తెలుగు" } as const;
 export type Language = keyof typeof LANGUAGES;
+export type { MessageKey };
 
-const messages = {
-  affectedTitle: {
-    en: "A medicine you received has been recalled",
-    hi: "आपको दी गई एक दवा वापस मंगाई गई है",
-    kn: "ನೀವು ಪಡೆದ ಒಂದು ಔಷಧವನ್ನು ಹಿಂಪಡೆಯಲಾಗಿದೆ",
-    te: "మీరు తీసుకున్న ఒక మందును రీకాల్ చేశారు",
-  },
-  affectedBody: {
-    en: "Do not stop any medicine on your own. Contact your doctor or pharmacy today.",
-    hi: "अपनी मर्ज़ी से कोई दवा बंद न करें। आज ही अपने डॉक्टर या फ़ार्मेसी से संपर्क करें।",
-    kn: "ನೀವಾಗಿಯೇ ಯಾವುದೇ ಔಷಧ ನಿಲ್ಲಿಸಬೇಡಿ. ಇಂದೇ ನಿಮ್ಮ ವೈದ್ಯರು ಅಥವಾ ಫಾರ್ಮಸಿಯನ್ನು ಸಂಪರ್ಕಿಸಿ.",
-    te: "మీ అంతట మీరు ఏ మందునూ ఆపకండి. ఈరోజే మీ డాక్టర్ లేదా ఫార్మసీని సంప్రదించండి.",
-  },
-  safeTitle: {
-    en: "You're not affected by any recall",
-    hi: "आप किसी भी रिकॉल से प्रभावित नहीं हैं",
-    kn: "ಯಾವುದೇ ಹಿಂಪಡೆಯುವಿಕೆ ನಿಮ್ಮ ಮೇಲೆ ಪರಿಣಾಮ ಬೀರಿಲ್ಲ",
-    te: "ఏ రీకాల్ కూడా మీకు వర్తించదు",
-  },
-} satisfies Record<string, Record<Language, string>>;
+export type Catalog = Partial<Record<MessageKey, string>>;
 
-export type MessageKey = keyof typeof messages;
+const catalogs: Partial<Record<Language, Catalog>> = { en };
 
-export const t = (key: MessageKey, language: Language = "en"): string =>
-  messages[key][language] ?? messages[key].en;
+export const isLanguage = (value: string | null): value is Language =>
+  value !== null && Object.hasOwn(LANGUAGES, value);
+
+/** Looks a message up, filling `{name}` placeholders from `values`. */
+export function t(
+  key: MessageKey,
+  language: Language = "en",
+  values?: Record<string, string | number>,
+): string {
+  const template = catalogs[language]?.[key] ?? en[key];
+  if (!values) return template;
+  return template.replace(/\{(\w+)\}/g, (match, name: string) =>
+    String(values[name] ?? match),
+  );
+}
+
+/** "3 minutes ago" in the patient's language. */
+export function relativeTime(ms: number, language: Language, now = Date.now()): string {
+  const format = new Intl.RelativeTimeFormat(language, { numeric: "auto" });
+  const seconds = Math.round((ms - now) / 1000);
+  const abs = Math.abs(seconds);
+  if (abs < 60) return format.format(0, "minute");
+  if (abs < 3600) return format.format(Math.round(seconds / 60), "minute");
+  if (abs < 86_400) return format.format(Math.round(seconds / 3600), "hour");
+  return format.format(Math.round(seconds / 86_400), "day");
+}
+
+export const dateIn = (seconds: number, language: Language) =>
+  new Intl.DateTimeFormat(language, { day: "numeric", month: "short", year: "numeric" }).format(
+    new Date(seconds * 1000),
+  );

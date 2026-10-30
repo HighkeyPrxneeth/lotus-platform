@@ -1,0 +1,89 @@
+import { useState } from "react";
+import { Callout, QrScanner, Sheet, Spinner, toast } from "@/design";
+import { errorMessage } from "@/lib/api/client";
+import { keptReceipt, readCredential, verifyReceipt } from "@/lib/credentials";
+import { matching } from "@/lib/recalls";
+import { saveVault } from "@/lib/vault";
+import { useRecallCheck } from "../recall-context";
+import { PhoneSheet } from "../ui";
+import { useT, useVault } from "../vault-context";
+
+interface ImportSheetProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}
+
+/** One door for both credentials: the code itself says whether it's a permit or a receipt. */
+export function ImportSheet({ open, onOpenChange }: ImportSheetProps) {
+  const t = useT();
+  const { transact } = useVault();
+  const { feed, refresh } = useRecallCheck();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const accept = async (text: string) => {
+    setBusy(true);
+    setError(null);
+    try {
+      const credential = readCredential(text, feed?.network);
+      if (credential.kind === "permit") {
+        const { permit } = credential;
+        await transact(async (wallet) => {
+          if (wallet.permits.some((saved) => saved.id === permit.id))
+            throw new Error(t("importDuplicatePermit"));
+          const next = { ...wallet, permits: [...wallet.permits, permit] };
+          await saveVault(next);
+          return [next, undefined];
+        });
+        toast.success(t("importedPermit"));
+      } else {
+        const { receipt } = credential;
+        // The freshest feed, because the fill may have been recorded moments ago.
+        const latest = (await refresh()) ?? feed;
+        if (!latest) throw new Error(t("importNeedFeed"));
+        await verifyReceipt(receipt, latest);
+        await transact(async (wallet) => {
+          if (!matching(wallet, latest).some((leaf) => leaf.commitment === receipt.commitment))
+            throw new Error(t("importNotMine"));
+          const kept = wallet.receipts.filter((saved) => saved.id !== receipt.id);
+          const next = { ...wallet, receipts: [...kept, keptReceipt(receipt)] };
+          await saveVault(next);
+          return [next, undefined];
+        });
+        toast.success(t("importedReceipt"));
+      }
+      onOpenChange(false);
+    } catch (failure) {
+      setError(errorMessage(failure));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Sheet
+      open={open}
+      onOpenChange={(next) => {
+        setError(null);
+        onOpenChange(next);
+      }}
+    >
+      <PhoneSheet title={t("importTitle")} description={t("importBody")}>
+        <div className="grid gap-3 p-4">
+          <QrScanner
+            onResult={accept}
+            scanLabel={t("importScan")}
+            pasteLabel={t("importPaste")}
+            pastePlaceholder={t("importPlaceholder")}
+          />
+          {busy && (
+            <p className="flex items-center gap-2 text-base text-fg-muted" role="status">
+              <Spinner /> {t("importChecking")}
+            </p>
+          )}
+          {error && <Callout tone="danger">{error}</Callout>}
+        </div>
+      </PhoneSheet>
+    </Sheet>
+  );
+}
