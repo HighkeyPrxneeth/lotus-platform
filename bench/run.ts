@@ -10,8 +10,9 @@ import type { GatewayConfig } from "../network/lib/identities.ts";
 import { SMOKE_CHANNEL } from "../network/lib/settings.ts";
 import { decode, Gateways } from "../network/test/support.ts";
 import { WATCHED_CONTAINERS, writeCaliperConfig } from "./caliper-config.ts";
-import { buildPlan, DEFAULT_SECONDS } from "./plan.ts";
+import { buildPlan, commitmentsPerWorker, DEFAULT_SECONDS } from "./plan.ts";
 import { prepareFixture } from "./prepare.ts";
+import { probeReads } from "./probe.ts";
 import { reconcile } from "./reconcile.ts";
 import { failureCauses, resultsTable, roundResult } from "./report.ts";
 import { startCpuSampler } from "./sampler.ts";
@@ -99,10 +100,15 @@ async function main() {
   const runId = `b${stamp}${randomBytes(2).toString("hex")}`;
   const dir = join(ROOT, "test-results/caliper", runId);
   mkdirSync(dir, { recursive: true });
-  const plan = buildPlan(seconds);
 
   step(`Run ${runId}: preparing fixtures`);
-  const { fixture, staff } = await prepareFixture(config, runId, plan);
+  const { fixture, staff } = await prepareFixture(config, runId, commitmentsPerWorker(seconds));
+  const capacity = await probeReads(config, staff.find((s) => s.role === "pharmacy")!.identity);
+  step(
+    `Probed ${capacity.feedTps.toFixed(1)} feeds/s and ${capacity.snapshotTps.toFixed(1)} ` +
+      `snapshots/s on ${capacity.lots} lots, ${capacity.leaves} leaves`,
+  );
+  const plan = buildPlan(seconds, capacity);
   const { network, benchmark } = writeCaliperConfig(config, plan, fixture, staff, dir, BENCH_DIR);
 
   step(`Fixtures ready; running ${plan.length} rounds of about ${seconds}s`);
@@ -119,6 +125,7 @@ async function main() {
     seconds,
     durationSeconds: Math.round((Date.now() - started) / 1000),
     ledgerBefore: before,
+    capacity,
     ledgerAfter: after,
     reconciliation,
     results,
