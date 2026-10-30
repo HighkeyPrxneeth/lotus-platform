@@ -2,7 +2,7 @@ import { writeFileSync } from "node:fs";
 import type { Browser, Page } from "playwright";
 import { issuePrescription, stockLot, type Client, type StaffKey } from "./api.ts";
 import type { Stack } from "./stack.ts";
-import { collectProblems, goTo, log, openContext, signIn } from "./ui.ts";
+import { collectProblems, goTo, log, openContext, pasteInto, signIn } from "./ui.ts";
 
 const ROLE_SECTIONS: Partial<Record<StaffKey, string[]>> = {
   manufacturer: ["overview", "lots", "shipments", "inventory", "returns", "losses", "documents"],
@@ -33,11 +33,6 @@ export interface GalleryOptions {
 
 const packCode = (lotNumber: string, code: string) =>
   JSON.stringify({ code, lotNumber, namespace: "NDC" });
-
-async function paste(page: Page, label: string, value: string) {
-  await page.getByLabel(label).fill(value);
-  await page.getByRole("button", { name: "Use code" }).click();
-}
 
 async function checkOverflow(page: Page, label: string, problems: string[]) {
   const overflow = await page.evaluate(
@@ -130,8 +125,8 @@ export async function captureGallery(options: GalleryOptions) {
         }
         if (role === "pharmacy") {
           await goTo(page, "counter");
-          await paste(page, "Paste the patient code", refills.code(commitment++));
-          await paste(page, "Paste the pack code", packCode(lot.lotNumber, lot.code));
+          await pasteInto(page, "Paste the patient code", refills.code(commitment++));
+          await pasteInto(page, "Paste the pack code", packCode(lot.lotNumber, lot.code));
           await page.getByLabel("Quantity in base units").fill("2");
           await shot("counter-confirm");
           await page.getByRole("button", { name: "Dispense" }).click();
@@ -140,8 +135,8 @@ export async function captureGallery(options: GalleryOptions) {
           await shot("counter-receipt");
           await page.getByRole("button", { name: "Next patient" }).click();
 
-          await paste(page, "Paste the patient code", refills.code(commitment++));
-          await paste(page, "Paste the pack code", packCode("LSN-8802", "0172-3759"));
+          await pasteInto(page, "Paste the patient code", refills.code(commitment++));
+          await pasteInto(page, "Paste the pack code", packCode("LSN-8802", "0172-3759"));
           await page.getByText("Recalled lot. Do not dispense.").first().waitFor();
           await shot("counter-recalled");
           await page.reload();
@@ -149,8 +144,8 @@ export async function captureGallery(options: GalleryOptions) {
           await page.getByRole("tab", { name: "Batch" }).click();
           const items = page.getByRole("list", { name: "Queued fills" }).getByRole("listitem");
           const queue = async (code: string, units: string, position: number) => {
-            await paste(page, "Paste the patient code", code);
-            await paste(page, "Paste the pack code", packCode(lot.lotNumber, lot.code));
+            await pasteInto(page, "Paste the patient code", code);
+            await pasteInto(page, "Paste the pack code", packCode(lot.lotNumber, lot.code));
             await page.getByLabel("Quantity in base units").fill(units);
             await page.getByRole("button", { name: "Add to batch" }).click();
             await items.nth(position - 1).waitFor();

@@ -133,7 +133,9 @@ export function overviewStats(workspace: Workspace): OverviewStat[] {
         {
           label: "Lots registered",
           value: String(lots.length),
-          hint: lots.length ? "Open the registry for detail" : "Register your first lot",
+          hint: lots.length
+            ? `${lots.filter((lot) => !lot.recallId && lot.expiry > nowSeconds()).length} active`
+            : "Register your first lot",
           icon: <Package />,
         },
         unitsAvailable(own),

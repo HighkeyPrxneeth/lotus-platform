@@ -1,5 +1,5 @@
 import type { Browser, BrowserContext, Page } from "playwright";
-import { PASSWORD, emailOf, type StaffKey } from "./api.ts";
+import { PASSWORD, emailOf, type Client, type StaffKey } from "./api.ts";
 import { countRequest, settle } from "./pace.ts";
 
 export const log = (message: string) => console.log(`  ok  ${message}`);
@@ -85,4 +85,18 @@ export const fileUpload = (name: string, text: string) => ({
 
 export async function toastSays(page: Page, text: string | RegExp) {
   await page.getByText(text).first().waitFor();
+}
+
+export async function pasteInto(page: Page, label: string, value: string) {
+  await page.getByLabel(label).fill(value);
+  await page.getByRole("button", { name: "Use code" }).click();
+}
+
+/** The caller's own stock record for a lot, read from the ledger rather than the screen. */
+export async function stockFor(client: Client, lotId: string) {
+  const { stocks, user } = await client.workspace();
+  return stocks.find(
+    (stock: { lotId: string; orgId: string }) =>
+      stock.lotId === lotId && stock.orgId === user.orgId,
+  );
 }
