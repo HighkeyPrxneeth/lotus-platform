@@ -33,6 +33,9 @@ export async function collectStatus(): Promise<{ rows: Row[]; healthy: boolean }
   const running = (service: string) =>
     containers.some((c) => c.service === service && c.state === "running");
   const toolsUp = running("tools");
+  const unqueried = toolsUp
+    ? "peer not running"
+    : "tools container stopped; run npm run network:up";
   const [heights, committed, firefly, ipfs] = await Promise.all([
     Promise.all(
       ORGS.map((org) => (toolsUp && running(org.service) ? settle(channelHeight(org)) : null)),
@@ -58,11 +61,7 @@ export async function collectStatus(): Promise<{ rows: Row[]; healthy: boolean }
       component: `channel ${CHANNEL} @ ${org.peer}`,
       state: typeof height === "number" ? "ok" : "down",
       detail:
-        typeof height === "number"
-          ? `height ${height}`
-          : height
-            ? firstLine(height)
-            : "peer not running",
+        typeof height === "number" ? `height ${height}` : height ? firstLine(height) : unqueried,
     });
   });
   rows.push({
@@ -75,7 +74,7 @@ export async function collectStatus(): Promise<{ rows: Row[]; healthy: boolean }
           : "missing",
     detail:
       committed === undefined
-        ? "peer not running"
+        ? unqueried
         : committed instanceof Error
           ? firstLine(committed)
           : committed

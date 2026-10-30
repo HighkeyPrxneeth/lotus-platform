@@ -32,6 +32,7 @@ services:
   # Fabric CLI tools; network/cli.ts runs cryptogen, configtxgen, osnadmin and peer commands here.
   tools:
     image: lotus/fabric-tools:3.1.5
+    restart: unless-stopped
     build:
       context: fabric
       dockerfile: tools.Dockerfile
