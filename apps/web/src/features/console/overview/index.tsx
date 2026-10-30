@@ -21,6 +21,7 @@ import { formatDate, isExpired } from "@/lib/format";
 import { recallClassNames, roleName } from "@/lib/roles";
 import { heldLots } from "@/lib/supply";
 import { NextActions } from "./NextActions";
+import { RolePanel } from "./RolePanel";
 import { overviewStats } from "./stats";
 
 function lotState(lot: Lot) {
@@ -123,6 +124,8 @@ export default function OverviewSection() {
           ),
         )}
       </div>
+
+      {data && <RolePanel workspace={data} />}
 
       {data && SUPPLY_ROLES.includes(data.user.role) ? (
         <div className="mt-8 grid grid-cols-1 items-start gap-4 lg:grid-cols-[3fr_2fr] lg:*:only:col-span-2">

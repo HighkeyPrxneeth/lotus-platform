@@ -1,4 +1,4 @@
-import { getCsrfToken, request, RETRYABLE_CODES, isApiError } from "./client";
+import { ApiError, getCsrfToken, request, RETRYABLE_CODES, isApiError } from "./client";
 import { bytesToBase64 } from "../encoding";
 import type {
   AnonymousUpload,
@@ -138,6 +138,13 @@ export async function uploadDocument(file: File, isPublic = true): Promise<Docum
 
 /** Documents download through a plain link so the browser handles the file. */
 export const documentUrl = (id: string) => `/api/documents/${encodeURIComponent(id)}`;
+
+/** The ledger-recorded SHA-256 of a document, read from its headers without downloading it. */
+export async function getDocumentDigest(id: string): Promise<string | null> {
+  const response = await fetch(documentUrl(id), { method: "HEAD", credentials: "same-origin" });
+  if (!response.ok) throw new ApiError("NOT_FOUND", response.status);
+  return response.headers.get("X-Content-SHA256");
+}
 
 export const getDraft = <T>(id: string) =>
   request<{ draft: T | null }>(`/drafts/${encodeURIComponent(id)}`);
