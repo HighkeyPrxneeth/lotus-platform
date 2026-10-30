@@ -1,14 +1,6 @@
 import { ArrowDownToLine, Check, Inbox, X } from "lucide-react";
 import { useMemo, useState } from "react";
-import {
-  Button,
-  Callout,
-  DataTable,
-  EmptyState,
-  PageHeader,
-  Section,
-  type Column,
-} from "@/design";
+import { Button, Callout, DataTable, EmptyState, PageHeader, Section, type Column } from "@/design";
 import { useConsoleSection } from "@/app/console/useConsoleSection";
 import { useWorkspace } from "@/lib/api/queries";
 import type { Shipment, Workspace } from "@/lib/api/types";

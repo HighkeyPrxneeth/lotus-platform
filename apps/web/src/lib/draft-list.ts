@@ -29,9 +29,15 @@ export function useDraftList<Item>(id: string | undefined, limit = 300) {
     isPending: query.isPending,
     error: query.error,
     write,
+    /** Newest first, for logs. */
     append: async (item: Item) => {
       const latest = (await getDraft<DraftList<Item>>(id!)).draft?.items ?? [];
       await write([item, ...latest].slice(0, limit));
+    },
+    /** Oldest first, for queues whose order matters. */
+    enqueue: async (item: Item) => {
+      const latest = (await getDraft<DraftList<Item>>(id!)).draft?.items ?? [];
+      await write([...latest, item]);
     },
   };
 }
