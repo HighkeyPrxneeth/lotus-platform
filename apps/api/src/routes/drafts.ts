@@ -1,0 +1,40 @@
+import { Router } from "express";
+import type { AppContext } from "../context.ts";
+import { actorOf, authenticated } from "../http/auth.ts";
+
+const MAX_DRAFT_LENGTH = 200_000;
+
+/**
+ * Per-user form drafts. Drafts can hold permit secrets typed into a dispense form, so
+ * they are sealed at rest and an upsert never overwrites another user's draft id.
+ */
+export function draftRoutes({ db, vault }: AppContext): Router {
+  const router = Router();
+
+  router.put("/drafts/:id", authenticated, (req, res) => {
+    const user = actorOf(req.user);
+    const serialized = JSON.stringify(req.body);
+    if (serialized.length > MAX_DRAFT_LENGTH)
+      return void res.status(413).json({ error: { message: "Draft is too large." } });
+    db.prepare(
+      "INSERT INTO drafts VALUES(?,?,?,?) ON CONFLICT(id) DO UPDATE SET value=excluded.value,updatedAt=excluded.updatedAt WHERE drafts.userId=excluded.userId",
+    ).run(
+      String(req.params.id).slice(0, 100),
+      user.id,
+      vault.seal(Buffer.from(serialized)).toString("base64"),
+      Date.now(),
+    );
+    res.json({ ok: true });
+  });
+
+  router.get("/drafts/:id", authenticated, (req, res) => {
+    const row = db
+      .prepare("SELECT value FROM drafts WHERE id=? AND userId=?")
+      .get(String(req.params.id), actorOf(req.user).id) as { value: string } | undefined;
+    res.json({
+      draft: row ? JSON.parse(vault.open(Buffer.from(row.value, "base64")).toString()) : null,
+    });
+  });
+
+  return router;
+}

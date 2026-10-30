@@ -1,0 +1,56 @@
+import { Router } from "express";
+import type { AppContext } from "../context.ts";
+import { asyncRoute } from "../http/errors.ts";
+
+const DAY_SECONDS = 86_400;
+
+/**
+ * Anonymous reads. The feed is the domain's public projection (no operational lot
+ * fields); verify adds custody legs reduced to roles and day-rounded dates.
+ */
+export function publicRoutes({ ledger, keys }: AppContext): Router {
+  const router = Router();
+
+  router.get(
+    "/public/feed",
+    asyncRoute(async (_req, res) => {
+      res.json({ ...(await ledger.publicFeed()), receiptKey: keys.receiptPublicJwk });
+    }),
+  );
+
+  router.get(
+    "/public/verify",
+    asyncRoute(async (req, res) => {
+      const { code, lot, namespace } = req.query;
+      const feed = await ledger.publicFeed();
+      const matches = feed.lots.filter(
+        (l) => l.code === code && l.lotNumber === lot && (!namespace || l.namespace === namespace),
+      );
+      const isMatch = (lotId: string) => matches.some((l) => l.id === lotId);
+      const scope = await ledger.snapshot(ledger.publicReader());
+      const roleOf = (orgId: string | null) =>
+        scope.organizations.find((o) => o.id === orgId)?.type;
+      const custody = scope.shipments
+        .filter((s) => isMatch(s.lotId))
+        .map((s) => ({
+          lotId: s.lotId,
+          status: s.status,
+          fromRole: roleOf(s.fromOrgId),
+          toRole: roleOf(s.toOrgId),
+          day: Math.floor(s.createdAt / DAY_SECONDS) * DAY_SECONDS,
+        }));
+      res.json({
+        matches,
+        custody,
+        recalls: feed.recalls.filter((r) => r.lotId !== undefined && isMatch(r.lotId)),
+        checkedAt: Date.now(),
+      });
+    }),
+  );
+
+  router.get("/public/safety-key", (_req, res) => {
+    res.json({ jwk: keys.safetyPublicJwk });
+  });
+
+  return router;
+}

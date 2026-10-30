@@ -1,0 +1,72 @@
+import type { LedgerMode } from "../config.ts";
+import type {
+  Actor,
+  CommandResult,
+  DomainOptions,
+  PublicFeed,
+  RegisteredActor,
+  Snapshot,
+} from "../domain/types.ts";
+import type { ActivityLog } from "../services/activity.ts";
+
+export type Transport = "sqlite" | "firefly" | "fabric-gateway";
+
+export interface PeerStatus {
+  name: string;
+  org: string;
+  status: "up" | "down";
+}
+
+/** Public ledger health. Built from a fixed set of fields; never carries secrets or records. */
+export interface LedgerStatus {
+  mode: LedgerMode;
+  network: string;
+  channel?: string;
+  chaincode?: string;
+  height: number;
+  peers: PeerStatus[];
+  firefly?: { status: "up" | "down"; namespaces: string[] };
+  ipfs?: { status: "up" | "down"; peerId?: string };
+  checkedAt: number;
+}
+
+export interface FireFlyHealth {
+  configured: boolean;
+  connected: boolean;
+  error?: string;
+}
+
+/**
+ * A ledger backend as the HTTP layer sees it. The local ledger commits to SQLite; the
+ * Fabric ledger commits through FireFly or the Fabric Gateway and never falls back.
+ */
+export interface Ledger {
+  readonly mode: LedgerMode;
+  readonly transport: Transport;
+  readonly options: DomainOptions;
+  /** Committed-command feed behind /api/ledger/activity and /api/ledger/stream. */
+  readonly activity: ActivityLog;
+
+  run(
+    actor: Actor,
+    command: string,
+    payload: Record<string, unknown>,
+    requestId: string,
+  ): Promise<CommandResult>;
+  snapshot(actor: Actor): Promise<Snapshot>;
+  publicFeed(): Promise<PublicFeed>;
+  /** Reads one entity. Fabric serves only the public projection of lots, orgs and documents. */
+  get<T>(key: string, actor?: Actor): Promise<T | null>;
+  /** The scope /api/public/verify reads custody through. */
+  publicReader(): Actor;
+  /** Chooses the first operator's id and checks the ledger can accept a first-run setup. */
+  prepareOperatorSetup(): Promise<string>;
+  /** Gives an invited staff member a ledger identity after their actor is registered. */
+  enrollIdentity(operator: Actor, actor: Actor): Promise<void>;
+  /** Writes a staff actor record directly; used for the first-run operator. */
+  recordActor(actor: RegisteredActor): Promise<void>;
+  height(): Promise<number>;
+  status(): Promise<Omit<LedgerStatus, "ipfs" | "checkedAt">>;
+  fireflyHealth(): Promise<FireFlyHealth>;
+  close(): Promise<void>;
+}

@@ -1,0 +1,119 @@
+import { existsSync } from "node:fs";
+import { isAbsolute, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+export type LedgerMode = "local" | "fabric";
+export type Profile = "dev" | "local" | "sandbox" | "fabric";
+
+export interface Config {
+  mode: LedgerMode;
+  sandbox: boolean;
+  dataDir: string;
+  dbPath: string;
+  host: string;
+  port: number;
+  fabricConfigPath: string | null;
+  fireflyConfigPath: string | null;
+  ipfsApi: string | null;
+  webDist: string | null;
+  secureCookies: boolean;
+  /** SSE comment interval; keeps proxies and browsers from dropping idle streams. */
+  heartbeatMs: number;
+}
+
+/** Thrown when the process cannot start; main prints the message as a single line. */
+export class StartupError extends Error {}
+
+export const repoRoot = fileURLToPath(new URL("../../../", import.meta.url));
+const fromRoot = (path: string) => (isAbsolute(path) ? path : resolve(repoRoot, path));
+
+export const DEFAULT_FABRIC_CONFIG = "network/.state/gateway.json";
+export const DEFAULT_FIREFLY_CONFIG = "network/.state/firefly.json";
+export const DEFAULT_IPFS_API = "http://127.0.0.1:15001";
+
+const PROFILE_DEFAULTS: Record<
+  Profile,
+  { mode: LedgerMode; sandbox: boolean; dataDir: string; port: number }
+> = {
+  dev: { mode: "local", sandbox: false, dataDir: ".lotus-dev-data", port: 8787 },
+  local: { mode: "local", sandbox: false, dataDir: ".lotus-local-data", port: 8787 },
+  sandbox: { mode: "local", sandbox: true, dataDir: ".lotus-sandbox-data", port: 8789 },
+  fabric: { mode: "fabric", sandbox: false, dataDir: ".lotus-data", port: 8787 },
+};
+
+export function isProfile(value: string | undefined): value is Profile {
+  return value !== undefined && Object.hasOwn(PROFILE_DEFAULTS, value);
+}
+
+/**
+ * Completes a partial configuration. Used directly by tests, so it never reads the
+ * environment: every value comes from `input` or a fixed default.
+ */
+export function resolveConfig(input: Partial<Config> = {}): Config {
+  const mode = input.mode ?? "local";
+  if (mode !== "local" && mode !== "fabric")
+    throw new StartupError(`Ledger mode must be "local" or "fabric", not "${String(mode)}".`);
+  const dataDir = fromRoot(input.dataDir ?? ".lotus-data");
+  const webDist = input.webDist === undefined ? fromRoot("apps/web/dist") : input.webDist;
+  return {
+    mode,
+    sandbox: input.sandbox ?? false,
+    dataDir,
+    dbPath: input.dbPath ?? resolve(dataDir, "lotus.sqlite"),
+    host: input.host ?? "127.0.0.1",
+    port: input.port ?? 8787,
+    fabricConfigPath: input.fabricConfigPath ? fromRoot(input.fabricConfigPath) : null,
+    fireflyConfigPath: input.fireflyConfigPath ? fromRoot(input.fireflyConfigPath) : null,
+    ipfsApi: input.ipfsApi ?? null,
+    webDist: webDist && existsSync(resolve(webDist, "index.html")) ? webDist : null,
+    secureCookies: input.secureCookies ?? false,
+    heartbeatMs: input.heartbeatMs ?? 15_000,
+  };
+}
+
+/**
+ * Builds the runtime configuration for a launch profile, letting environment
+ * variables override each default. Fabric connection files default to the files
+ * `npm run network:up` writes into network/.state/.
+ */
+export function loadConfig(
+  profile: Profile,
+  env: NodeJS.ProcessEnv = process.env,
+  { requireWeb = false } = {},
+): Config {
+  const defaults = PROFILE_DEFAULTS[profile];
+  const mode = (env.LOTUS_LEDGER ?? defaults.mode) as LedgerMode;
+  const port = Number(env.PORT ?? defaults.port);
+  if (!Number.isInteger(port) || port < 0 || port > 65535)
+    throw new StartupError(`PORT must be a TCP port number, not "${env.PORT}".`);
+  const partial: Partial<Config> = {
+    mode,
+    sandbox: env.LOTUS_SANDBOX ? env.LOTUS_SANDBOX === "1" : defaults.sandbox,
+    dataDir: env.LOTUS_DATA_DIR ?? defaults.dataDir,
+    host: env.HOST ?? "127.0.0.1",
+    port,
+    secureCookies: env.LOTUS_SECURE_COOKIES === "1",
+    ipfsApi: env.LOTUS_IPFS_API ?? (mode === "fabric" ? DEFAULT_IPFS_API : null),
+  };
+  // In development Vite serves the web app, so the API never serves a stale build.
+  if (profile === "dev") partial.webDist = null;
+  if (env.LOTUS_WEB_DIST) partial.webDist = env.LOTUS_WEB_DIST;
+  if (mode === "fabric") {
+    const fabric = fromRoot(env.LOTUS_FABRIC_CONFIG ?? DEFAULT_FABRIC_CONFIG);
+    if (!existsSync(fabric))
+      throw new StartupError(
+        `Fabric connection file not found at ${fabric}: run \`npm run network:up\` or set LOTUS_FABRIC_CONFIG.`,
+      );
+    partial.fabricConfigPath = fabric;
+    const firefly = fromRoot(env.LOTUS_FIREFLY_CONFIG ?? DEFAULT_FIREFLY_CONFIG);
+    if (existsSync(firefly)) partial.fireflyConfigPath = firefly;
+    else if (env.LOTUS_FIREFLY_CONFIG)
+      throw new StartupError(`FireFly connection file not found at ${firefly}.`);
+  }
+  const config = resolveConfig(partial);
+  if (requireWeb && !config.webDist)
+    throw new StartupError(
+      `Built web app not found at ${fromRoot(partial.webDist ?? "apps/web/dist")}: run \`npm run build\` first.`,
+    );
+  return config;
+}

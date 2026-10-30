@@ -1,0 +1,222 @@
+import assert from "node:assert/strict";
+import {
+  constants,
+  createCipheriv,
+  createPublicKey,
+  publicEncrypt,
+  randomBytes,
+  randomUUID,
+} from "node:crypto";
+import { test } from "node:test";
+import * as snarkjs from "snarkjs";
+import { signal, topic } from "@lotus/domain/crypto";
+import { commitmentAt, newPatientSecret, newPermit, proveMembership } from "@lotus/zk";
+import { artifacts } from "@lotus/zk/artifacts";
+import type { LocalLedger } from "../src/ledger/local.ts";
+import { client, staffWorkspace, startService, stockedLot } from "./support/harness.ts";
+
+const ACTIVITY_FIELDS = new Set([
+  "txId",
+  "block",
+  "command",
+  "actorRole",
+  "orgName",
+  "at",
+  "status",
+]);
+
+test("anonymous proofs: encrypted reports, safety signal, recall and acknowledgement", async (t) => {
+  t.after(() =>
+    (globalThis as { curve_bn128?: { terminate(): Promise<void> } }).curve_bn128?.terminate(),
+  );
+  const { base, service } = await startService(t);
+  const workspace = await staffWorkspace(base);
+  const { staff } = workspace;
+  const pharm = staff["Pharmacy A"];
+  const regulator = staff.Authority;
+  const anonymous = client(base);
+  const lot = await stockedLot(workspace);
+  const credential = newPermit();
+  const permit = (
+    await staff.Clinic.command("issuePermit", {
+      code: lot.code,
+      namespace: "NDC",
+      quantity: "60",
+      expiry: Math.floor(Date.now() / 1000) + 3600,
+      holderCommit: credential.holderCommit,
+    })
+  ).result.permit;
+  const secret = newPatientSecret();
+  const dispense = (patient: bigint, index: number, quantity = "1") =>
+    pharm.command("dispense", {
+      lotId: lot.id,
+      permitId: permit.id,
+      permitSecret: credential.permitSecret,
+      quantity,
+      commitment: commitmentAt(patient, index).toString(),
+    });
+  assert.equal((await dispense(secret, 0, "30")).status, 200);
+  let recall: { id: string } | undefined;
+  let reportObject: { id: string; digest: string };
+  const patientValues: string[] = [permit.id, credential.permitSecret, credential.holderCommit];
+
+  async function proof(
+    kind: "report" | "ack",
+    value: number,
+    reportDigest = "",
+    proofSecret = secret,
+    leafIndex = 0,
+  ) {
+    const feed = await anonymous.call("/public/feed");
+    const leaves = feed.leaves
+      .filter((l: { lotId: string }) => l.lotId === lot.id)
+      .map((l: { commitment: string }) => l.commitment);
+    const proved = await proveMembership({
+      snarkjs,
+      wasm: artifacts.wasm,
+      zkey: artifacts.zkey,
+      secret: proofSecret,
+      index: 0,
+      leaves,
+      leafIndex,
+      externalNullifier: topic(feed.network, kind, kind === "ack" ? recall!.id : lot.id),
+      signalHash: signal(kind, value, reportDigest),
+    });
+    patientValues.push(proved.nullifierHash.toString(), ...leaves);
+    return {
+      requestId: randomUUID(),
+      lotId: lot.id,
+      recallId: recall?.id,
+      segment: 0,
+      root: proved.root.toString(),
+      nullifierHash: proved.nullifierHash.toString(),
+      proof: proved.proof,
+      ...(kind === "ack" ? { action: value } : { severity: value, reportDigest }),
+    };
+  }
+
+  await t.test(
+    "real anonymous encrypted side-effect report and protected narrative retrieval",
+    async () => {
+      const { jwk } = await anonymous.call("/public/safety-key");
+      const key = randomBytes(32);
+      const iv = randomBytes(12);
+      const cipher = createCipheriv("aes-256-gcm", key, iv);
+      const data = Buffer.concat([
+        cipher.update("A rash after two days"),
+        cipher.final(),
+        cipher.getAuthTag(),
+      ]);
+      const envelope = {
+        v: 1,
+        key: publicEncrypt(
+          {
+            key: createPublicKey({ key: jwk, format: "jwk" }),
+            oaepHash: "sha256",
+            padding: constants.RSA_PKCS1_OAEP_PADDING,
+          },
+          key,
+        ).toString("base64"),
+        iv: iv.toString("base64"),
+        data: data.toString("base64"),
+      };
+      const uploaded = await anonymous.call("/anonymous/upload", { envelope });
+      reportObject = { id: uploaded.id, digest: uploaded.digest };
+      patientValues.push(uploaded.id, uploaded.digest);
+      const payload = { ...(await proof("report", 3, uploaded.digest)), documentId: uploaded.id };
+      assert.equal(
+        (await anonymous.call("/anonymous/report", { ...payload, severity: 4 })).error.code,
+        "INVALID_PROOF",
+      );
+      const accepted = await anonymous.call("/anonymous/report", payload);
+      assert.equal(accepted.status, 200);
+      patientValues.push(accepted.result.reportId);
+      assert.equal(
+        (await anonymous.call("/anonymous/report", { ...payload, requestId: randomUUID() })).error
+          .code,
+        "ALREADY_SUBMITTED",
+      );
+      const text = await regulator.call(`/reports/${accepted.result.reportId}`);
+      assert.equal(text.text, "A rash after two days");
+      assert.equal(
+        (await staff.Manufacturer.call(`/reports/${accepted.result.reportId}`)).status,
+        403,
+      );
+      assert.equal((await anonymous.call("/anonymous/other", payload)).status, 404);
+    },
+  );
+
+  await t.test(
+    "incremental lot roots accept compressed real proofs and raise a threshold event once",
+    async () => {
+      for (let leafIndex = 1; leafIndex <= 2; leafIndex++) {
+        const recipient = newPatientSecret();
+        assert.equal((await dispense(recipient, 0)).status, 200);
+        const payload = {
+          ...(await proof("report", 3, reportObject.digest, recipient, leafIndex)),
+          documentId: reportObject.id,
+        };
+        const report = await anonymous.call("/anonymous/report", payload);
+        assert.equal(report.status, 200);
+        assert.equal(
+          report.result.events.some((e: { type: string }) => e.type === "SafetySignal"),
+          leafIndex === 2,
+        );
+      }
+      const current = await (service.ledger as LocalLedger).repository.get<Record<string, unknown>>(
+        `lot:${lot.id}`,
+      );
+      assert.equal(current?.reportCount, 3);
+      assert.equal(current?.safetySignal, true);
+    },
+  );
+
+  await t.test(
+    "regulator-only recall, blocked dispense, anonymous acknowledgement and suppression",
+    async () => {
+      const payload = {
+        lotId: lot.id,
+        classification: 2,
+        reason: "Official quality investigation",
+        instructions: "Contact your pharmacy or prescriber today.",
+      };
+      assert.equal((await staff.Manufacturer.command("recall", payload)).status, 403);
+      const result = await regulator.command("recall", payload);
+      assert.equal(result.status, 200);
+      recall = result.result.recall;
+      assert.equal((await dispense(secret, 3)).error.code, "LOT_RECALLED");
+      const ack = await proof("ack", 2);
+      assert.equal((await anonymous.call("/anonymous/ack", ack)).status, 200);
+      assert.equal(
+        (await anonymous.call("/anonymous/ack", { ...ack, requestId: randomUUID() })).error.code,
+        "ALREADY_SUBMITTED",
+      );
+      const view = await regulator.call("/workspace");
+      assert.equal(view.recalls[0].acks, 1);
+      assert.equal(view.regions[0].cells[0].records, null);
+      const stored = await (service.ledger as LocalLedger).repository.get<{ recallId: string }>(
+        `lot:${lot.id}`,
+      );
+      assert.equal(stored?.recallId, recall!.id);
+    },
+  );
+
+  await t.test("ledger activity and status carry no patient data", async () => {
+    const activity = await anonymous.call("/ledger/activity?limit=100");
+    const status = await anonymous.call("/ledger/status");
+    const commands = new Set(activity.items.map((item: { command: string }) => item.command));
+    for (const command of ["dispense", "issuePermit", "report", "acknowledge", "recall"])
+      assert.ok(commands.has(command), `${command} appears in activity`);
+    for (const item of activity.items) {
+      for (const field of Object.keys(item))
+        assert.ok(ACTIVITY_FIELDS.has(field), `unexpected field ${field}`);
+      if (["dispense", "issuePermit", "report", "acknowledge"].includes(item.command))
+        assert.equal(item.orgName, undefined, `${item.command} must not name an organization`);
+    }
+    const serialized = JSON.stringify([activity, status]);
+    for (const value of patientValues)
+      assert.ok(!serialized.includes(value), "patient value leaked into ledger feed");
+    for (const word of ["commitment", "permit", "nullifier", "severity", "reportDigest", "text"])
+      assert.ok(!serialized.includes(`"${word}`), `field ${word} leaked into ledger feed`);
+  });
+});
