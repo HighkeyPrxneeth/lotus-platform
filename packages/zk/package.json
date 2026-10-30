@@ -1,0 +1,22 @@
+{
+  "name": "@lotus/zk",
+  "version": "0.1.0",
+  "description": "LOTUS zero-knowledge toolkit: circuit, artifacts, prover, lot Merkle trees, patient commitments and guardian recovery",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./artifacts": "./src/artifacts.ts",
+    "./artifacts/*": "./artifacts/*"
+  },
+  "scripts": {
+    "typecheck": "tsc -p .",
+    "test": "node --test \"test/*.test.ts\"",
+    "setup": "bash circuits/setup.sh"
+  },
+  "dependencies": {
+    "ethers": "^6.17.0",
+    "poseidon-lite": "^0.3.0",
+    "shamir-secret-sharing": "^0.0.4",
+    "snarkjs": "^0.7.6"
+  }
+}
