@@ -74,7 +74,7 @@ export function ShipmentDetail({
               )}
               <div className={row}>
                 <dt className="text-fg-muted">Record id</dt>
-                <dd className="min-w-0">
+                <dd className="shrink-0">
                   <Hash value={shipment.id} label="Shipment id" />
                 </dd>
               </div>

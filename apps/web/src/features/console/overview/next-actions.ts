@@ -82,7 +82,7 @@ export function nextActions(workspace: Workspace): NextAction[] {
   if (quarantined > 0n)
     actions.push({
       id: "quarantine",
-      title: `Disposition ${formatQuantity(quarantined)} quarantined units`,
+      title: `Resolve ${formatQuantity(quarantined)} quarantined units`,
       detail: "Send them back, or destroy them with a documented reason.",
       to: "/console/returns",
       label: "Open",

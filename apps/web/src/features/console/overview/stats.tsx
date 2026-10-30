@@ -112,7 +112,12 @@ export function overviewStats(workspace: Workspace): OverviewStat[] {
       const lots = workspace.lots.filter((lot) => lot.manufacturerId === user.orgId);
       const recalled = lots.filter((lot) => lot.recallId).length;
       return [
-        { label: "Lots registered", value: String(lots.length), icon: <Package /> },
+        {
+          label: "Lots registered",
+          value: String(lots.length),
+          hint: lots.length ? "Open the registry for detail" : "Register your first lot",
+          icon: <Package />,
+        },
         unitsAvailable(own),
         {
           label: "Units in transit",

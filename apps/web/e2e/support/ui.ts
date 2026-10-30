@@ -52,15 +52,21 @@ export async function signIn(context: BrowserContext, key: StaffKey): Promise<Pa
 /** Client-side navigation, so one page visits every section without reloading the app. */
 export async function goTo(page: Page, section: string) {
   await settle();
+  const heading = page.locator("main h1").first();
+  const before = await heading.textContent();
   await page.evaluate((path) => {
     history.pushState({}, "", path);
     dispatchEvent(new PopStateEvent("popstate"));
   }, `/console/${section}`);
   await page
-    .locator("main h1")
-    .first()
-    .waitFor({ timeout: 10_000 })
+    .waitForFunction(
+      (previous) => document.querySelector("main h1")?.textContent !== previous,
+      before,
+      { timeout: 10_000 },
+    )
     .catch(async (error) => {
+      const already = page.url().endsWith(`/console/${section}`) && (await heading.isVisible());
+      if (already) return;
       const text = (await page.locator("body").innerText()).slice(0, 300);
       throw new Error(`${section} did not open at ${page.url()}: ${text}`, { cause: error });
     });

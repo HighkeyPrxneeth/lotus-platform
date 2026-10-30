@@ -1,6 +1,6 @@
 import { Download, ShieldAlert, ShieldCheck } from "lucide-react";
 import { useState } from "react";
-import { Button, Callout, Hash, StatusPill } from "@/design";
+import { Button, Callout, Hash, StatusPill, toast } from "@/design";
 import { errorMessage } from "@/lib/api/client";
 import { fetchVerified, saveBlob } from "@/lib/documents";
 
@@ -34,7 +34,10 @@ export function DocumentAction({ id, digest, compact, onVerified }: DocumentActi
       setState({ status: "verified", digest: file.digest });
       onVerified?.(file.digest);
     } catch (error) {
-      setState({ status: "failed", message: errorMessage(error) });
+      if (compact) {
+        toast.error("Couldn’t open this document", { description: errorMessage(error) });
+        setState({ status: "idle" });
+      } else setState({ status: "failed", message: errorMessage(error) });
     }
   };
 

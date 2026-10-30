@@ -1,4 +1,4 @@
-import { CircleCheck, CircleX, Landmark, TriangleAlert } from "lucide-react";
+import { CircleCheck, CircleDashed, CircleX, TriangleAlert } from "lucide-react";
 import type { ReactNode } from "react";
 import { cn } from "@/design";
 import type { CheckState, FillCheck } from "./review";
@@ -7,7 +7,7 @@ const marks: Record<CheckState, { icon: ReactNode; tone: string; label: string }
   pass: { icon: <CircleCheck aria-hidden />, tone: "text-success", label: "Passed" },
   warn: { icon: <TriangleAlert aria-hidden />, tone: "text-warning", label: "Check" },
   fail: { icon: <CircleX aria-hidden />, tone: "text-danger", label: "Failed" },
-  ledger: { icon: <Landmark aria-hidden />, tone: "text-fg-subtle", label: "At commit" },
+  ledger: { icon: <CircleDashed aria-hidden />, tone: "text-fg-subtle", label: "At commit" },
 };
 
 export function ReviewChecks({ checks }: { checks: FillCheck[] }) {

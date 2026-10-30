@@ -256,7 +256,10 @@ try {
   const before = await stockFor(staff.pharmacy, lot.id);
   await pharmacy.getByRole("button", { name: "Submit 2 as one batch" }).click();
   await pharmacy.getByText("Item 2 stopped the batch").first().waitFor();
-  await pharmacy.getByText(/Quantity exceeds the prescription balance/).first().waitFor();
+  await pharmacy
+    .getByText(/Quantity exceeds the prescription balance/)
+    .first()
+    .waitFor();
   assert.equal(await pharmacy.locator('[data-failed="true"]').count(), 1);
   await snap(pharmacy, "counter-batch-failed-1440-light");
   assert.equal((await stockFor(staff.pharmacy, lot.id)).available, before.available);
@@ -302,7 +305,13 @@ try {
   await pharmacy.locator('[data-check="recall"][data-state="fail"]').waitFor();
   assert.equal(await pharmacy.getByRole("button", { name: "Dispense" }).count(), 0);
   await snap(pharmacy, "counter-recalled-1440-light");
-  log("recalled lot blocked at the counter");
+  await pharmacy.getByRole("link", { name: "Open inventory" }).click();
+  await pharmacy.getByRole("button", { name: /Quarantine Lisinopril/ }).click();
+  await pharmacy.getByRole("dialog").getByRole("button", { name: "Use all" }).click();
+  await pharmacy.getByRole("button", { name: "Quarantine units" }).click();
+  await toastSays(pharmacy, "Stock quarantined");
+  assert.equal((await stockFor(staff.pharmacy, recalled.id)).quarantine, "120");
+  log("recalled lot blocked at the counter, then pulled into quarantine");
 
   /* A rejected shipment restores the sender's stock and carries the reason. */
   const sent = await staff.manufacturer.command("ship", {
@@ -369,9 +378,7 @@ try {
   await distributor.getByRole("tab", { name: /Quarantine/ }).click();
   await distributor.getByRole("button", { name: "Destroy" }).first().click();
   await distributor.getByLabel("Quantity in base units").fill("20");
-  await distributor
-    .getByLabel(/^Reason/)
-    .fill("Incinerated under witness, batch log 44.");
+  await distributor.getByLabel(/^Reason/).fill("Incinerated under witness, batch log 44.");
   await distributor.getByRole("button", { name: "Record loss" }).click();
   await toastSays(distributor, "Loss recorded");
   const quarantine = await stockFor(staff.distributor, lot.id);
@@ -384,9 +391,7 @@ try {
   await pharmacy.getByRole("button", { name: "Record a loss" }).first().click();
   await choose(pharmacy, "Lot", /Amoxicillin/);
   await pharmacy.getByLabel("Quantity in base units").fill("6");
-  await pharmacy
-    .getByLabel(/^Reason/)
-    .fill("Bottle dropped during shelving, seen by A. Rao.");
+  await pharmacy.getByLabel(/^Reason/).fill("Bottle dropped during shelving, seen by A. Rao.");
   await pharmacy
     .getByLabel("Evidence")
     .setInputFiles(fileUpload("breakage-note.txt", "Incident note, shelf 4"));

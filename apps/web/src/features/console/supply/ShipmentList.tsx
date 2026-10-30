@@ -109,31 +109,35 @@ export function ShipmentList({
 }: ShipmentListProps) {
   const [filter, setFilter] = useState<ShipmentFilter>("all");
   const [selected, setSelected] = useState<string | null>(null);
+  const count = (id: ShipmentFilter) =>
+    id === "all" ? shipments.length : shipments.filter((s) => s.status === id).length;
+  // The list can change under the filter, for example when the last in-transit shipment resolves.
+  const active = count(filter) > 0 ? filter : "all";
   const rows = useMemo(
-    () => shipments.filter((s) => filter === "all" || s.status === filter),
-    [shipments, filter],
+    () => shipments.filter((s) => active === "all" || s.status === active),
+    [shipments, active],
   );
   const columns = useMemo(
     () => (workspace ? shipmentColumns(workspace, counterparty, extraColumns) : []),
     [workspace, counterparty, extraColumns],
   );
-  const count = (id: ShipmentFilter) =>
-    id === "all" ? shipments.length : shipments.filter((s) => s.status === id).length;
 
   return (
     <>
       {shipments.length > 0 && (
         <Tabs
-          value={filter}
+          value={active}
           onValueChange={(value) => setFilter(value as ShipmentFilter)}
           className="mb-3"
         >
           <TabsList>
-            {filters.map(({ id, label }) => (
-              <TabsTrigger key={id} value={id} count={count(id)}>
-                {label}
-              </TabsTrigger>
-            ))}
+            {filters
+              .filter(({ id }) => id === "all" || count(id) > 0)
+              .map(({ id, label }) => (
+                <TabsTrigger key={id} value={id} count={count(id)}>
+                  {label}
+                </TabsTrigger>
+              ))}
           </TabsList>
         </Tabs>
       )}

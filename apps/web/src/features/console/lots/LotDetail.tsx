@@ -75,7 +75,7 @@ export function LotDetail({
               </div>
               <div className={row}>
                 <dt className="text-fg-muted">Lot id</dt>
-                <dd className="min-w-0">
+                <dd className="shrink-0">
                   <Hash value={lot.id} label="Lot id" />
                 </dd>
               </div>

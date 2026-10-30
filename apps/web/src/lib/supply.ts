@@ -186,7 +186,7 @@ export const BUCKETS: { key: BucketKey; label: string; swatch: string }[] = [
   { key: "inTransit", label: "In transit", swatch: "bg-info" },
   { key: "quarantine", label: "Quarantine", swatch: "bg-warning" },
   { key: "dispensed", label: "Dispensed", swatch: "bg-fg-subtle" },
-  { key: "returned", label: "Returned", swatch: "bg-fg-muted" },
+  { key: "returned", label: "Returned", swatch: "bg-accent/45" },
   { key: "shrinkage", label: "Lost", swatch: "bg-danger" },
 ];
 

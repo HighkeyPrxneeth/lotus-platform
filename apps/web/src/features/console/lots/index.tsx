@@ -93,6 +93,7 @@ export default function LotsSection() {
           loading={isPending}
           label="Lots registered"
           value={own.length}
+          hint={`${own.filter((lot) => lotState(lot) === "active").length} active`}
           icon={<Package aria-hidden />}
         />
         <Stat
@@ -114,6 +115,7 @@ export default function LotsSection() {
           loading={isPending}
           label="Recalled"
           value={recalled}
+          hint={recalled ? "Stock moves only as a return" : "None of your lots"}
           tone={recalled ? "danger" : "default"}
           icon={<ShieldAlert aria-hidden />}
         />

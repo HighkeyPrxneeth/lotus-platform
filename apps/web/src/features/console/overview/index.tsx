@@ -125,7 +125,7 @@ export default function OverviewSection() {
       </div>
 
       {data && SUPPLY_ROLES.includes(data.user.role) ? (
-        <div className="mt-8 grid items-start gap-4 lg:grid-cols-2">
+        <div className="mt-8 grid grid-cols-1 items-start gap-4 lg:grid-cols-[3fr_2fr] lg:*:only:col-span-2">
           <NextActions workspace={data} />
           <LatestCustody workspace={data} />
         </div>

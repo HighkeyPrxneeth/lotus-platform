@@ -25,6 +25,8 @@ export interface FillCheck {
 export interface FillBlock {
   title: string;
   detail: string;
+  /** The pack in hand must leave the shelf, not just this fill. */
+  quarantine?: boolean;
 }
 
 export interface FillReview {
@@ -50,6 +52,7 @@ function lotBlock(lot: Lot, recall: Recall | undefined): FillBlock | null {
   if (state === "recalled")
     return {
       title: "Recalled lot. Do not dispense.",
+      quarantine: true,
       detail: recall?.reason
         ? `${recall.reason} Move this pack to quarantine.`
         : "Move this pack to quarantine.",
@@ -57,6 +60,7 @@ function lotBlock(lot: Lot, recall: Recall | undefined): FillBlock | null {
   if (state === "expired")
     return {
       title: "Expired lot. Do not dispense.",
+      quarantine: true,
       detail: `This lot expired on ${formatDate(lot.expiry)}. Move this pack to quarantine.`,
     };
   return null;

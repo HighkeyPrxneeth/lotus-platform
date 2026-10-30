@@ -17,6 +17,7 @@ const ROLE_SECTIONS: Partial<Record<StaffKey, string[]>> = {
     "transfers",
     "documents",
   ],
+  auditor: ["inventory"],
 };
 
 export interface GalleryOptions {
@@ -72,10 +73,6 @@ async function dressLedger({ staff, orgs }: GalleryOptions) {
     toOrgId: orgs.distributor,
     quantity: "300",
   });
-  const lisinopril = (await staff.pharmacy.workspace()).lots.find(
-    (lot: { lotNumber: string }) => lot.lotNumber === "LSN-8802",
-  );
-  await staff.pharmacy.command("quarantine", { lotId: lisinopril.id, quantity: "120" });
   const amoxicillin = (await staff.pharmacy.workspace()).lots.find(
     (lot: { lotNumber: string }) => lot.lotNumber === "AMX-2411",
   );

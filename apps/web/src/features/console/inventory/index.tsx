@@ -2,9 +2,9 @@ import { Boxes, ShieldOff } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Link } from "react-router";
 import {
-  Button,
   DataTable,
   EmptyState,
+  IconButton,
   PageHeader,
   Section,
   Stat,
@@ -19,6 +19,7 @@ import {
   BUCKETS,
   bucketValues,
   lotById,
+  lotState,
   orgName,
   type BucketKey,
   type HeldLot,
@@ -52,7 +53,15 @@ function columns(
       header: "Medicine",
       primary: true,
       sortValue: (stock) => lotById(workspace, stock.lotId)?.name ?? "",
-      cell: (stock) => <LotCell lot={lotById(workspace, stock.lotId)} />,
+      cell: (stock) => {
+        const lot = lotById(workspace, stock.lotId);
+        return (
+          <div className="flex min-w-0 items-center gap-2">
+            <LotCell lot={lot} />
+            {lot && lotState(lot) !== "active" && <LotStatus lot={lot} />}
+          </div>
+        );
+      },
     },
     ...(oversight
       ? [
@@ -67,9 +76,8 @@ function columns(
     {
       id: "bar",
       header: "Split",
-      hideOnMobile: true,
-      width: "w-32",
-      cell: (stock) => <StockBar stock={stock} className="w-24" />,
+      width: "w-28",
+      cell: (stock) => <StockBar stock={stock} className="ml-auto w-20 sm:ml-0" />,
     },
     ...BUCKETS.map((bucket) => bucketColumn(bucket.key, bucket.label)),
     ...(oversight
@@ -83,15 +91,13 @@ function columns(
               const lot = lotById(workspace, stock.lotId);
               if (!lot || bucketValues(stock).available === 0n) return null;
               return (
-                <Button
+                <IconButton
                   size="sm"
-                  variant="ghost"
-                  leadingIcon={<ShieldOff aria-hidden />}
-                  aria-label={`Quarantine ${lot.name} lot ${lot.lotNumber}`}
+                  variant="secondary"
+                  icon={<ShieldOff aria-hidden />}
+                  label={`Quarantine ${lot.name} lot ${lot.lotNumber}`}
                   onClick={() => onQuarantine({ lot, stock })}
-                >
-                  Quarantine
-                </Button>
+                />
               );
             },
           },
@@ -108,7 +114,12 @@ export default function InventorySection() {
 
   const stocks = useMemo(() => {
     if (!workspace) return [];
-    return workspace.stocks.filter((stock) => oversight || stock.orgId === workspace.user.orgId);
+    // A lot that passed straight through leaves every bucket at zero and has nothing to show.
+    return workspace.stocks.filter(
+      (stock) =>
+        (oversight || stock.orgId === workspace.user.orgId) &&
+        Object.values(bucketValues(stock)).some((value) => value > 0n),
+    );
   }, [workspace, oversight]);
   const rows = workspace
     ? stocks.filter((stock) => matchesLot(lotById(workspace, stock.lotId), query))

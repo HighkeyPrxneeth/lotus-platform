@@ -48,19 +48,19 @@ export function ReceiptView({ receipt, lot }: { receipt: SignedReceipt; lot?: Lo
           </div>
           <div className={row}>
             <dt className="text-fg-muted">Commitment</dt>
-            <dd className="min-w-0">
+            <dd className="shrink-0">
               <Hash value={receipt.commitment} label="Commitment" />
             </dd>
           </div>
           <div className={row}>
             <dt className="text-fg-muted">Lot root</dt>
-            <dd className="min-w-0">
+            <dd className="shrink-0">
               <Hash value={receipt.root} label="Merkle root" />
             </dd>
           </div>
           <div className={row}>
             <dt className="text-fg-muted">Receipt</dt>
-            <dd className="min-w-0">
+            <dd className="shrink-0">
               <Hash value={receipt.id} label="Receipt id" />
             </dd>
           </div>

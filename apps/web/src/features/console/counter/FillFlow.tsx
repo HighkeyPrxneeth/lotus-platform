@@ -1,6 +1,7 @@
 import { ListPlus, Pill, ScanLine, UserRoundCheck } from "lucide-react";
 import { useState } from "react";
-import { Button, Callout, QrScanner, toast } from "@/design";
+import { Link } from "react-router";
+import { Button, Callout, QrScanner, buttonClasses, toast } from "@/design";
 import { errorMessage } from "@/lib/api/client";
 import { useCommand } from "@/lib/api/queries";
 import type { Lot, SignedReceipt, Workspace } from "@/lib/api/types";
@@ -38,7 +39,9 @@ export function FillFlow({ workspace, mode, queue, onQueue }: FillFlowProps) {
   const batch = mode === "batch";
   // Reading the live lot means a recall landing mid-fill blocks the fill immediately.
   const liveLot = lot ? (workspace.lots.find((item) => item.id === lot.id) ?? lot) : null;
-  const review = code && liveLot ? reviewFill(workspace, code, liveLot, batch ? queue : []) : null;
+  // Once committed the fill is history: its own code now reads as used, which is not a block.
+  const review =
+    code && liveLot && !receipt ? reviewFill(workspace, code, liveLot, batch ? queue : []) : null;
   const blocked = Boolean(review?.block);
   const inputError = quantityError(quantity, review?.limit);
 
@@ -118,17 +121,17 @@ export function FillFlow({ workspace, mode, queue, onQueue }: FillFlowProps) {
     ready ? "done" : previousDone ? "active" : "upcoming";
   const finished = Boolean(receipt);
   const packState = stepOf(Boolean(lot), Boolean(code));
-  const reviewState: StepState = !review
-    ? "upcoming"
-    : blocked
-      ? "blocked"
-      : finished
-        ? "done"
+  const reviewState: StepState = finished
+    ? "done"
+    : !review
+      ? "upcoming"
+      : blocked
+        ? "blocked"
         : "active";
-  const dispenseState: StepState = !review || blocked ? "upcoming" : finished ? "done" : "active";
+  const dispenseState: StepState = finished ? "done" : !review || blocked ? "upcoming" : "active";
 
   return (
-    <div className="grid gap-3">
+    <div className="grid grid-cols-1 gap-3">
       <HandoverStrip state={handover}>{note}</HandoverStrip>
       <ol className="divide-y divide-border rounded-lg border border-border bg-surface shadow-xs">
         <StepRow
@@ -166,7 +169,17 @@ export function FillFlow({ workspace, mode, queue, onQueue }: FillFlowProps) {
           {review && (
             <div className="grid gap-4">
               {review.block && (
-                <Callout tone="danger" title={review.block.title}>
+                <Callout
+                  tone="danger"
+                  title={review.block.title}
+                  action={
+                    review.block.quarantine ? (
+                      <Link to="/console/inventory" className={buttonClasses("secondary", "sm")}>
+                        Open inventory
+                      </Link>
+                    ) : undefined
+                  }
+                >
                   {review.block.detail}
                 </Callout>
               )}
@@ -228,7 +241,7 @@ export function FillFlow({ workspace, mode, queue, onQueue }: FillFlowProps) {
       {!code && !lot && !finished && (
         <p className="flex items-center gap-1.5 text-sm text-fg-subtle">
           <ScanLine className="size-3.5" aria-hidden />
-          USB and Bluetooth scanners work too: they type into the focused field.
+          Handheld scanners work too: they type into the focused field.
         </p>
       )}
     </div>

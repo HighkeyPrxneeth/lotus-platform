@@ -8,7 +8,7 @@ import "./print.css";
 
 function LabelBody({ lot, link }: { lot: Lot; link: string }) {
   return (
-    <div className="mx-auto w-[86mm] rounded border border-black p-[5mm] text-black">
+    <div className="mx-auto w-[100mm] rounded border border-black p-[5mm] text-black">
       <div className="flex items-start gap-[4mm]">
         <QRCode value={link} size={132} label={`Pack code for lot ${lot.lotNumber}`} />
         <div className="min-w-0 pt-[2mm] text-[10pt] leading-snug">

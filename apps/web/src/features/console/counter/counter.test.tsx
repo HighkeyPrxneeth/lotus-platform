@@ -93,9 +93,7 @@ describe("Dispensing counter", () => {
     await paste("Paste the patient code", patientCode);
     await paste("Paste the pack code", packCode);
 
-    expect(
-      await screen.findByText("Amoxicillin 500 mg matches", { exact: false }).catch(() => null),
-    ).toBeNull();
+    await screen.findByLabelText(/Quantity in base units/);
     expect(document.querySelector('[data-check="recall"][data-state="pass"]')).not.toBeNull();
     expect(document.querySelector('[data-check="balance"][data-state="ledger"]')).not.toBeNull();
     expect(handover("locked")).not.toBeNull();

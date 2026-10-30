@@ -89,7 +89,8 @@ const entryColumns = (workspace: Workspace): Column<LossEntry>[] => [
     id: "ledger",
     header: "Ledger id",
     hideOnMobile: true,
-    cell: (entry) => <Hash value={entry.id} label="Ledger entry id" />,
+    width: "w-32",
+    cell: (entry) => <Hash value={entry.id} label="Ledger entry id" className="min-w-24" />,
   },
   {
     id: "evidence",

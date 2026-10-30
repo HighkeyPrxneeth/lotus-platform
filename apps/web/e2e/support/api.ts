@@ -52,6 +52,7 @@ const ORGANIZATIONS = [
   ["harbor", "Harbor Pharmacy", "pharmacy", "Harbor Road", 2],
   ["clinic", "Riverside Clinic", "prescriber", "Outpatients", 1],
   ["authority", "Central Safety Authority", "regulator", "Head office", 1],
+  ["auditor", "Independent Audit Office", "auditor", "Remote", 1],
 ] as const;
 
 export type StaffKey = (typeof ORGANIZATIONS)[number][0];
