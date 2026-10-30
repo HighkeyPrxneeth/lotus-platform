@@ -17,5 +17,5 @@
       "@lotus/domain/crypto": ["./src/types/lotus-domain-crypto.d.ts"]
     }
   },
-  "include": ["vite.config.ts", "e2e/**/*.ts"]
+  "include": ["vite.config.ts", "e2e/**/*.ts", "../../packages/zk/types"]
 }

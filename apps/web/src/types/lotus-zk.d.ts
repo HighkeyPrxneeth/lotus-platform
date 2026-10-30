@@ -10,6 +10,17 @@ declare module "@lotus/zk" {
     externalNullifier: bigint | string,
   ): bigint;
   export function newPermit(): { permitSecret: string; holderCommit: string };
+  export function proveMembership(request: {
+    snarkjs: unknown;
+    wasm: string | Uint8Array;
+    zkey: string | Uint8Array;
+    secret: bigint | string;
+    index: number;
+    leaves: readonly (bigint | string)[];
+    leafIndex: number;
+    externalNullifier: bigint | string;
+    signalHash: bigint | string;
+  }): Promise<{ root: bigint; nullifierHash: bigint; proof: unknown; publicSignals: string[] }>;
   export function splitSecret(
     secret: bigint | string,
     options?: { shares?: number; threshold?: number },
