@@ -4,7 +4,7 @@ import { isApiError } from "./api/client";
 import { getDocumentDigest } from "./api/endpoints";
 import { useImports } from "./api/queries";
 import type { Recall } from "./api/types";
-import { recallProvenance, type Provenance } from "./recalls";
+import { recallProvenance, type Provenance } from "./recall-records";
 
 /** Provenance per recall id, verified against the imported notices held by the API. */
 export function useRecallProvenance(recalls: readonly Recall[]): Map<string, Provenance> {

@@ -10,7 +10,7 @@ import {
   permitLink,
 } from "./permit-credential";
 import { permitState, productsOf } from "./permits";
-import { affectedStock, recallProvenance } from "./recalls";
+import { affectedStock, recallProvenance } from "./recall-records";
 import { heatStep, largestReleased, regionsIn, HEAT_STEPS } from "./regions";
 import { overallHealth, serviceRows } from "./system-status";
 
