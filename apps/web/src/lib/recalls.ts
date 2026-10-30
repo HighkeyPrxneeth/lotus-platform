@@ -1,0 +1,85 @@
+/** Recall matching: everything here runs on the device, against the public feed. */
+import { commitmentAt } from "@lotus/zk";
+import type { PublicFeed, PublicLeaf, PublicLot, PublicRecall } from "./api/types";
+import type { VaultReceipt, Wallet } from "./vault";
+
+/** Consecutive unknown indices to try past the last one known, like wallet address discovery. */
+const DISCOVERY_GAP = 20;
+
+export interface MatchedLeaf extends PublicLeaf {
+  index: number;
+}
+
+/** Finds this patient's dispense records in the public feed, entirely on-device. */
+export function matching(wallet: Wallet, feed: Pick<PublicFeed, "leaves">): MatchedLeaf[] {
+  const commitments = new Map<string, number>();
+  for (const index of wallet.issuedIndices)
+    commitments.set(commitmentAt(wallet.secret, index).toString(), index);
+  return feed.leaves
+    .filter((leaf) => commitments.has(leaf.commitment))
+    .map((leaf) => ({ ...leaf, index: commitments.get(leaf.commitment)! }));
+}
+
+/**
+ * Commitments derive from the secret, so fills that a stale backup never heard of can be found
+ * again by trying indices. Returns the same wallet object when there is nothing new.
+ */
+export function discover(wallet: Wallet, feed: Pick<PublicFeed, "leaves">): Wallet {
+  const known = new Set(wallet.issuedIndices);
+  const recorded = new Set(feed.leaves.map((leaf) => leaf.commitment));
+  const found: number[] = [];
+  let end = wallet.nextIndex + DISCOVERY_GAP;
+  for (let index = 0; index < end; index++) {
+    if (known.has(index) || !recorded.has(commitmentAt(wallet.secret, index).toString())) continue;
+    found.push(index);
+    end = Math.max(end, index + 1 + DISCOVERY_GAP);
+  }
+  if (!found.length) return wallet;
+  return {
+    ...wallet,
+    issuedIndices: [...wallet.issuedIndices, ...found].sort((a, b) => a - b),
+    nextIndex: Math.max(wallet.nextIndex, Math.max(...found) + 1),
+  };
+}
+
+export interface AffectedRecall {
+  recall: PublicRecall;
+  lot: PublicLot | undefined;
+  /** The patient's own records in the recalled lot. Any one of them can back a proof. */
+  records: MatchedLeaf[];
+}
+
+/** Recalls are per lot: a recall of lot A concerns lot-A records and nothing else. */
+export function affectedRecalls(
+  mine: MatchedLeaf[],
+  feed: Pick<PublicFeed, "recalls" | "lots">,
+): AffectedRecall[] {
+  return feed.recalls.flatMap((recall) => {
+    const records = mine.filter((record) => record.lotId === recall.lotId);
+    if (!records.length) return [];
+    return [{ recall, lot: feed.lots.find((lot) => lot.id === recall.lotId), records }];
+  });
+}
+
+export interface Medicine {
+  record: MatchedLeaf;
+  lot: PublicLot | undefined;
+  receipt: VaultReceipt | undefined;
+  recall: PublicRecall | undefined;
+}
+
+/** The patient's received medicines, newest fill first. */
+export function medicines(
+  wallet: Wallet,
+  mine: MatchedLeaf[],
+  feed: Pick<PublicFeed, "recalls" | "lots">,
+): Medicine[] {
+  return mine
+    .map((record) => ({
+      record,
+      lot: feed.lots.find((lot) => lot.id === record.lotId),
+      receipt: wallet.receipts.find((receipt) => receipt.commitment === record.commitment),
+      recall: feed.recalls.find((recall) => recall.lotId === record.lotId),
+    }))
+    .sort((a, b) => b.record.index - a.record.index);
+}

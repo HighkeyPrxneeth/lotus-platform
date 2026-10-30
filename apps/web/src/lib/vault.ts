@@ -1,29 +1,74 @@
 /**
- * The patient's encrypted browser vault and the proofs built from it.
+ * The patient's encrypted browser vault.
  *
- * The vault holds one long-lived patient secret plus prescription permits, encrypted with a key
- * derived from the patient's passphrase (PBKDF2, 600k iterations) and stored in IndexedDB. Recall
- * matching and Groth16 proving both run here, in the page, so the secret never leaves the device.
+ * The vault holds one long-lived patient secret plus prescription permits and receipts, encrypted
+ * with a key derived from the patient's passphrase and stored in IndexedDB. Recall matching and
+ * Groth16 proving (see recalls.ts, proofs.ts) both run in the page, so the secret never leaves the
+ * device except as guardian shares and inside the encrypted backup.
  */
-import {
-  LotMerkleTree,
-  commitmentAt,
-  newPatientSecret,
-  nullifierHash,
-  recoverSecret,
-  splitSecret,
-} from "@lotus/zk";
-import { canonical, signal, topic } from "@lotus/domain/crypto";
-import { getSafetyKey, uploadAnonymousReport } from "./api/endpoints";
-import type { AnonymousUpload, PublicFeed, PublicLeaf, SignedReceipt } from "./api/types";
+import { commitmentAt, newPatientSecret, recoverSecret, splitSecret } from "@lotus/zk";
+import type { PublicFeed } from "./api/types";
 import { base64ToBytes, bytesToBase64 } from "./encoding";
 import type { Language } from "./i18n";
+import { keyValueStore } from "./idb";
+import { MIN_PASSPHRASE_LENGTH, deriveKey, newSalt, seal, unseal, type Sealed } from "./sealed";
+
+/** Indices skipped after a restore, because codes shown after the backup left no local trace. */
+export const RESTORE_INDEX_SKIP = 20;
 
 export interface VaultPermit {
   id: string;
+  code: string;
+  namespace: string;
+  quantity: string;
+  expiry: number;
   permitSecret: string;
+  holderCommit: string;
   network: string;
-  [field: string]: unknown;
+}
+
+/** A verified dispense receipt. The pharmacy's identity is deliberately not kept on the device. */
+export interface VaultReceipt {
+  id: string;
+  lotId: string;
+  quantity: string;
+  commitment: string;
+  leafIndex: number;
+  segment: number;
+  at: number;
+}
+
+export interface Guardian {
+  name: string;
+  /** Null once restored from a backup, which never carries shares. */
+  share: string | null;
+  handedOver: boolean;
+}
+
+export interface GuardianArrangement {
+  /** Travels with each share, so recovery can tell shares of different arrangements apart. */
+  id: string;
+  createdAt: number;
+  guardians: Guardian[];
+}
+
+export interface SentAcknowledgement {
+  /** Null when the ledger reported an earlier acknowledgement from this secret. */
+  action: 1 | 2 | 3 | null;
+  at: number;
+}
+
+export interface SentReport {
+  id: string | null;
+  severity: number | null;
+  at: number;
+}
+
+export interface BackupMark {
+  at: number;
+  permits: number;
+  receipts: number;
+  codes: number;
 }
 
 export interface Wallet {
@@ -33,81 +78,34 @@ export interface Wallet {
   nextIndex: number;
   issuedIndices: number[];
   permits: VaultPermit[];
-  guardianShares: string[];
-  guardianNames: string[];
+  receipts: VaultReceipt[];
+  guardians: GuardianArrangement | null;
+  acknowledged: Record<string, SentAcknowledgement>;
+  reported: Record<string, SentReport>;
+  notifications: boolean;
+  /** Recall ids already announced, so a notification fires once per recall. */
+  notified: string[];
+  backup: BackupMark | null;
   language: Language;
   createdAt: number;
-  acknowledged?: string[];
-  [field: string]: unknown;
 }
 
-interface StoredVault {
+interface StoredVault extends Sealed {
   salt: string;
-  iv?: string;
-  data?: string;
 }
 
-export interface EncryptedBackup {
+export interface EncryptedBackup extends Sealed {
   version: 2;
-  iv: string;
-  data: string;
   at: number;
 }
 
+const store = keyValueStore("lotus-private-vault");
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 let sessionKey: CryptoKey | null = null;
 let queue: Promise<unknown> = Promise.resolve();
 
-let database: Promise<IDBDatabase> | null = null;
-function openDatabase() {
-  database ??= new Promise((resolve, reject) => {
-    const request = indexedDB.open("lotus-private-vault", 1);
-    request.onupgradeneeded = () => request.result.createObjectStore("values");
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error);
-  });
-  return database;
-}
-
-async function read<T>(key: string): Promise<T | undefined> {
-  const db = await openDatabase();
-  return new Promise((resolve, reject) => {
-    const request = db.transaction("values").objectStore("values").get(key);
-    request.onsuccess = () => resolve(request.result as T | undefined);
-    request.onerror = () => reject(request.error);
-  });
-}
-
-async function write(key: string, value: unknown): Promise<void> {
-  const db = await openDatabase();
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction("values", "readwrite");
-    tx.objectStore("values").put(value, key);
-    tx.oncomplete = () => resolve();
-    tx.onerror = () => reject(tx.error);
-    tx.onabort = () => reject(tx.error);
-  });
-}
-
-async function derive(passphrase: string, salt: Uint8Array<ArrayBuffer>) {
-  const material = await crypto.subtle.importKey(
-    "raw",
-    encoder.encode(passphrase),
-    "PBKDF2",
-    false,
-    ["deriveKey"],
-  );
-  return crypto.subtle.deriveKey(
-    { name: "PBKDF2", hash: "SHA-256", salt, iterations: 600_000 },
-    material,
-    { name: "AES-GCM", length: 256 },
-    false,
-    ["encrypt", "decrypt"],
-  );
-}
-
-export const hasVault = async () => Boolean(await read<StoredVault>("vault"));
+export const hasVault = async () => Boolean(await store.read<StoredVault>("vault"));
 
 export const lockVault = () => {
   sessionKey = null;
@@ -118,69 +116,111 @@ export const vaultUnlocked = () => Boolean(sessionKey);
 /** Encrypts and stores the wallet. Writes are serialized so concurrent saves cannot interleave. */
 export function saveVault(wallet: Wallet): Promise<Wallet> {
   const key = sessionKey;
-  if (!key) return Promise.reject(new Error("Vault is locked."));
+  if (!key) return Promise.reject(new Error("Your vault is locked. Unlock it and try again."));
   const task = queue.then(async () => {
-    const current = await read<StoredVault>("vault");
-    if (!current) throw new Error("Vault is unavailable.");
-    const iv = crypto.getRandomValues(new Uint8Array(12));
-    const data = await crypto.subtle.encrypt(
-      { name: "AES-GCM", iv },
-      key,
-      encoder.encode(JSON.stringify(wallet)),
-    );
-    await write("vault", {
-      salt: current.salt,
-      iv: bytesToBase64(iv),
-      data: bytesToBase64(new Uint8Array(data)),
-    });
+    const current = await store.read<StoredVault>("vault");
+    if (!current) throw new Error("Your vault is unavailable on this browser.");
+    await store.write("vault", { salt: current.salt, ...(await seal(key, wallet)) });
     return wallet;
   });
   queue = task.catch(() => undefined);
   return task;
 }
 
-export async function createVault(passphrase: string, wallet?: Wallet): Promise<Wallet> {
-  if (typeof passphrase !== "string" || passphrase.length < 12)
-    throw new Error("Use a vault passphrase with at least 12 characters.");
-  const salt = crypto.getRandomValues(new Uint8Array(16));
-  sessionKey = await derive(passphrase, salt);
-  await write("vault", { salt: bytesToBase64(salt) });
-  return saveVault(
-    wallet ?? {
-      version: 2,
-      secret: newPatientSecret().toString(),
-      nextIndex: 0,
-      issuedIndices: [],
-      permits: [],
-      guardianShares: [],
-      guardianNames: ["Personal guardian", "Pharmacy guardian", "Recovery guardian"],
-      language: "en",
-      createdAt: Date.now(),
-    },
-  );
+export const newWallet = (language: Language = "en"): Wallet => ({
+  version: 2,
+  secret: newPatientSecret().toString(),
+  nextIndex: 0,
+  issuedIndices: [],
+  permits: [],
+  receipts: [],
+  guardians: null,
+  acknowledged: {},
+  reported: {},
+  notifications: false,
+  notified: [],
+  backup: null,
+  language,
+  createdAt: Date.now(),
+});
+
+/** Salt and ciphertext land in one write, so a failure can never leave a half-made vault. */
+export async function createVault(passphrase: string, wallet = newWallet()): Promise<Wallet> {
+  if (typeof passphrase !== "string" || passphrase.length < MIN_PASSPHRASE_LENGTH)
+    throw new Error(`Use a passphrase with at least ${MIN_PASSPHRASE_LENGTH} characters.`);
+  const salt = newSalt();
+  const key = await deriveKey(passphrase, salt);
+  await store.write("vault", { salt, ...(await seal(key, wallet)) });
+  sessionKey = key;
+  return wallet;
 }
 
 export async function unlockVault(passphrase: string): Promise<Wallet> {
-  const raw = await read<StoredVault>("vault");
-  if (!raw?.iv || !raw.data) throw new Error("No private vault on this browser.");
-  const key = await derive(passphrase, base64ToBytes(raw.salt));
+  const raw = await store.read<StoredVault>("vault");
+  if (!raw) throw new Error("There is no vault on this browser.");
+  const key = await deriveKey(passphrase, raw.salt);
   try {
-    const plain = await crypto.subtle.decrypt(
-      { name: "AES-GCM", iv: base64ToBytes(raw.iv) },
-      key,
-      base64ToBytes(raw.data),
-    );
-    const wallet = JSON.parse(decoder.decode(plain)) as Wallet;
+    const wallet = await unseal<Wallet>(key, raw);
     sessionKey = key;
     return wallet;
   } catch {
-    throw new Error("Passphrase could not unlock this vault.");
+    throw new Error("That passphrase doesn't unlock this vault.");
   }
 }
 
-/** Splits the secret 2-of-3 for the patient's guardians. */
-export async function withGuardianShares(wallet: Wallet): Promise<Wallet> {
-  return { ...wallet, guardianShares: await splitSecret(wallet.secret) };
+/** Reserves the next commitment index. It is on disk before this resolves, or it throws. */
+export async function allocateIndex(wallet: Wallet): Promise<{ wallet: Wallet; index: number }> {
+  const index = wallet.nextIndex;
+  const next = { ...wallet, nextIndex: index + 1, issuedIndices: [...wallet.issuedIndices, index] };
+  await saveVault(next);
+  return { wallet: next, index };
+}
+
+export interface CounterCode {
+  v: 2;
+  permitId: string;
+  permitSecret: string;
+  commitment: string;
+  network: string;
+}
+
+/**
+ * Allocates a one-time index and builds the code shown at the counter. The index itself stays out
+ * of the code: it would tell the pharmacy how many codes this patient has used before.
+ */
+export async function reserveCode(
+  wallet: Wallet,
+  permit: VaultPermit,
+): Promise<{ wallet: Wallet; code: CounterCode }> {
+  const { wallet: next, index } = await allocateIndex(wallet);
+  return {
+    wallet: next,
+    code: {
+      v: 2,
+      permitId: permit.id,
+      permitSecret: permit.permitSecret,
+      commitment: commitmentAt(wallet.secret, index).toString(),
+      network: permit.network,
+    },
+  };
+}
+
+/** Splits the secret 2-of-3. A replacement keeps guardian names but issues unrelated shares. */
+export async function withGuardians(wallet: Wallet, names?: string[]): Promise<Wallet> {
+  const shares = await splitSecret(wallet.secret);
+  const current = wallet.guardians?.guardians;
+  return {
+    ...wallet,
+    guardians: {
+      id: crypto.randomUUID(),
+      createdAt: Date.now(),
+      guardians: shares.map((share, index) => ({
+        name: names?.[index] ?? current?.[index]?.name ?? `Guardian ${index + 1}`,
+        share,
+        handedOver: false,
+      })),
+    },
+  };
 }
 
 async function backupKey(secret: string, usage: KeyUsage) {
@@ -193,15 +233,25 @@ async function backupKey(secret: string, usage: KeyUsage) {
   );
 }
 
+const withoutShares = (wallet: Wallet): Wallet =>
+  wallet.guardians
+    ? {
+        ...wallet,
+        guardians: {
+          ...wallet.guardians,
+          guardians: wallet.guardians.guardians.map((guardian) => ({ ...guardian, share: null })),
+        },
+      }
+    : wallet;
+
 /** A backup that only the guardian-recovered secret can open. Shares themselves are excluded. */
 export async function exportBackup(wallet: Wallet): Promise<EncryptedBackup> {
   const key = await backupKey(wallet.secret, "encrypt");
   const iv = crypto.getRandomValues(new Uint8Array(12));
-  const safe = { ...wallet, guardianShares: [] };
   const data = await crypto.subtle.encrypt(
     { name: "AES-GCM", iv },
     key,
-    encoder.encode(JSON.stringify(safe)),
+    encoder.encode(JSON.stringify(withoutShares(wallet))),
   );
   return {
     version: 2,
@@ -211,173 +261,102 @@ export async function exportBackup(wallet: Wallet): Promise<EncryptedBackup> {
   };
 }
 
+export const markBackedUp = (wallet: Wallet, at: number): Wallet => ({
+  ...wallet,
+  backup: {
+    at,
+    permits: wallet.permits.length,
+    receipts: wallet.receipts.length,
+    codes: wallet.issuedIndices.length,
+  },
+});
+
+export interface BackupStatus {
+  state: "none" | "current" | "behind";
+  /** What the latest backup does not contain yet. */
+  missing: { permits: number; receipts: number; codes: number };
+}
+
+export function backupStatus(wallet: Wallet): BackupStatus {
+  const { backup } = wallet;
+  const missing = {
+    permits: Math.max(wallet.permits.length - (backup?.permits ?? 0), 0),
+    receipts: Math.max(wallet.receipts.length - (backup?.receipts ?? 0), 0),
+    codes: Math.max(wallet.issuedIndices.length - (backup?.codes ?? 0), 0),
+  };
+  if (!backup) return { state: "none", missing };
+  const behind = missing.permits > 0 || missing.receipts > 0 || missing.codes > 0;
+  return { state: behind ? "behind" : "current", missing };
+}
+
+export function parseBackup(text: string): EncryptedBackup {
+  try {
+    const backup = JSON.parse(text) as EncryptedBackup;
+    if (backup.version === 2 && backup.iv && backup.data && backup.at) return backup;
+  } catch {
+    // Falls through to the plain-language message.
+  }
+  throw new Error("This file isn't a LOTUS backup.");
+}
+
+async function openBackup(secret: string, backup: EncryptedBackup): Promise<Wallet | null> {
+  const key = await backupKey(secret, "decrypt");
+  try {
+    const plain = await crypto.subtle.decrypt(
+      { name: "AES-GCM", iv: base64ToBytes(backup.iv) },
+      key,
+      base64ToBytes(backup.data),
+    );
+    const wallet = JSON.parse(decoder.decode(plain)) as Wallet;
+    return wallet.secret === secret ? wallet : null;
+  } catch {
+    return null;
+  }
+}
+
+async function combineShares(shares: string[]): Promise<string> {
+  if (new Set(shares).size < 2) throw new Error("Use shares from two different guardians.");
+  try {
+    return (await recoverSecret(shares)).toString();
+  } catch {
+    throw new Error("These shares couldn't be combined. Ask your guardians to release them again.");
+  }
+}
+
+/** Opens a backup with two guardian shares and installs it as this browser's vault. */
 export async function restoreBackup(
   shares: string[],
   backup: EncryptedBackup,
   passphrase: string,
 ): Promise<Wallet> {
-  const secret = (await recoverSecret(shares)).toString();
-  const key = await backupKey(secret, "decrypt");
-  let wallet: Wallet;
-  try {
-    wallet = JSON.parse(
-      decoder.decode(
-        await crypto.subtle.decrypt(
-          { name: "AES-GCM", iv: base64ToBytes(backup.iv) },
-          key,
-          base64ToBytes(backup.data),
-        ),
-      ),
-    ) as Wallet;
-  } catch {
-    throw new Error("These shares do not match the encrypted backup.");
-  }
-  if (wallet.secret !== secret) throw new Error("Recovery package mismatch.");
-  return createVault(passphrase, { ...wallet, guardianShares: [] });
-}
-
-export interface CounterCode {
-  v: 2;
-  permitId: string;
-  permitSecret: string;
-  commitment: string;
-  index: number;
-  network: string;
-}
-
-/** Reserves the next commitment index and returns the one-time code shown at the counter. */
-export async function reserveCode(
-  wallet: Wallet,
-  permit: VaultPermit,
-): Promise<{ wallet: Wallet; code: CounterCode }> {
-  const index = wallet.nextIndex;
-  const next = { ...wallet, nextIndex: index + 1, issuedIndices: [...wallet.issuedIndices, index] };
-  await saveVault(next);
-  return {
-    wallet: next,
-    code: {
-      v: 2,
-      permitId: permit.id,
-      permitSecret: permit.permitSecret,
-      commitment: commitmentAt(wallet.secret, index).toString(),
-      index,
-      network: permit.network,
-    },
-  };
-}
-
-export interface MatchedLeaf extends PublicLeaf {
-  index: number;
-}
-
-/** Finds this patient's dispense records in the public feed, entirely on-device. */
-export function matching(wallet: Wallet, feed: Pick<PublicFeed, "leaves">): MatchedLeaf[] {
-  const commitments = new Map<string, number>();
-  for (const index of wallet.issuedIndices)
-    commitments.set(commitmentAt(wallet.secret, index).toString(), index);
-  return feed.leaves
-    .filter((leaf) => commitments.has(leaf.commitment))
-    .map((leaf) => ({ ...leaf, index: commitments.get(leaf.commitment)! }));
-}
-
-export type ProofKind = "ack" | "report";
-
-/**
- * Builds an anonymous Groth16 membership proof for a recall acknowledgement (`value` = action)
- * or a side-effect report (`value` = severity, `digest` = encrypted report digest).
- */
-export async function membership(
-  wallet: Wallet,
-  receipt: MatchedLeaf,
-  feed: PublicFeed,
-  kind: ProofKind,
-  value: number,
-  digest = "",
-): Promise<Record<string, unknown>> {
-  const leaves = feed.leaves
-    .filter((leaf) => leaf.lotId === receipt.lotId && leaf.segment === receipt.segment)
-    .sort((a, b) => a.leafIndex - b.leafIndex)
-    .map((leaf) => leaf.commitment);
-  const tree = new LotMerkleTree(leaves);
-  const path = tree.path(receipt.leafIndex);
-  const scope =
-    kind === "ack" ? feed.recalls.find((r) => r.lotId === receipt.lotId)?.id : receipt.lotId;
-  if (!scope) throw new Error("Recall unavailable.");
-  const external = topic(feed.network, kind, scope);
-  const nullifier = nullifierHash(wallet.secret, external).toString();
-  const snarkjs = await import("snarkjs");
-  const { proof } = await snarkjs.groth16.fullProve(
-    {
-      root: path.root.toString(),
-      nullifierHash: nullifier,
-      externalNullifier: external,
-      signalHash: signal(kind, value, digest),
-      secret: wallet.secret,
-      index: String(receipt.index),
-      depth: String(path.depth),
-      pathElements: path.pathElements.map(String),
-      pathIndices: path.pathIndices.map(String),
-    },
-    "/zk/lotus_membership.wasm",
-    "/zk/lotus_final.zkey",
-  );
-  return {
-    proof,
-    root: path.root.toString(),
-    nullifierHash: nullifier,
-    segment: receipt.segment,
-    lotId: receipt.lotId,
-    ...(kind === "ack"
-      ? { recallId: scope, action: value }
-      : { severity: value, reportDigest: digest }),
-    requestId: crypto.randomUUID(),
-  };
-}
-
-/** Encrypts a side-effect report to the safety authority's key and uploads it anonymously. */
-export async function encryptedReport(text: string): Promise<AnonymousUpload> {
-  const { jwk } = await getSafetyKey();
-  const recipient = await crypto.subtle.importKey(
-    "jwk",
-    jwk,
-    { name: "RSA-OAEP", hash: "SHA-256" },
-    false,
-    ["encrypt"],
-  );
-  const aes = await crypto.subtle.generateKey({ name: "AES-GCM", length: 256 }, true, ["encrypt"]);
-  const iv = crypto.getRandomValues(new Uint8Array(12));
-  const data = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, aes, encoder.encode(text));
-  const raw = await crypto.subtle.exportKey("raw", aes);
-  const key = await crypto.subtle.encrypt("RSA-OAEP", recipient, raw);
-  return uploadAnonymousReport({
-    v: 1,
-    key: bytesToBase64(new Uint8Array(key)),
-    iv: bytesToBase64(iv),
-    data: bytesToBase64(new Uint8Array(data)),
+  const wallet = await openBackup(await combineShares(shares), backup);
+  if (!wallet) throw new Error("These shares don't match this backup.");
+  return createVault(passphrase, {
+    ...wallet,
+    nextIndex: wallet.nextIndex + RESTORE_INDEX_SKIP,
+    backup: null,
   });
 }
 
-export const cacheFeed = (feed: PublicFeed) => write("feed", feed);
-export const cachedFeed = () => read<PublicFeed>("feed");
-
-/** Checks a pharmacy receipt's ECDSA signature against the network's published receipt key. */
-export async function verifyReceipt(record: SignedReceipt, feed: PublicFeed): Promise<void> {
-  if (!record.signature || record.network !== feed.network || !feed.receiptKey)
-    throw new Error("This receipt is unsigned or belongs to another network.");
-  const { signature, ...content } = record;
-  const key = await crypto.subtle.importKey(
-    "jwk",
-    feed.receiptKey,
-    { name: "ECDSA", namedCurve: "P-256" },
-    false,
-    ["verify"],
-  );
-  const valid = await crypto.subtle.verify(
-    { name: "ECDSA", hash: "SHA-256" },
-    key,
-    base64ToBytes(signature),
-    encoder.encode(canonical(content)),
-  );
-  if (!valid)
-    throw new Error("Receipt signature is invalid. Ask the pharmacy for its committed receipt.");
+/** Brings records from an older backup of the same vault back into the open wallet. */
+export async function importBackup(wallet: Wallet, backup: EncryptedBackup): Promise<Wallet> {
+  const restored = await openBackup(wallet.secret, backup);
+  if (!restored) throw new Error("This backup belongs to a different vault.");
+  const unique = <T extends { id: string }>(items: T[]) => [
+    ...new Map(items.map((item) => [item.id, item])).values(),
+  ];
+  return {
+    ...wallet,
+    nextIndex: Math.max(wallet.nextIndex, restored.nextIndex),
+    issuedIndices: [...new Set([...wallet.issuedIndices, ...restored.issuedIndices])].sort(
+      (a, b) => a - b,
+    ),
+    permits: unique([...restored.permits, ...wallet.permits]),
+    receipts: unique([...restored.receipts, ...wallet.receipts]),
+    acknowledged: { ...restored.acknowledged, ...wallet.acknowledged },
+    reported: { ...restored.reported, ...wallet.reported },
+  };
 }
+
+export const cacheFeed = (feed: PublicFeed) => store.write("feed", feed);
+export const cachedFeed = () => store.read<PublicFeed>("feed");

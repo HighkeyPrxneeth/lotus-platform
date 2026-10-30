@@ -1,0 +1,109 @@
+import { commitmentAt } from "@lotus/zk";
+import { describe, expect, it } from "vitest";
+import type { PublicFeed, PublicLot, PublicRecall } from "./api/types";
+import { affectedRecalls, discover, matching, medicines } from "./recalls";
+import { newWallet, type Wallet } from "./vault";
+
+const wallet: Wallet = { ...newWallet(), secret: "123456789", nextIndex: 3, issuedIndices: [0, 2] };
+const commitment = (index: number, secret = wallet.secret) =>
+  commitmentAt(secret, index).toString();
+
+const lot = (id: string, recallId?: string): PublicLot => ({
+  id,
+  name: `Medicine ${id}`,
+  code: "0002-1433-80",
+  namespace: "NDC",
+  lotNumber: id.toUpperCase(),
+  expiry: 4_000_000_000,
+  registeredAt: 0,
+  manufacturer: "Maker",
+  ...(recallId ? { recallId } : {}),
+});
+
+const recall = (id: string, lotId: string): PublicRecall => ({
+  id,
+  lotId,
+  classification: 2,
+  reason: "Particulate matter",
+  instructions: "Contact your pharmacy.",
+  issuedAt: 0,
+});
+
+describe("recall matching", () => {
+  it("finds only this patient's commitments in the public feed, on-device", () => {
+    const leaves = [
+      { lotId: "a", commitment: commitment(2), leafIndex: 4, segment: 0 },
+      { lotId: "a", commitment: commitment(1), leafIndex: 5, segment: 0 },
+      { lotId: "b", commitment: "42", leafIndex: 0, segment: 0 },
+    ];
+    expect(matching(wallet, { leaves })).toEqual([{ ...leaves[0], index: 2 }]);
+  });
+
+  it("a recall of lot A affects lot-A records only", () => {
+    const leaves = [
+      { lotId: "a", commitment: commitment(0), leafIndex: 0, segment: 0 },
+      { lotId: "b", commitment: commitment(2), leafIndex: 0, segment: 0 },
+      { lotId: "a", commitment: commitment(1, "999"), leafIndex: 1, segment: 0 },
+    ];
+    const feed = { lots: [lot("a", "r-a"), lot("b")], recalls: [recall("r-a", "a")], leaves };
+    const mine = matching(wallet, feed);
+    expect(mine.map((record) => record.lotId).sort()).toEqual(["a", "b"]);
+    const affected = affectedRecalls(mine, feed);
+    expect(affected).toHaveLength(1);
+    expect(affected[0]?.lot?.id).toBe("a");
+    expect(affected[0]?.records.map((record) => record.commitment)).toEqual([commitment(0)]);
+  });
+
+  it("isn't affected by a recall of a lot this patient never received", () => {
+    const feed = {
+      lots: [lot("a", "r-a"), lot("b")],
+      recalls: [recall("r-a", "a")],
+      leaves: [
+        { lotId: "b", commitment: commitment(0), leafIndex: 0, segment: 0 },
+        { lotId: "a", commitment: commitment(0, "777"), leafIndex: 0, segment: 0 },
+      ],
+    };
+    expect(affectedRecalls(matching(wallet, feed), feed)).toEqual([]);
+  });
+
+  it("joins records with their lot, receipt and recall, newest first", () => {
+    const leaves = [
+      { lotId: "a", commitment: commitment(0), leafIndex: 0, segment: 0 },
+      { lotId: "b", commitment: commitment(2), leafIndex: 0, segment: 0 },
+    ];
+    const feed = { lots: [lot("a", "r-a"), lot("b")], recalls: [recall("r-a", "a")], leaves };
+    const receipt = {
+      id: "receipt",
+      lotId: "a",
+      quantity: "30",
+      commitment: commitment(0),
+      leafIndex: 0,
+      segment: 0,
+      at: 100,
+    };
+    const list = medicines({ ...wallet, receipts: [receipt] }, matching(wallet, feed), feed);
+    expect(list.map((item) => item.lot?.id)).toEqual(["b", "a"]);
+    expect(list[1]?.recall?.id).toBe("r-a");
+    expect(list[1]?.receipt?.id).toBe("receipt");
+    expect(list[0]?.receipt).toBeUndefined();
+  });
+});
+
+describe("discovery after a stale restore", () => {
+  it("finds fills past the known indices and moves the next index beyond them", () => {
+    const stale = { ...wallet, nextIndex: 1, issuedIndices: [0] };
+    const leaves = [
+      { lotId: "a", commitment: commitment(0), leafIndex: 0, segment: 0 },
+      { lotId: "a", commitment: commitment(6), leafIndex: 1, segment: 0 },
+      { lotId: "a", commitment: commitment(24), leafIndex: 2, segment: 0 },
+    ];
+    const next = discover(stale, { leaves } as PublicFeed);
+    expect(next.issuedIndices).toEqual([0, 6, 24]);
+    expect(next.nextIndex).toBe(25);
+  });
+
+  it("returns the same wallet when there is nothing new", () => {
+    const leaves = [{ lotId: "a", commitment: commitment(0), leafIndex: 0, segment: 0 }];
+    expect(discover(wallet, { leaves })).toBe(wallet);
+  });
+});
