@@ -123,6 +123,8 @@ export function LedgerStreamProvider({ children }: { children: ReactNode }) {
         client.setQueryData<LedgerView>(queryKeys.ledgerStatus, (current) =>
           current ? { ...current, height: Math.max(current.height ?? 0, item.block) } : current,
         );
+        // Another organization's commit can change this one's view: a shipment arriving, a recall.
+        client.invalidateQueries({ queryKey: queryKeys.workspace });
       });
       source.addEventListener("status", (event) => {
         const next = parse<LedgerStatus>((event as MessageEvent<string>).data);

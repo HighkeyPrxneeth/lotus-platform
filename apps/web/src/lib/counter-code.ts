@@ -4,7 +4,6 @@ export interface PatientCode {
   permitId: string;
   permitSecret: string;
   commitment: string;
-  network: string;
 }
 
 export interface PermitCredential {
@@ -28,7 +27,7 @@ function readJson(text: string): Record<string, unknown> | null {
   }
 }
 
-/** Reads a one-time code. Its network must match, so a code from another deployment is refused. */
+/** Reads a one-time code. A code naming another deployment's network is refused. */
 export function parsePatientCode(text: string, network: string): PatientCode {
   const value = readJson(text.trim());
   if (
@@ -40,13 +39,12 @@ export function parsePatientCode(text: string, network: string): PatientCode {
     !COMMITMENT.test(value.commitment)
   )
     throw new CodeError("This isn’t a LOTUS patient code. Ask the patient to reopen their code.");
-  if (value.network !== network)
+  if (value.network !== undefined && value.network !== network)
     throw new CodeError("This code was issued for a different LOTUS network.");
   return {
     permitId: value.permitId,
     permitSecret: value.permitSecret,
     commitment: value.commitment,
-    network: value.network,
   };
 }
 
