@@ -83,8 +83,7 @@ function columnsFor(workspace: Workspace): Column<Permit>[] {
       id: "pharmacy",
       header: "Pharmacy",
       sortValue: (p) => pharmacy(p.boundOrgId) ?? "",
-      cell: (p) =>
-        pharmacy(p.boundOrgId) ?? <span className="text-fg-subtle">Not bound yet</span>,
+      cell: (p) => pharmacy(p.boundOrgId) ?? <span className="text-fg-subtle">Not bound yet</span>,
     },
     {
       id: "status",
@@ -112,9 +111,7 @@ export default function PermitsSection() {
   const columns = useMemo(() => (data ? columnsFor(data) : []), [data]);
   const count = (state: PermitState) => permits.filter((p) => permitState(p) === state).length;
   const soon = nowSeconds() + EXPIRING_DAYS * 86_400;
-  const expiring = permits.filter(
-    (p) => permitState(p) === "active" && p.expiry <= soon,
-  ).length;
+  const expiring = permits.filter((p) => permitState(p) === "active" && p.expiry <= soon).length;
   const rows = filter === "all" ? permits : permits.filter((p) => permitState(p) === filter);
 
   return (
