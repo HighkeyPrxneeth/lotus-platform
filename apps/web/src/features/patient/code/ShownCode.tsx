@@ -54,6 +54,9 @@ export function ShownCodeCard({
         <Button asChild className="mt-4 h-12 w-full text-lg">
           <Link to="/patient/medicines?add=1">{t("codeToMedicines")}</Link>
         </Button>
+        <Button variant="ghost" className="mt-2 h-11 w-full" onClick={onNew} loading={busy}>
+          {t("codeNew")}
+        </Button>
       </Card>
     );
 

@@ -40,6 +40,8 @@ export default defineConfig({
     strictPort: true,
     proxy: { "/api": { target: apiOrigin } },
   },
+  // snarkjs is only reached from the proving worker, too late for the optimizer to find it unaided.
+  optimizeDeps: { include: ["snarkjs"] },
   build: { chunkSizeWarningLimit: 1600 },
   test: {
     environment: "jsdom",

@@ -80,6 +80,7 @@ async function capture(page: Page, name: string, { quick = false } = {}) {
         [1440, "dark"],
       ] as const);
   await page.waitForTimeout(120);
+  await page.evaluate(() => window.scrollTo(0, 0));
   for (const [width, theme] of shots) {
     await page.setViewportSize({ width, height: width > 600 ? 900 : 844 });
     await page.evaluate((value) => {
@@ -136,8 +137,9 @@ const button = (page: Page, name: string | RegExp) => page.getByRole("button", {
 const tab = (page: Page, name: string) =>
   page.getByRole("navigation", { name: "Patient" }).getByRole("link", { name });
 const pasteInto = async (page: Page, label: string | RegExp, value: string) => {
-  await page.getByLabel(label).fill(value);
-  await button(page, "Use code").click();
+  const field = page.getByLabel(label);
+  await field.fill(value);
+  await field.press("Enter");
 };
 
 async function onboard(page: Page) {
@@ -335,7 +337,7 @@ async function reportSideEffect(page: Page, network: Network) {
   await page.getByLabel("Serious", { exact: true }).check();
   await page.getByLabel("What happened").fill("A rash on my arms two days after starting.");
   await button(page, "Encrypt and send").click();
-  await page.getByText("Report recorded").waitFor({ timeout: 120_000 });
+  await page.getByRole("dialog").getByText("Report recorded").waitFor({ timeout: 120_000 });
   await capture(page, "29-report-sent");
   await page.keyboard.press("Escape");
   const workspace = await network.regulator.call("/workspace");
@@ -553,6 +555,8 @@ try {
 } catch (error) {
   console.error(error);
   process.exitCode = 1;
+  for (const [index, page] of (browser?.contexts() ?? []).flatMap((c) => c.pages()).entries())
+    await page.screenshot({ path: join(outDir, `failure-${index}.png`), fullPage: true });
 } finally {
   await browser?.close();
   stopAll();

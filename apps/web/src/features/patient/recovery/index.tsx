@@ -83,7 +83,7 @@ export default function RecoveryScreen() {
     );
 
   return (
-    <form onSubmit={submit} noValidate>
+    <>
       <ScreenHeader
         back={status === "unlocked" ? "/patient/settings" : "/patient"}
         title={t("recoveryTitle")}
@@ -119,6 +119,8 @@ export default function RecoveryScreen() {
           />
         </Card>
         <StaleBackupNote />
+      </div>
+      <form onSubmit={submit} className="mt-3 grid gap-3" noValidate>
         <Card className="grid gap-3 p-4">
           <Field label={t("recoveryPassphrase")} hint={t("passphraseHint")}>
             <PasswordInput
@@ -140,7 +142,7 @@ export default function RecoveryScreen() {
             <Link to="/patient">{t("recoveryBackToUnlock")}</Link>
           </Button>
         )}
-      </div>
-    </form>
+      </form>
+    </>
   );
 }

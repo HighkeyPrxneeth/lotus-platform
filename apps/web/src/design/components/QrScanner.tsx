@@ -11,6 +11,9 @@ export interface QrScannerProps {
   scanLabel?: string;
   pasteLabel?: string;
   pastePlaceholder?: string;
+  stopLabel?: string;
+  submitLabel?: string;
+  cameraErrorLabel?: string;
   className?: string;
 }
 
@@ -23,6 +26,9 @@ export function QrScanner({
   scanLabel = "Scan with camera",
   pasteLabel = "Or paste the code",
   pastePlaceholder = "Paste a pack link or code",
+  stopLabel = "Stop camera",
+  submitLabel = "Use code",
+  cameraErrorLabel = "Camera unavailable. Paste the code below instead.",
   className,
 }: QrScannerProps) {
   const elementId = `qr-${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
@@ -57,7 +63,7 @@ export function QrScanner({
       );
     } catch {
       setScanning(false);
-      setError("Camera unavailable. Paste the code below instead.");
+      setError(cameraErrorLabel);
     }
   };
 
@@ -91,7 +97,7 @@ export function QrScanner({
       <div className="flex flex-col gap-2 sm:flex-row">
         {scanning ? (
           <Button variant="secondary" onClick={stop} leadingIcon={<CameraOff aria-hidden />}>
-            Stop camera
+            {stopLabel}
           </Button>
         ) : (
           <Button variant="secondary" onClick={start} leadingIcon={<Camera aria-hidden />}>
@@ -109,7 +115,7 @@ export function QrScanner({
             />
           </div>
           <Button type="submit" variant="secondary" disabled={!pasted.trim()}>
-            Use code
+            {submitLabel}
           </Button>
         </form>
       </div>
