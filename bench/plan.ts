@@ -6,7 +6,7 @@ export const WORKERS = 4;
 export const DEFAULT_SECONDS = 20;
 
 /** Lots each worker cycles through in the pooled dispense rounds. */
-const POOL_LOTS_PER_WORKER = 20;
+const POOL_LOTS_PER_WORKER = 50;
 const BATCH_FILLS = 25;
 
 export type Kind =
@@ -39,7 +39,8 @@ export interface Round {
 
 const fixed = (tps: number): Rate => ({ tps });
 const ramp = (from: number, to: number): Rate => ({ from, to });
-const meanTps = (rate: Rate) => ("tps" in rate ? rate.tps : (rate.from + rate.to) / 2);
+/** Caliper's linear rate interpolates the gap between transactions, so a ramp's mean is harmonic. */
+const meanTps = (rate: Rate) => ("tps" in rate ? rate.tps : 2 / (1 / rate.from + 1 / rate.to));
 export const rateLabel = (rate: Rate) =>
   "tps" in rate ? `${rate.tps}` : `${rate.from} to ${rate.to}`;
 
@@ -51,17 +52,17 @@ const TEMPLATE: RoundSpec[] = [
     rate,
     description: "PublicFeed evaluate as the public reader",
   })),
-  ...[fixed(25), fixed(50), fixed(100), ramp(25, 200)].map((rate) => ({
+  ...[fixed(10), fixed(25), fixed(50), ramp(10, 100)].map((rate) => ({
     kind: "snapshot" as const,
     rate,
     description: "Snapshot evaluate as a pharmacy",
   })),
-  ...[fixed(50), fixed(100), fixed(200), ramp(50, 400)].map((rate) => ({
+  ...[fixed(200), fixed(400), fixed(800), ramp(200, 1600)].map((rate) => ({
     kind: "recall-check" as const,
     rate,
     description: "PublicObject evaluate of a lot, checking its recall status",
   })),
-  ...[fixed(10), fixed(20), fixed(40), ramp(10, 80)].map((rate) => ({
+  ...[fixed(50), fixed(100), fixed(200), ramp(50, 400)].map((rate) => ({
     kind: "register-lot" as const,
     rate,
     description: "registerLot submit",
@@ -78,7 +79,7 @@ const TEMPLATE: RoundSpec[] = [
     rate,
     description: "dispense with one lot per worker",
   })),
-  ...[fixed(10), fixed(20), fixed(40), ramp(10, 80)].map((rate) => ({
+  ...[fixed(25), fixed(50), fixed(100), ramp(25, 200)].map((rate) => ({
     kind: "dispense" as const,
     slots: "pool" as const,
     rate,
@@ -86,18 +87,18 @@ const TEMPLATE: RoundSpec[] = [
   })),
   {
     kind: "dispense-batch",
-    rate: fixed(4),
+    rate: fixed(2),
     description: `dispenseBatch of ${BATCH_FILLS} fills with one lot per worker`,
   },
   {
     kind: "public-feed",
-    rate: fixed(50),
+    rate: fixed(1),
     grown: true,
     description: "PublicFeed evaluate after the write rounds",
   },
   {
     kind: "snapshot",
-    rate: fixed(50),
+    rate: fixed(1),
     grown: true,
     description: "Snapshot evaluate after the write rounds",
   },

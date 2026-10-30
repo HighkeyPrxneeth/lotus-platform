@@ -13,7 +13,7 @@ import { WATCHED_CONTAINERS, writeCaliperConfig } from "./caliper-config.ts";
 import { buildPlan, DEFAULT_SECONDS } from "./plan.ts";
 import { prepareFixture } from "./prepare.ts";
 import { reconcile } from "./reconcile.ts";
-import { resultsTable, roundResult } from "./report.ts";
+import { failureCauses, resultsTable, roundResult } from "./report.ts";
 import { startCpuSampler } from "./sampler.ts";
 
 const BENCH_DIR = dirname(fileURLToPath(import.meta.url));
@@ -110,7 +110,8 @@ async function main() {
   await launchCaliper(dir, network, benchmark);
   const samples = await sampler.stop();
 
-  const results = plan.map((round) => roundResult(dir, round, samples));
+  const causes = failureCauses(dir);
+  const results = plan.map((round) => roundResult(dir, round, samples, causes.get(round.label)));
   const reconciliation = await reconcile(config, plan, results, fixture, staff);
   const after = await checkNetwork(config);
   const summary = {

@@ -34,6 +34,7 @@ export interface RoundResult {
   avgResponseBytes: number;
   blocks: number;
   validationCodes: Record<string, number>;
+  failureCauses: Record<string, number>;
   cpu: Record<string, number>;
 }
 
@@ -53,7 +54,39 @@ function cpuDuring(samples: readonly CpuSample[], from: number, to: number) {
   );
 }
 
-export function roundResult(dir: string, round: Round, samples: readonly CpuSample[]): RoundResult {
+/**
+ * Failure causes per round. Caliper's status object drops the cause and only its log keeps it, so
+ * failures are attributed to the round the log is in at that point; rounds never overlap.
+ */
+export function failureCauses(dir: string) {
+  const causes = new Map<string, Record<string, number>>();
+  let round = "";
+  for (const line of readFileSync(join(dir, "caliper.log"), "utf8").split("\n")) {
+    round = /Started round \d+ \((.+)\)/.exec(line)?.[1] ?? round;
+    const error = /Failed to perform \w+ transaction .* with error: (.*)$/.exec(line)?.[1];
+    if (!error) continue;
+    const cause = causeOf(error);
+    const counts = causes.get(round) ?? {};
+    counts[cause] = (counts[cause] ?? 0) + 1;
+    causes.set(round, counts);
+  }
+  return causes;
+}
+
+function causeOf(error: string) {
+  const code = /status code: (\d+)/.exec(error)?.[1];
+  if (code) return code === "11" ? "MVCC read conflict" : `validation code ${code}`;
+  if (error.includes("exceeding concurrency limit")) return "peer concurrency limit";
+  if (error.includes("DEADLINE_EXCEEDED")) return "client deadline";
+  return error.slice(0, 80);
+}
+
+export function roundResult(
+  dir: string,
+  round: Round,
+  samples: readonly CpuSample[],
+  causes: Record<string, number> = {},
+): RoundResult {
   const folder = join(dir, "rounds", round.label);
   const rows = (existsSync(folder) ? readdirSync(folder) : [])
     .filter((file) => file.startsWith("worker-"))
@@ -83,6 +116,7 @@ export function roundResult(dir: string, round: Round, samples: readonly CpuSamp
     avgResponseBytes: Math.round(mean(succeeded.map((row) => row.bytes))),
     blocks: ledger.blocks,
     validationCodes: ledger.codes,
+    failureCauses: causes,
     cpu: cpuDuring(samples, firstStart, lastEnd),
   };
 }
@@ -93,6 +127,12 @@ const CPU_COLUMNS = [
   ["org2 peer", "lotus-peer0-org2-1"],
   ["orderer", "lotus-orderer-1"],
 ] as const;
+
+const otherFailures = ({ failureCauses }: RoundResult) =>
+  Object.entries(failureCauses)
+    .filter(([cause]) => cause !== "MVCC read conflict")
+    .map(([cause, count]) => `${count} ${cause}`)
+    .join(", ") || "0";
 
 export function resultsTable(results: readonly RoundResult[]) {
   const head = [
@@ -105,6 +145,7 @@ export function resultsTable(results: readonly RoundResult[]) {
     "Success",
     "Failed",
     "MVCC conflicts",
+    "Other failures",
     "Blocks",
     ...CPU_COLUMNS.map(([name]) => `${name} CPU %`),
   ];
@@ -118,6 +159,7 @@ export function resultsTable(results: readonly RoundResult[]) {
     r.succeeded,
     r.failed,
     r.validationCodes.MVCC_READ_CONFLICT ?? 0,
+    otherFailures(r),
     r.blocks,
     ...CPU_COLUMNS.map(([, container]) => r.cpu[container] ?? "n/a"),
   ]);
