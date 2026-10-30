@@ -28,7 +28,7 @@ export function CopyField({ label, value, buttonLabel = "Copy" }: CopyFieldProps
     <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
       <textarea
         readOnly
-        rows={2}
+        rows={3}
         aria-label={label}
         value={value}
         onFocus={(event) => event.currentTarget.select()}
