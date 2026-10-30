@@ -1,0 +1,27 @@
+# dependencies & builds
+node_modules/
+apps/web/dist/
+.env
+.env.*
+!.env.example
+
+# zero-knowledge build intermediates (shipped artifacts live in packages/zk/artifacts)
+packages/zk/circuits/build/
+*.ptau
+*.zkey
+!packages/zk/artifacts/*.zkey
+
+# python
+__pycache__/
+.venv/
+research/evaluation/data/raw/
+research/evaluation/data/out/
+
+# local runtime state (ledgers, identities, databases)
+.lotus-data/
+.lotus-dev-data/
+.lotus-sandbox-data/
+network/.state/
+
+# generated reports
+test-results/

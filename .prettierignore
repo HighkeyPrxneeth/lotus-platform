@@ -1,0 +1,5 @@
+package-lock.json
+bench/package-lock.json
+apps/web/dist/
+packages/zk/artifacts/
+research/evaluation/data/
