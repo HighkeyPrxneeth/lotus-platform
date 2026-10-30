@@ -1,0 +1,16 @@
+{
+  "name": "@lotus/redteam",
+  "private": true,
+  "version": "0.2.0",
+  "description": "Adversary simulations for the LOTUS threat model, run against the domain engine and the Groth16 prover",
+  "type": "module",
+  "scripts": {
+    "start": "node src/run.ts",
+    "typecheck": "tsc -p ."
+  },
+  "dependencies": {
+    "@lotus/domain": "0.2.0",
+    "@lotus/zk": "0.1.0",
+    "snarkjs": "^0.7.6"
+  }
+}

@@ -1,17 +1,21 @@
 {
   "name": "lotus",
   "private": true,
-  "description": "LOTUS — Lot-Oriented Traceability for Unlinkable Subjects",
+  "description": "LOTUS \u2014 Lot-Oriented Traceability for Unlinkable Subjects",
   "type": "module",
-  "engines": { "node": ">=22.18" },
+  "engines": {
+    "node": ">=22.18"
+  },
   "workspaces": [
     "packages/domain",
-    "packages/zk"
+    "packages/zk",
+    "research/redteam"
   ],
   "scripts": {
     "test": "npm test -w packages/domain && npm test -w packages/zk",
-    "typecheck": "npm run typecheck -w packages/domain && npm run typecheck -w packages/zk",
-    "format": "prettier --write ."
+    "typecheck": "npm run typecheck -w packages/domain && npm run typecheck -w packages/zk && npm run typecheck -w research/redteam",
+    "format": "prettier --write .",
+    "research": "node research/run.ts"
   },
   "devDependencies": {
     "@types/node": "^22.19.0",
