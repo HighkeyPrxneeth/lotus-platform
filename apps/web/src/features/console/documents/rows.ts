@@ -1,0 +1,35 @@
+import type { Workspace } from "@/lib/api/types";
+import { formatDateMs } from "@/lib/format";
+import type { IndexedDocument } from "@/lib/use-documents";
+
+export interface DocumentRow {
+  id: string;
+  title: string;
+  /** What the document belongs to: a lot, a shipment or a recall. */
+  subject: string;
+  record?: IndexedDocument;
+}
+
+/**
+ * Joins what the ledger snapshot references (lot certificates, shipment manifests, recall notices)
+ * with what this user uploaded. Name, digest and CID come only from the upload record.
+ */
+export function documentRows(workspace: Workspace, index: IndexedDocument[]): DocumentRow[] {
+  const rows = new Map<string, DocumentRow>();
+  const record = (id: string) => index.find((item) => item.id === id);
+  const add = (id: string | null, title: string, subject: string) => {
+    if (!id || rows.has(id)) return;
+    rows.set(id, { id, title: record(id)?.name ?? title, subject, record: record(id) });
+  };
+  const lotName = (id: string) => {
+    const lot = workspace.lots.find((item) => item.id === id);
+    return lot ? `${lot.name} · lot ${lot.lotNumber}` : "Unknown lot";
+  };
+  for (const lot of workspace.lots) add(lot.documentId, "Certificate of analysis", lotName(lot.id));
+  for (const shipment of workspace.shipments)
+    add(shipment.documentId, "Shipping manifest", lotName(shipment.lotId));
+  for (const recall of workspace.recalls)
+    add(recall.documentId, "Recall notice", lotName(recall.lotId));
+  for (const item of index) add(item.id, item.name, `Stored ${formatDateMs(item.uploadedAt)}`);
+  return [...rows.values()];
+}
