@@ -43,6 +43,7 @@ src/
   types/                declarations for workspace packages used from the browser
 public/                 manifest, icons, theme-init.js, sw.js template, zk -> packages/zk/artifacts
 e2e/screenshots.ts      visual review script (see below)
+e2e/care-flow.ts        care, safety and administration journey (see below)
 ```
 
 `public/zk` links to the shipped proof artifacts; the browser loads `/zk/lotus_membership.wasm` and
@@ -151,3 +152,17 @@ node apps/web/e2e/screenshots.ts http://127.0.0.1:5180 apps/web/test-results/scr
 The script signs in as `pharmacy@lotus.test` (override with `LOTUS_STAFF_EMAIL` /
 `LOTUS_STAFF_PASSWORD`), captures each key screen at 1440px and 390px in light and dark, and fails
 on console errors or horizontal scrolling at 360px. `test-results/` is git-ignored.
+
+## Care journey
+
+```sh
+CHROMIUM_PATH=/usr/bin/chromium npm run e2e:care -w apps/web
+```
+
+Starts its own API (throwaway data, port 8802) and Vite (5182), seeds through the API with real
+anonymous proofs, then drives the browser: an operator approves an organization and invites staff,
+the invited prescriber issues a permit, a regulator imports notices, recalls a lot, sees
+acknowledgements and reads a decrypted report, an auditor reads the journal, and a regulator replays
+a notice in the sandbox profile. Every care section is then screenshot into
+`test-results/care/` at 1440px and 390px in both themes, which takes a few minutes because the API
+rate-limits each client address.
