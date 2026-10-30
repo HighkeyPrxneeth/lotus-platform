@@ -1,0 +1,13 @@
+# The only image built from the repository root is chaincode/Dockerfile.
+# Send it package manifests plus the sources the chaincode runs; nothing else.
+*
+!package.json
+!package-lock.json
+!**/package.json
+**/node_modules
+!chaincode/src
+!packages/domain
+!packages/zk/src
+!packages/zk/artifacts/verification_key.json
+packages/domain/test
+packages/zk/src/**/*.test.*

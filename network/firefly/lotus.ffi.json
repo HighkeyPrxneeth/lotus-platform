@@ -1,0 +1,65 @@
+{
+  "name": "lotus",
+  "version": "1.0",
+  "description": "LOTUS medicine traceability contract (Fabric chaincode `lotus`, contract `Lotus`)",
+  "methods": [
+    {
+      "name": "Execute",
+      "description": "Run a domain command as the signing actor. Permit secrets travel only as Fabric transient data, so commands carrying them use the Fabric Gateway instead.",
+      "params": [
+        { "name": "requestId", "schema": { "type": "string" } },
+        { "name": "command", "schema": { "type": "string" } },
+        { "name": "publicJson", "schema": { "type": "string" } }
+      ],
+      "returns": []
+    },
+    {
+      "name": "CommandResult",
+      "description": "Committed receipt for a request ID, if the digest matches.",
+      "params": [
+        { "name": "requestId", "schema": { "type": "string" } },
+        { "name": "expectedDigest", "schema": { "type": "string" } }
+      ],
+      "returns": []
+    },
+    {
+      "name": "Snapshot",
+      "description": "World-state projection visible to the signing actor.",
+      "params": [],
+      "returns": []
+    },
+    {
+      "name": "PublicFeed",
+      "description": "Public recall feed: lots, recalls and commitment leaves.",
+      "params": [],
+      "returns": []
+    },
+    {
+      "name": "PublicObject",
+      "description": "A public lot, organization or document by key.",
+      "params": [{ "name": "key", "schema": { "type": "string" } }],
+      "returns": []
+    },
+    {
+      "name": "EnrollIdentity",
+      "description": "Operator only: bind a certificate identity to a registered actor.",
+      "params": [
+        { "name": "mspId", "schema": { "type": "string" } },
+        { "name": "identityId", "schema": { "type": "string" } },
+        { "name": "actorId", "schema": { "type": "string" } }
+      ],
+      "returns": []
+    }
+  ],
+  "events": [
+    {
+      "name": "LotusCommitted",
+      "description": "Emitted by every committed Execute.",
+      "params": [
+        { "name": "requestId", "schema": { "type": "string" } },
+        { "name": "command", "schema": { "type": "string" } },
+        { "name": "events", "schema": { "type": "array", "items": { "type": "object" } } }
+      ]
+    }
+  ]
+}

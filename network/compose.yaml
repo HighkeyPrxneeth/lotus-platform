@@ -1,0 +1,202 @@
+# LOTUS development network. Drive it with `npm run network:up|down|reset|status` (network/cli.ts),
+# which generates network/.state/ first; the services below mount files from there.
+# Every published port binds to 127.0.0.1 only.
+name: lotus
+
+x-peer: &peer
+  image: hyperledger/fabric-peer:3.1.5
+  restart: unless-stopped
+  depends_on: [orderer]
+  networks: [lotus]
+
+x-peer-environment: &peer-environment
+  FABRIC_LOGGING_SPEC: INFO
+  CORE_PEER_TLS_ENABLED: "true"
+  CORE_PEER_MSPCONFIGPATH: /etc/hyperledger/peer/msp
+  CORE_PEER_TLS_CERT_FILE: /etc/hyperledger/peer/tls/server.crt
+  CORE_PEER_TLS_KEY_FILE: /etc/hyperledger/peer/tls/server.key
+  CORE_PEER_TLS_ROOTCERT_FILE: /etc/hyperledger/peer/tls/ca.crt
+  CORE_PEER_PROFILE_ENABLED: "false"
+  CORE_METRICS_PROVIDER: prometheus
+  # Chaincode runs as a service, so peers need no Docker daemon (and /healthz must not probe one).
+  CORE_VM_ENDPOINT: ""
+
+x-fabconnect: &fabconnect
+  image: ghcr.io/hyperledger-firefly/fabconnect:v0.10.0
+  restart: unless-stopped
+  command: ["-f", "/config/fabconnect.json"]
+  depends_on: [peer0-org1, peer0-org2]
+  networks: [lotus]
+
+services:
+  # Fabric CLI tools; network/cli.ts runs cryptogen, configtxgen, osnadmin and peer commands here.
+  tools:
+    image: lotus/fabric-tools:3.1.5
+    build:
+      context: fabric
+      dockerfile: tools.Dockerfile
+    user: "${LOTUS_UID:-1000}:${LOTUS_GID:-1000}"
+    init: true
+    command: ["sleep", "infinity"]
+    volumes:
+      - ./.state:/state
+      - ./fabric:/config:ro
+    networks: [lotus]
+
+  orderer:
+    image: hyperledger/fabric-orderer:3.1.5
+    restart: unless-stopped
+    environment:
+      FABRIC_LOGGING_SPEC: INFO
+      ORDERER_GENERAL_LISTENADDRESS: 0.0.0.0
+      ORDERER_GENERAL_LISTENPORT: "7050"
+      ORDERER_GENERAL_LOCALMSPID: OrdererMSP
+      ORDERER_GENERAL_LOCALMSPDIR: /etc/hyperledger/orderer/msp
+      ORDERER_GENERAL_BOOTSTRAPMETHOD: none
+      ORDERER_GENERAL_TLS_ENABLED: "true"
+      ORDERER_GENERAL_TLS_PRIVATEKEY: /etc/hyperledger/orderer/tls/server.key
+      ORDERER_GENERAL_TLS_CERTIFICATE: /etc/hyperledger/orderer/tls/server.crt
+      ORDERER_GENERAL_TLS_ROOTCAS: "[/etc/hyperledger/orderer/tls/ca.crt]"
+      ORDERER_GENERAL_CLUSTER_CLIENTCERTIFICATE: /etc/hyperledger/orderer/tls/server.crt
+      ORDERER_GENERAL_CLUSTER_CLIENTPRIVATEKEY: /etc/hyperledger/orderer/tls/server.key
+      ORDERER_GENERAL_CLUSTER_ROOTCAS: "[/etc/hyperledger/orderer/tls/ca.crt]"
+      ORDERER_CHANNELPARTICIPATION_ENABLED: "true"
+      ORDERER_ADMIN_LISTENADDRESS: 0.0.0.0:7053
+      ORDERER_ADMIN_TLS_ENABLED: "true"
+      ORDERER_ADMIN_TLS_PRIVATEKEY: /etc/hyperledger/orderer/tls/server.key
+      ORDERER_ADMIN_TLS_CERTIFICATE: /etc/hyperledger/orderer/tls/server.crt
+      ORDERER_ADMIN_TLS_ROOTCAS: "[/etc/hyperledger/orderer/tls/ca.crt]"
+      ORDERER_ADMIN_TLS_CLIENTAUTHREQUIRED: "true"
+      ORDERER_ADMIN_TLS_CLIENTROOTCAS: "[/etc/hyperledger/orderer/tls/ca.crt]"
+      ORDERER_OPERATIONS_LISTENADDRESS: 0.0.0.0:9443
+      ORDERER_METRICS_PROVIDER: prometheus
+    volumes:
+      - ./.state/crypto/ordererOrganizations/example.com/orderers/orderer.example.com:/etc/hyperledger/orderer:ro
+      - orderer-data:/var/hyperledger/production/orderer
+    ports:
+      - 127.0.0.1:7050:7050
+      - 127.0.0.1:7053:7053
+      - 127.0.0.1:9443:9443
+    networks:
+      lotus:
+        aliases: [orderer.example.com]
+
+  peer0-org1:
+    <<: *peer
+    environment:
+      <<: *peer-environment
+      CORE_PEER_ID: peer0.org1.example.com
+      CORE_PEER_LOCALMSPID: Org1MSP
+      CORE_PEER_ADDRESS: peer0.org1.example.com:7051
+      CORE_PEER_LISTENADDRESS: 0.0.0.0:7051
+      CORE_PEER_CHAINCODEADDRESS: peer0.org1.example.com:7052
+      CORE_PEER_CHAINCODELISTENADDRESS: 0.0.0.0:7052
+      CORE_PEER_GOSSIP_BOOTSTRAP: peer0.org1.example.com:7051
+      CORE_PEER_GOSSIP_EXTERNALENDPOINT: peer0.org1.example.com:7051
+      CORE_OPERATIONS_LISTENADDRESS: 0.0.0.0:9444
+    volumes:
+      - ./.state/crypto/peerOrganizations/org1.example.com/peers/peer0.org1.example.com:/etc/hyperledger/peer:ro
+      - peer0-org1-data:/var/hyperledger/production
+    ports:
+      - 127.0.0.1:7051:7051
+      - 127.0.0.1:9444:9444
+    networks:
+      lotus:
+        aliases: [peer0.org1.example.com]
+
+  peer0-org2:
+    <<: *peer
+    environment:
+      <<: *peer-environment
+      CORE_PEER_ID: peer0.org2.example.com
+      CORE_PEER_LOCALMSPID: Org2MSP
+      CORE_PEER_ADDRESS: peer0.org2.example.com:9051
+      CORE_PEER_LISTENADDRESS: 0.0.0.0:9051
+      CORE_PEER_CHAINCODEADDRESS: peer0.org2.example.com:9052
+      CORE_PEER_CHAINCODELISTENADDRESS: 0.0.0.0:9052
+      CORE_PEER_GOSSIP_BOOTSTRAP: peer0.org2.example.com:9051
+      CORE_PEER_GOSSIP_EXTERNALENDPOINT: peer0.org2.example.com:9051
+      CORE_OPERATIONS_LISTENADDRESS: 0.0.0.0:9445
+    volumes:
+      - ./.state/crypto/peerOrganizations/org2.example.com/peers/peer0.org2.example.com:/etc/hyperledger/peer:ro
+      - peer0-org2-data:/var/hyperledger/production
+    ports:
+      - 127.0.0.1:9051:9051
+      - 127.0.0.1:9445:9445
+    networks:
+      lotus:
+        aliases: [peer0.org2.example.com]
+
+  # Chaincode-as-a-service: both peers dial lotus-chaincode:9999 (see the package's connection.json).
+  chaincode:
+    image: lotus/chaincode:latest
+    build:
+      context: ..
+      dockerfile: chaincode/Dockerfile
+    restart: unless-stopped
+    env_file:
+      - path: ./.state/chaincode/chaincode.env
+        required: false
+    environment:
+      CHAINCODE_SERVER_ADDRESS: 0.0.0.0:9999
+      CORE_CHAINCODE_LOGGING_LEVEL: info
+    networks:
+      lotus:
+        aliases: [lotus-chaincode]
+
+  # Private document store: offline daemon, no bootstrap peers, swarm or announcements.
+  ipfs:
+    image: ipfs/kubo:v0.43.1
+    restart: unless-stopped
+    command: ["daemon", "--migrate=true", "--offline"]
+    environment:
+      IPFS_PROFILE: server
+    volumes:
+      - ./ipfs/private-node.sh:/container-init.d/010-private-node.sh:ro
+      - ipfs-data:/data/ipfs
+    ports:
+      - 127.0.0.1:15001:5001
+      - 127.0.0.1:15080:8080
+    networks: [lotus]
+
+  fabconnect-org1:
+    <<: *fabconnect
+    volumes:
+      - ./.state/firefly/org1:/config:ro
+      - ./.state/crypto:/state/crypto:ro
+      - fabconnect-org1-data:/data
+
+  fabconnect-org2:
+    <<: *fabconnect
+    volumes:
+      - ./.state/firefly/org2:/config:ro
+      - ./.state/crypto:/state/crypto:ro
+      - fabconnect-org2-data:/data
+
+  # FireFly in gateway mode: one namespace per organization, each with its own FabConnect.
+  firefly:
+    image: ghcr.io/hyperledger-firefly/firefly:v1.5.0
+    restart: unless-stopped
+    # The image's default user cannot write to a fresh named volume.
+    user: "0"
+    command: ["-f", "/config/core.json"]
+    depends_on: [fabconnect-org1, fabconnect-org2]
+    volumes:
+      - ./.state/firefly/core.json:/config/core.json:ro
+      - firefly-data:/data
+    ports:
+      - 127.0.0.1:5200:5000
+    networks: [lotus]
+
+networks:
+  lotus:
+    name: lotus
+
+volumes:
+  orderer-data:
+  peer0-org1-data:
+  peer0-org2-data:
+  ipfs-data:
+  fabconnect-org1-data:
+  fabconnect-org2-data:
+  firefly-data:
