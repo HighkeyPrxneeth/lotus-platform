@@ -3,13 +3,14 @@ import {
   Building2,
   FileCheck2,
   Package,
+  Pill,
   ShieldAlert,
   Truck,
   Users,
   Activity,
 } from "lucide-react";
 import type { ReactNode } from "react";
-import type { Workspace } from "@/lib/api/types";
+import type { Stock, Workspace } from "@/lib/api/types";
 import { formatQuantity, nowSeconds } from "@/lib/format";
 
 export interface OverviewStat {
@@ -21,6 +22,21 @@ export interface OverviewStat {
 }
 
 const sum = (values: string[]) => values.reduce((total, value) => total + BigInt(value || "0"), 0n);
+
+const unitsAvailable = (own: Stock[]): OverviewStat => ({
+  label: "Units available",
+  value: formatQuantity(sum(own.map((s) => s.available))),
+  hint: `${formatQuantity(sum(own.map((s) => s.quarantine)))} in quarantine`,
+  icon: <Boxes />,
+});
+
+const waitingOnYou = (count: number): OverviewStat => ({
+  label: "Waiting on you",
+  value: String(count),
+  hint: count ? "Shipments to accept or reject" : "Nothing waiting",
+  icon: <Truck />,
+  tone: count ? "warning" : "default",
+});
 
 /** The four headline numbers for a role's overview. */
 export function overviewStats(workspace: Workspace): OverviewStat[] {
@@ -92,21 +108,73 @@ export function overviewStats(workspace: Workspace): OverviewStat[] {
         recallStat,
       ];
     }
+    case "manufacturer": {
+      const lots = workspace.lots.filter((lot) => lot.manufacturerId === user.orgId);
+      const recalled = lots.filter((lot) => lot.recallId).length;
+      return [
+        { label: "Lots registered", value: String(lots.length), icon: <Package /> },
+        unitsAvailable(own),
+        {
+          label: "Units in transit",
+          value: formatQuantity(sum(own.map((s) => s.inTransit))),
+          hint: pendingOut ? `${pendingOut} awaiting a decision` : "Nothing in transit",
+          icon: <Truck />,
+        },
+        {
+          label: "Recalled lots",
+          value: String(recalled),
+          hint: recalled ? "Stock can only move as a return" : "None of your lots",
+          icon: <ShieldAlert />,
+          tone: recalled ? "danger" : "default",
+        },
+      ];
+    }
+    case "pharmacy": {
+      const recalledHeld = own.filter(
+        (s) => BigInt(s.available) > 0n && workspace.lots.find((l) => l.id === s.lotId)?.recallId,
+      ).length;
+      return [
+        waitingOnYou(pendingIn),
+        unitsAvailable(own),
+        {
+          label: "Fills recorded",
+          value: String(workspace.receipts.length),
+          hint: `${formatQuantity(sum(own.map((s) => s.dispensed)))} units dispensed`,
+          icon: <Pill />,
+        },
+        {
+          label: "Recalled lots on shelf",
+          value: String(recalledHeld),
+          hint: recalledHeld ? "Move these to quarantine" : "None in available stock",
+          icon: <ShieldAlert />,
+          tone: recalledHeld ? "danger" : "default",
+        },
+      ];
+    }
+    case "distributor": {
+      const quarantine = sum(own.map((s) => s.quarantine));
+      return [
+        waitingOnYou(pendingIn),
+        unitsAvailable(own),
+        {
+          label: "Outgoing in transit",
+          value: String(pendingOut),
+          hint: pendingOut ? "Waiting for the pharmacy" : "Nothing in transit",
+          icon: <Truck />,
+        },
+        {
+          label: "Units in quarantine",
+          value: formatQuantity(quarantine),
+          hint: quarantine ? "Waiting for disposition" : "Nothing held back",
+          icon: <ShieldAlert />,
+          tone: quarantine ? "warning" : "default",
+        },
+      ];
+    }
     default:
       return [
-        {
-          label: "Units available",
-          value: formatQuantity(sum(own.map((s) => s.available))),
-          hint: `${formatQuantity(sum(own.map((s) => s.quarantine)))} in quarantine`,
-          icon: <Boxes />,
-        },
-        {
-          label: "Incoming",
-          value: String(pendingIn),
-          hint: pendingIn ? "Waiting for your acceptance" : "Nothing waiting",
-          icon: <Truck />,
-          tone: pendingIn ? "warning" : "default",
-        },
+        unitsAvailable(own),
+        waitingOnYou(pendingIn),
         { label: "Outgoing in transit", value: String(pendingOut), icon: <Truck /> },
         recallStat,
       ];
