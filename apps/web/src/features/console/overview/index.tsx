@@ -19,6 +19,7 @@ import { useWorkspace } from "@/lib/api/queries";
 import { custodySteps } from "@/lib/custody";
 import { formatDate, isExpired } from "@/lib/format";
 import { recallClassNames, roleName } from "@/lib/roles";
+import { RolePanel } from "./RolePanel";
 import { overviewStats } from "./stats";
 
 function lotState(lot: Lot) {
@@ -112,6 +113,8 @@ export default function OverviewSection() {
           ),
         )}
       </div>
+
+      {data && <RolePanel workspace={data} />}
 
       {data && data.lots.length > 0 && (
         <div className="mt-8">

@@ -69,7 +69,8 @@ export default function ConsoleShell() {
     return <Navigate to={`/login?next=${encodeURIComponent(location.pathname)}`} replace />;
 
   const visible = sectionsFor(user.role, session.data.sandbox);
-  const allowed = !section || visible.some((s) => s.id === section.id);
+  // A section that depends on the API profile stays out of the navigation but can explain itself.
+  const allowed = !section || section.roles.includes(user.role);
   const organization = workspace.data?.organizations.find((o) => o.id === user.orgId);
 
   const toggleCollapsed = () =>

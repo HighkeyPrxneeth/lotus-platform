@@ -92,6 +92,24 @@ export function overviewStats(workspace: Workspace): OverviewStat[] {
         recallStat,
       ];
     }
+    case "auditor": {
+      const open = workspace.shipments.filter((s) => s.status === "pending").length;
+      return [
+        { label: "Registered lots", value: String(workspace.lots.length), icon: <Package /> },
+        {
+          label: "Shipments on record",
+          value: String(workspace.shipments.length),
+          icon: <Truck />,
+        },
+        {
+          label: "Custody in progress",
+          value: String(open),
+          hint: open ? "Waiting for the recipient" : "Nothing in transit",
+          icon: <Boxes />,
+        },
+        recallStat,
+      ];
+    }
     default:
       return [
         {
