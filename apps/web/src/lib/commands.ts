@@ -1,0 +1,25 @@
+/** Human labels for ledger command names, used in activity feeds and the audit journal. */
+const labels: Record<string, string> = {
+  createOrganization: "Organization created",
+  registerActor: "Staff member enrolled",
+  revokeActor: "Access revoked",
+  registerDocument: "Document registered",
+  registerLot: "Lot registered",
+  ship: "Shipment sent",
+  receive: "Shipment resolved",
+  shrinkage: "Loss recorded",
+  quarantine: "Stock quarantined",
+  issuePermit: "Permit issued",
+  transferPermit: "Permit transferred",
+  dispense: "Medicine dispensed",
+  dispenseBatch: "Batch dispensed",
+  recall: "Recall issued",
+  acknowledge: "Recall acknowledged",
+  report: "Side-effect reported",
+};
+
+export function commandLabel(command: string): string {
+  if (labels[command]) return labels[command];
+  const words = command.replace(/([a-z0-9])([A-Z])/g, "$1 $2").toLowerCase();
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}

@@ -1,0 +1,57 @@
+import { ArrowRight, ScanLine } from "lucide-react";
+import { Link } from "react-router";
+import { Button } from "@/design";
+import { PublicLayout } from "@/app/public/PublicLayout";
+import { BuiltOn } from "./BuiltOn";
+import { EntryCards } from "./EntryCards";
+import { HeroVisual } from "./HeroVisual";
+import { HowItWorks } from "./HowItWorks";
+import { NetworkStrip } from "./NetworkStrip";
+
+export default function LandingPage() {
+  return (
+    <PublicLayout>
+      <section className="relative isolate overflow-hidden">
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-0 -z-10 bg-[linear-gradient(var(--grid-line)_1px,transparent_1px),linear-gradient(90deg,var(--grid-line)_1px,transparent_1px)] bg-[size:40px_40px] [mask-image:radial-gradient(ellipse_70%_60%_at_50%_0%,black,transparent)]"
+        />
+        <div className="mx-auto max-w-6xl px-4 pt-16 pb-32 sm:px-6 sm:pt-24 sm:pb-36">
+          <div className="mx-auto max-w-4xl text-center">
+            <p className="inline-flex items-center gap-2 rounded-full border border-border bg-surface px-3 py-1 text-sm text-fg-muted shadow-xs">
+              <span className="size-1.5 rounded-full bg-accent" aria-hidden />
+              Lot-level traceability with private recalls
+            </p>
+            <h1 className="mt-6 text-4xl font-semibold tracking-[-0.03em] text-balance text-fg sm:text-5xl lg:text-[56px] lg:leading-[60px]">
+              Medicine you can trace.
+              <span className="block text-fg-muted">Recalls that find you — privately.</span>
+            </h1>
+            <p className="mx-auto mt-6 max-w-2xl text-lg text-fg-muted">
+              LOTUS follows every medicine lot from manufacturer to pharmacy on a shared ledger.
+              When a lot is recalled, patients’ own phones work out whether it affects them, without
+              anyone learning who they are.
+            </p>
+            <div className="mt-8 flex flex-wrap justify-center gap-3">
+              <Button asChild size="lg" trailingIcon={<ArrowRight aria-hidden />}>
+                <Link to="/patient">Open the patient app</Link>
+              </Button>
+              <Button asChild size="lg" variant="secondary" leadingIcon={<ScanLine aria-hidden />}>
+                <Link to="/verify">Verify a pack</Link>
+              </Button>
+            </div>
+          </div>
+          <div className="mt-16 sm:mt-20">
+            <HeroVisual />
+          </div>
+        </div>
+      </section>
+
+      <div className="grid gap-24 pb-24">
+        <NetworkStrip />
+        <HowItWorks />
+        <EntryCards />
+        <BuiltOn />
+      </div>
+    </PublicLayout>
+  );
+}

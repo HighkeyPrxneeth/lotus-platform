@@ -1,0 +1,228 @@
+/*
+ * LOTUS design tokens: "Clinical precision".
+ *
+ * Raw values live on :root / [data-theme] so any subtree can be forced into a theme (the /design
+ * gallery renders both side by side). Tailwind utilities read them through `@theme inline`, which
+ * keeps every utility a live var() reference instead of a baked-in color.
+ */
+
+:root,
+[data-theme="light"] {
+  color-scheme: light;
+
+  --bg: #fbfbfc;
+  --surface: #ffffff;
+  --surface-2: #f4f5f7;
+  --surface-3: #eceef1;
+  --border: #e6e8ec;
+  --border-strong: #d5d9df;
+  --fg: #0b1018;
+  --fg-muted: #4f5866;
+  --fg-subtle: #6b7380;
+
+  --accent: #0f766e;
+  --accent-hover: #0c625b;
+  --accent-fg: #ffffff;
+  --accent-soft: #e7f4f2;
+  --accent-text: #0d6b64;
+  --ring: #0f766e;
+  --ring-soft: rgb(15 118 110 / 0.18);
+
+  --success: #15803d;
+  --success-soft: #eaf6ee;
+  --success-text: #166534;
+  --warning: #b45309;
+  --warning-soft: #fdf4e3;
+  --warning-text: #92400e;
+  --danger: #b91c1c;
+  --danger-solid: #b91c1c;
+  --danger-soft: #fcefef;
+  --danger-text: #991b1b;
+  --info: #1d4ed8;
+  --info-soft: #ecf2fe;
+  --info-text: #1e40af;
+
+  --overlay: rgb(11 16 24 / 0.32);
+  --shadow-xs: 0 1px 0 rgb(11 16 24 / 0.04);
+  --shadow-sm: 0 1px 2px rgb(11 16 24 / 0.06), 0 1px 1px rgb(11 16 24 / 0.03);
+  --shadow-popover: 0 12px 32px -8px rgb(11 16 24 / 0.16), 0 2px 6px -2px rgb(11 16 24 / 0.08);
+  --grid-line: rgb(11 16 24 / 0.045);
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --bg: #0a0b0d;
+  --surface: #111316;
+  --surface-2: #17191d;
+  --surface-3: #1f2226;
+  --border: #23262b;
+  --border-strong: #32363d;
+  --fg: #edeef0;
+  --fg-muted: #a3a9b3;
+  --fg-subtle: #7f8590;
+
+  --accent: #2dd4bf;
+  --accent-hover: #5eead4;
+  --accent-fg: #042420;
+  --accent-soft: rgb(45 212 191 / 0.11);
+  --accent-text: #43dcc8;
+  --ring: #2dd4bf;
+  --ring-soft: rgb(45 212 191 / 0.22);
+
+  --success: #4ade80;
+  --success-soft: rgb(74 222 128 / 0.1);
+  --success-text: #6ee7a0;
+  --warning: #fbbf24;
+  --warning-soft: rgb(251 191 36 / 0.1);
+  --warning-text: #fcd062;
+  --danger: #f87171;
+  --danger-solid: #dc2626;
+  --danger-soft: rgb(248 113 113 / 0.1);
+  --danger-text: #fca5a5;
+  --info: #60a5fa;
+  --info-soft: rgb(96 165 250 / 0.1);
+  --info-text: #93c5fd;
+
+  --overlay: rgb(0 0 0 / 0.6);
+  --shadow-xs: 0 1px 0 rgb(0 0 0 / 0.2);
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.4);
+  --shadow-popover: 0 16px 40px -8px rgb(0 0 0 / 0.6), 0 0 0 1px rgb(255 255 255 / 0.02);
+  --grid-line: rgb(255 255 255 / 0.04);
+}
+
+@theme inline {
+  --color-*: initial;
+  --color-transparent: transparent;
+  --color-current: currentColor;
+  --color-white: #ffffff;
+  --color-black: #000000;
+
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-fg: var(--fg);
+  --color-fg-muted: var(--fg-muted);
+  --color-fg-subtle: var(--fg-subtle);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-fg: var(--accent-fg);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-text: var(--accent-text);
+  --color-ring: var(--ring);
+  --color-ring-soft: var(--ring-soft);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-success-text: var(--success-text);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-warning-text: var(--warning-text);
+  --color-danger: var(--danger);
+  --color-danger-solid: var(--danger-solid);
+  --color-danger-soft: var(--danger-soft);
+  --color-danger-text: var(--danger-text);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+  --color-info-text: var(--info-text);
+  --color-overlay: var(--overlay);
+
+  --shadow-xs: var(--shadow-xs);
+  --shadow-sm: var(--shadow-sm);
+  --shadow-popover: var(--shadow-popover);
+}
+
+@theme {
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, "SFMono-Regular", Menlo, monospace;
+
+  /* Type scale: 12 / 13 / 14 / 16 / 20 / 24 / 32. UI body text is 14px (text-base). */
+  --text-*: initial;
+  --text-xs: 12px;
+  --text-xs--line-height: 16px;
+  --text-sm: 13px;
+  --text-sm--line-height: 18px;
+  --text-base: 14px;
+  --text-base--line-height: 20px;
+  --text-lg: 16px;
+  --text-lg--line-height: 24px;
+  --text-xl: 20px;
+  --text-xl--line-height: 28px;
+  --text-2xl: 24px;
+  --text-2xl--line-height: 32px;
+  --text-3xl: 32px;
+  --text-3xl--line-height: 40px;
+  /* Display sizes are reserved for the public landing hero. */
+  --text-4xl: 44px;
+  --text-4xl--line-height: 48px;
+  --text-5xl: 60px;
+  --text-5xl--line-height: 64px;
+
+  /* 8px for controls, 12px for cards. */
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --duration-fast: 120ms;
+  --duration-base: 160ms;
+  --duration-slow: 200ms;
+
+  --animate-pulse-dot: pulse-dot 2s var(--ease-out) infinite;
+  --animate-shimmer: shimmer 1.6s linear infinite;
+  --animate-fade-in: fade-in 160ms var(--ease-out);
+  --animate-pop-in: pop-in 160ms var(--ease-out);
+  --animate-sheet-in-right: sheet-in-right 200ms var(--ease-out);
+  --animate-sheet-in-bottom: sheet-in-bottom 200ms var(--ease-out);
+  --animate-slide-down: slide-down 200ms var(--ease-out);
+
+  @keyframes pulse-dot {
+    0% {
+      box-shadow: 0 0 0 0 color-mix(in srgb, currentColor 45%, transparent);
+    }
+    70%,
+    100% {
+      box-shadow: 0 0 0 6px color-mix(in srgb, currentColor 0%, transparent);
+    }
+  }
+  @keyframes shimmer {
+    from {
+      background-position: 200% 0;
+    }
+    to {
+      background-position: -200% 0;
+    }
+  }
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes pop-in {
+    from {
+      opacity: 0;
+      transform: translateY(-2px) scale(0.98);
+    }
+  }
+  @keyframes sheet-in-right {
+    from {
+      transform: translateX(16px);
+      opacity: 0;
+    }
+  }
+  @keyframes sheet-in-bottom {
+    from {
+      transform: translateY(24px);
+      opacity: 0;
+    }
+  }
+  @keyframes slide-down {
+    from {
+      transform: translateY(-4px);
+      opacity: 0;
+    }
+  }
+}

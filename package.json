@@ -7,6 +7,7 @@
     "node": ">=22.18"
   },
   "workspaces": [
+    "apps/web",
     "apps/api",
     "packages/domain",
     "packages/zk",
@@ -14,16 +15,18 @@
     "research/redteam"
   ],
   "scripts": {
-    "start": "node apps/api/src/main.ts local",
-    "start:fabric": "node apps/api/src/main.ts fabric",
+    "dev": "node scripts/dev.mjs",
+    "build": "npm run build -w apps/web",
+    "start": "node apps/api/src/main.ts local --web",
+    "start:fabric": "node apps/api/src/main.ts fabric --web",
     "sandbox": "node apps/api/src/main.ts sandbox",
     "network:up": "node network/cli.ts up",
     "network:down": "node network/cli.ts down",
     "network:reset": "node network/cli.ts reset",
     "network:status": "node network/cli.ts status",
-    "test": "npm test -w packages/domain && npm test -w packages/zk && npm test -w chaincode && npm test -w apps/api",
+    "test": "npm test -w packages/domain && npm test -w packages/zk && npm test -w chaincode && npm test -w apps/api && npm test -w apps/web",
     "test:fabric": "node --test network/test/smoke.test.ts && npm run test:integration -w apps/api",
-    "typecheck": "npm run typecheck -w packages/domain && npm run typecheck -w packages/zk && npm run typecheck -w chaincode && npm run typecheck -w apps/api && npm run typecheck -w research/redteam && tsc -p network",
+    "typecheck": "npm run typecheck -w packages/domain && npm run typecheck -w packages/zk && npm run typecheck -w chaincode && npm run typecheck -w apps/api && npm run typecheck -w apps/web && npm run typecheck -w research/redteam && tsc -p network",
     "research": "node research/run.ts",
     "format": "prettier --write ."
   },

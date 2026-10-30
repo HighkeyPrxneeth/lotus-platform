@@ -20,6 +20,7 @@ research/evaluation/data/out/
 # local runtime state (ledgers, identities, databases)
 .lotus-data/
 .lotus-dev-data/
+.lotus-local-data/
 .lotus-sandbox-data/
 network/.state/
 
