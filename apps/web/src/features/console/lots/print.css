@@ -1,0 +1,10 @@
+/* Only the pack label prints: the portal sits directly under <body>, next to the app root. */
+@media print {
+  body:has(> [data-print-label]) > :not([data-print-label]) {
+    display: none !important;
+  }
+
+  body:has(> [data-print-label]) {
+    background: #ffffff;
+  }
+}

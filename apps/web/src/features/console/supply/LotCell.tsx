@@ -1,0 +1,37 @@
+import { StatusPill } from "@/design";
+import type { Lot } from "@/lib/api/types";
+import { formatDate } from "@/lib/format";
+import { daysUntil, expiresSoon, lotState } from "@/lib/supply";
+
+/** Medicine name over its product code and lot, the primary cell of every supply table. */
+export function LotCell({ lot }: { lot: Lot | undefined }) {
+  if (!lot) return <span className="text-fg-subtle">Unknown lot</span>;
+  return (
+    <div className="min-w-0">
+      <div className="truncate font-medium text-fg">{lot.name}</div>
+      <div className="truncate text-sm text-fg-subtle">
+        {lot.namespace} {lot.code} · lot <span className="font-mono text-xs">{lot.lotNumber}</span>
+      </div>
+    </div>
+  );
+}
+
+export function LotStatus({ lot }: { lot: Lot }) {
+  const state = lotState(lot);
+  if (state === "recalled") return <StatusPill tone="danger">Recalled</StatusPill>;
+  if (state === "expired") return <StatusPill tone="warning">Expired</StatusPill>;
+  if (expiresSoon(lot)) return <StatusPill tone="warning">Expires soon</StatusPill>;
+  return <StatusPill tone="success">Active</StatusPill>;
+}
+
+export function ExpiryCell({ lot }: { lot: Lot }) {
+  const days = daysUntil(lot.expiry);
+  return (
+    <div className="whitespace-nowrap">
+      <div>{formatDate(lot.expiry)}</div>
+      <div className="text-sm text-fg-subtle">
+        {days > 0 ? `${days} ${days === 1 ? "day" : "days"} left` : "Past expiry"}
+      </div>
+    </div>
+  );
+}

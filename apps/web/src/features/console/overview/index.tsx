@@ -19,6 +19,8 @@ import { useWorkspace } from "@/lib/api/queries";
 import { custodySteps } from "@/lib/custody";
 import { formatDate, isExpired } from "@/lib/format";
 import { recallClassNames, roleName } from "@/lib/roles";
+import { heldLots } from "@/lib/supply";
+import { NextActions } from "./NextActions";
 import { overviewStats } from "./stats";
 
 function lotState(lot: Lot) {
@@ -54,6 +56,15 @@ const lotColumns: Column<Lot>[] = [
   },
   { id: "status", header: "Status", cell: lotState },
 ];
+
+const SUPPLY_ROLES: readonly string[] = ["manufacturer", "distributor", "pharmacy"];
+
+/** Downstream organizations see the registry's lots only once stock reaches them. */
+function visibleLots(workspace: Workspace) {
+  const { role } = workspace.user;
+  if (role !== "distributor" && role !== "pharmacy") return workspace.lots;
+  return heldLots(workspace).map(({ lot }) => lot);
+}
 
 function LatestCustody({ workspace }: { workspace: Workspace }) {
   // The lot this organization handled most recently; otherwise the newest registered lot.
@@ -113,10 +124,18 @@ export default function OverviewSection() {
         )}
       </div>
 
-      {data && data.lots.length > 0 && (
-        <div className="mt-8">
+      {data && SUPPLY_ROLES.includes(data.user.role) ? (
+        <div className="mt-8 grid grid-cols-1 items-start gap-4 lg:grid-cols-[3fr_2fr] lg:*:only:col-span-2">
+          <NextActions workspace={data} />
           <LatestCustody workspace={data} />
         </div>
+      ) : (
+        data &&
+        data.lots.length > 0 && (
+          <div className="mt-8">
+            <LatestCustody workspace={data} />
+          </div>
+        )
       )}
 
       {recalled.length > 0 && (
@@ -152,7 +171,7 @@ export default function OverviewSection() {
         <DataTable
           caption="Lots"
           columns={lotColumns}
-          rows={data?.lots}
+          rows={data ? visibleLots(data) : undefined}
           rowKey={(lot) => lot.id}
           loading={workspace.isPending}
           initialSort={{ id: "expiry", direction: "asc" }}

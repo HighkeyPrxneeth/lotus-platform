@@ -12,11 +12,12 @@ npm run dev -w apps/web          # Vite only; /api is proxied to LOTUS_API_ORIGI
 LOTUS_API_ORIGIN=http://127.0.0.1:8790 npx vite --port 5180   # a second stack side by side
 ```
 
-| Script                          | What it does                                                        |
-| ------------------------------- | ------------------------------------------------------------------- |
-| `npm run typecheck -w apps/web` | Strict TypeScript for `src/` (bundler resolution) and the configs   |
-| `npm test -w apps/web`          | Vitest + Testing Library in jsdom                                   |
-| `npm run build -w apps/web`     | Production build into `dist/`, including the offline service worker |
+| Script                           | What it does                                                         |
+| -------------------------------- | -------------------------------------------------------------------- |
+| `npm run typecheck -w apps/web`  | Strict TypeScript for `src/` (bundler resolution) and the configs    |
+| `npm test -w apps/web`           | Vitest + Testing Library in jsdom                                    |
+| `npm run build -w apps/web`      | Production build into `dist/`, including the offline service worker  |
+| `npm run e2e:supply -w apps/web` | Drives the supply chain through the real UI and captures its screens |
 
 The API serves `dist/` in production (`npm start` at the root).
 
@@ -43,6 +44,7 @@ src/
   types/                declarations for workspace packages used from the browser
 public/                 manifest, icons, theme-init.js, sw.js template, zk -> packages/zk/artifacts
 e2e/screenshots.ts      visual review script (see below)
+e2e/supply-flow.ts      end-to-end run of the supply chain against a throwaway ledger
 ```
 
 `public/zk` links to the shipped proof artifacts; the browser loads `/zk/lotus_membership.wasm` and

@@ -8,9 +8,14 @@
     "types": ["node"],
     "strict": true,
     "noEmit": true,
+    "allowImportingTsExtensions": true,
     "isolatedModules": true,
     "verbatimModuleSyntax": true,
-    "skipLibCheck": true
+    "skipLibCheck": true,
+    "paths": {
+      "@lotus/zk": ["./src/types/lotus-zk.d.ts"],
+      "@lotus/domain/crypto": ["./src/types/lotus-domain-crypto.d.ts"]
+    }
   },
-  "include": ["vite.config.ts", "e2e/screenshots.ts"]
+  "include": ["vite.config.ts", "e2e/**/*.ts"]
 }
