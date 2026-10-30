@@ -140,7 +140,7 @@ export const sections: ConsoleSection[] = [
     description: "Available, in transit, quarantined, dispensed and lost quantities stay distinct.",
     icon: <Boxes />,
     group: "Operations",
-    roles: ["distributor", "pharmacy", "auditor"],
+    roles: ["manufacturer", "distributor", "pharmacy", "auditor"],
     load: () => import("@/features/console/inventory"),
   },
   {
@@ -162,7 +162,7 @@ export const sections: ConsoleSection[] = [
       "Record damaged, expired or missing units with a reason, so every unit is accounted for.",
     icon: <PackageX />,
     group: "Operations",
-    roles: ["pharmacy"],
+    roles: ["manufacturer", "distributor", "pharmacy"],
     load: () => import("@/features/console/losses"),
   },
   {
@@ -183,7 +183,7 @@ export const sections: ConsoleSection[] = [
       "Certificates and manifests, encrypted at rest with their digests recorded on the ledger.",
     icon: <FileText />,
     group: "Operations",
-    roles: ["manufacturer"],
+    roles: ["manufacturer", "distributor", "pharmacy"],
     load: () => import("@/features/console/documents"),
   },
   {

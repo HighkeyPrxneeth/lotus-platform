@@ -118,6 +118,9 @@ export interface Shipment {
   documentId: string | null;
   createdAt: number;
   reason: string;
+  /** Set when the recipient accepts or rejects. */
+  resolvedAt?: number;
+  resolution?: string;
 }
 
 export interface Permit {
