@@ -1,0 +1,16 @@
+{
+  "name": "@lotus/bench",
+  "version": "1.0.0",
+  "private": true,
+  "description": "LOTUS Hyperledger Caliper benchmarks against the Fabric development network",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc -p ."
+  },
+  "dependencies": {
+    "@grpc/grpc-js": "1.13.1",
+    "@hyperledger/caliper-cli": "0.7.1",
+    "@hyperledger/caliper-core": "0.7.1",
+    "@hyperledger/fabric-gateway": "1.7.1"
+  }
+}

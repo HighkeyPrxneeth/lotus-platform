@@ -28,6 +28,7 @@
     "test:fabric": "node --test network/test/smoke.test.ts && npm run test:integration -w apps/api",
     "typecheck": "npm run typecheck -w packages/domain && npm run typecheck -w packages/zk && npm run typecheck -w chaincode && npm run typecheck -w apps/api && npm run typecheck -w apps/web && npm run typecheck -w research/redteam && tsc -p network",
     "research": "node research/run.ts",
+    "bench": "node bench/run.ts",
     "format": "prettier --write ."
   },
   "devDependencies": {
