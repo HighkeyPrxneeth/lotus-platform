@@ -77,8 +77,8 @@ describe("source notices", () => {
       status: "unresolved" as const,
     });
     const batches: ImportBatch[] = [
-      { id: "new", items: [item(["l"])] },
-      { id: "old", items: [item([])] },
+      { id: "latest", items: [item(["l"])] },
+      { id: "earlier", items: [item([])] },
     ];
     expect(latestNotices(batches)).toEqual([item(["l"])]);
   });

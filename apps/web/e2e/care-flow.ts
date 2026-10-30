@@ -243,10 +243,7 @@ function careScreens(world: World, recallId: string): Screen[] {
       prepare: async (page) => {
         await openIssue(page);
         await choose(page, /^Exact lot/, /TB23K119/);
-        await page
-          .getByLabel(/Class II$/)
-          .first()
-          .check({ force: true });
+        await page.getByRole("radio", { name: /^Class II May/ }).check();
         await page.getByLabel("Reason").fill("Reports of fainting after dosing.");
         await page.getByLabel("Patient instructions").fill("Stop taking this lot.");
         await page.getByRole("button", { name: "Review recall" }).click();

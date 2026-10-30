@@ -19,7 +19,7 @@ const workspace = careWorkspace("operator", {
   ],
   actors: [
     { id: "member_a", orgId: "org-clinic", role: "prescriber", name: "Meera Iyer", active: true },
-    { id: "member_b", orgId: "org-clinic", role: "prescriber", name: "Old Hand", active: false },
+    { id: "member_b", orgId: "org-clinic", role: "prescriber", name: "Former Staff", active: false },
   ],
 });
 
