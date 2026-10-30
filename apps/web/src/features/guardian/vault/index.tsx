@@ -100,7 +100,7 @@ function OpenShare({ held }: { held: HeldShare }) {
             <div className="min-w-0">
               <p className="text-lg font-semibold text-fg">One share, safely held</p>
               <p className="mt-0.5 text-sm text-fg-muted">
-                {held.handover.name ? `Named for you: ${held.handover.name}. ` : ""}
+                {held.handover.name ? `Given to ${held.handover.name}. ` : ""}
                 Accepted {formatDateMs(held.acceptedAt)}.
               </p>
             </div>

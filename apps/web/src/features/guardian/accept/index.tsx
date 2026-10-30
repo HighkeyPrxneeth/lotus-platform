@@ -1,4 +1,4 @@
-import { CircleCheck, KeyRound } from "lucide-react";
+import { CircleCheck } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { Button, Callout, Card, Field, PageHeader, PasswordInput, QrScanner } from "@/design";
@@ -66,7 +66,7 @@ export default function AcceptShareScreen() {
             <div className="min-w-0">
               <p className="text-lg text-fg">Share received</p>
               {handover.name && (
-                <p className="truncate text-sm text-fg-muted">Named for you: {handover.name}</p>
+                <p className="truncate text-sm text-fg-muted">Given to {handover.name}</p>
               )}
             </div>
           </Card>
@@ -94,9 +94,6 @@ export default function AcceptShareScreen() {
         </form>
       ) : (
         <Card className="grid gap-3 p-4">
-          <span className="flex size-10 items-center justify-center rounded-full bg-accent-soft text-accent-text [&_svg]:size-5">
-            <KeyRound aria-hidden />
-          </span>
           <QrScanner
             onResult={read}
             scanLabel="Scan share"

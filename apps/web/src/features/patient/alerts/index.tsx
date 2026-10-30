@@ -1,7 +1,7 @@
 import { BellOff, CloudOff, Pill } from "lucide-react";
 import { useState } from "react";
 import { Callout, Card, EmptyState, StatusPill } from "@/design";
-import { relativeTime } from "@/lib/i18n";
+import { clockTime } from "@/lib/i18n";
 import type { Medicine } from "@/lib/recalls";
 import { useRecallCheck } from "../recall-context";
 import { Row, RowGroup, ScreenHeader } from "../ui";
@@ -22,7 +22,7 @@ export default function AlertsScreen() {
       <ScreenHeader title={t("alertsTitle")} body={t("alertsBody")} />
       {state === "stale" && checkedAt && (
         <Callout tone="warning" icon={<CloudOff aria-hidden />} className="mb-4">
-          {t("alertsStale", { time: relativeTime(checkedAt, language) })}
+          {t("alertsStale", { time: clockTime(checkedAt, language) })}
         </Callout>
       )}
       {affected.length ? (

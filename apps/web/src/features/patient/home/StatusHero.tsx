@@ -2,7 +2,7 @@ import { Check, CircleAlert, CloudOff, RefreshCw, ShieldCheck } from "lucide-rea
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { Button, cn } from "@/design";
-import { relativeTime } from "@/lib/i18n";
+import { clockTime, relativeTime } from "@/lib/i18n";
 import { useRecallCheck } from "../recall-context";
 import { useT, useVault } from "../vault-context";
 
@@ -48,6 +48,7 @@ export function StatusHero() {
   const { state, checking, checkedAt, affected, unanswered, medicines, refresh } = useRecallCheck();
   const count = affected.length;
   const when = checkedAt ? relativeTime(checkedAt, language) : "";
+  const clock = checkedAt ? clockTime(checkedAt, language) : "";
 
   let tone: Tone;
   let title: string;
@@ -61,7 +62,7 @@ export function StatusHero() {
     body = t("affectedBody");
   } else if (state === "stale") {
     tone = "offline";
-    title = t("staleTitle", { time: when });
+    title = t("staleTitle", { time: clock });
     body = t("staleBody");
   } else if (count) {
     tone = "responded";
@@ -109,7 +110,11 @@ export function StatusHero() {
       </div>
       <div className="flex min-h-12 items-center justify-between gap-3 border-t border-fg/5 px-5 py-1.5">
         <p className="min-w-0 text-sm text-fg-muted">
-          {checkedAt ? t("checkedTime", { time: when }) : t("checkingNow")}
+          {state === "stale"
+            ? t("checkedStale", { time: clock })
+            : checkedAt
+              ? t("checkedTime", { time: when })
+              : t("checkingNow")}
         </p>
         <Button
           variant="ghost"

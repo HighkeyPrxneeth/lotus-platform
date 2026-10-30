@@ -6,7 +6,7 @@ import { errorMessage } from "@/lib/api/client";
 import { checkSharePair, type GuardianHandover } from "@/lib/credentials";
 import { dateIn } from "@/lib/i18n";
 import { MIN_PASSPHRASE_LENGTH } from "@/lib/sealed";
-import { parseBackup, restoreBackup, type EncryptedBackup, type Wallet } from "@/lib/vault";
+import { parseBackup, restoreBackup, type EncryptedBackup } from "@/lib/vault";
 import { StaleBackupNote } from "../backup/StaleBackupNote";
 import { PassphraseMeter } from "../gate/PassphraseMeter";
 import { BigButton, ScreenHeader } from "../ui";
@@ -23,7 +23,6 @@ export default function RecoveryScreen() {
   const [passphrase, setPassphrase] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [restored, setRestored] = useState<Wallet | null>(null);
   const file = useRef<HTMLInputElement>(null);
 
   const chooseBackup = async (event: ChangeEvent<HTMLInputElement>) => {
@@ -47,40 +46,15 @@ export default function RecoveryScreen() {
     setBusy(true);
     try {
       checkSharePair(first, second);
-      setRestored(await restoreBackup([first.share, second.share], backup, passphrase));
+      const wallet = await restoreBackup([first.share, second.share], backup, passphrase);
+      // Adopted at once: the restored wallet must replace any open one before anything can save.
+      adopt(wallet);
+      navigate("/patient/recovered", { replace: true, state: { backupAt: backup.at } });
     } catch (failure) {
       setError(errorMessage(failure));
-    } finally {
       setBusy(false);
     }
   };
-
-  if (restored)
-    return (
-      <Card tone="success" className="p-6 text-center">
-        <CircleCheck className="mx-auto size-12 text-success" aria-hidden />
-        <h1 className="mt-3 text-2xl font-semibold tracking-tight text-fg">
-          {t("recoveryDoneTitle")}
-        </h1>
-        <p className="mt-2 text-lg text-fg-muted">
-          {t("recoveryDoneBody", {
-            permits: restored.permits.length,
-            receipts: restored.receipts.length,
-            date: backup ? dateIn(Math.floor(backup.at / 1000), language) : "",
-          })}
-        </p>
-        <p className="mt-2 text-base text-fg-muted">{t("recoveryDoneNext")}</p>
-        <BigButton
-          className="mt-5"
-          onClick={() => {
-            adopt(restored);
-            navigate("/patient", { replace: true });
-          }}
-        >
-          {t("recoveryDoneAction")}
-        </BigButton>
-      </Card>
-    );
 
   return (
     <>

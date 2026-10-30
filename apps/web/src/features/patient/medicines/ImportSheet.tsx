@@ -75,6 +75,9 @@ export function ImportSheet({ open, onOpenChange }: ImportSheetProps) {
             scanLabel={t("importScan")}
             pasteLabel={t("importPaste")}
             pastePlaceholder={t("importPlaceholder")}
+            stopLabel={t("scanStop")}
+            submitLabel={t("scanUse")}
+            cameraErrorLabel={t("scanCameraError")}
           />
           {busy && (
             <p className="flex items-center gap-2 text-base text-fg-muted" role="status">
