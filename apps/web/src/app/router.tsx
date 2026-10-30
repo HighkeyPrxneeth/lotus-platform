@@ -39,6 +39,7 @@ const patientRoutes: RouteObject[] = [
   { path: "settings/about", lazy: page(() => import("@/features/patient/about")) },
   { path: "alerts", lazy: page(() => import("@/features/patient/alerts")) },
   { path: "recovery", lazy: page(() => import("@/features/patient/recovery")) },
+  { path: "recovered", lazy: page(() => import("@/features/patient/recovery/Recovered")) },
   { path: "*", element: <Navigate to="/patient" replace /> },
 ];
 

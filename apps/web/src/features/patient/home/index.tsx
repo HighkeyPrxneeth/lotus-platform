@@ -53,14 +53,17 @@ function useTasks(): Task[] {
       detail: t("todoGuardiansBody"),
       to: "/patient/settings/guardians",
     });
-  else if (backupStatus(wallet).state !== "current")
-    tasks.push({
-      key: "backup",
-      icon: <Archive aria-hidden />,
-      title: t("todoBackup"),
-      detail: t("todoBackupBody"),
-      to: "/patient/settings/backup",
-    });
+  else {
+    const backup = backupStatus(wallet).state;
+    if (backup !== "current")
+      tasks.push({
+        key: "backup",
+        icon: <Archive aria-hidden />,
+        title: t("todoBackup"),
+        detail: t(backup === "none" ? "todoBackupNone" : "todoBackupBody"),
+        to: "/patient/settings/backup",
+      });
+  }
   return tasks;
 }
 

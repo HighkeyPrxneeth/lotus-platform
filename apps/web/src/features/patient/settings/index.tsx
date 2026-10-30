@@ -1,6 +1,6 @@
 import { Archive, Info, Lock, Palette, RotateCcw, Users } from "lucide-react";
 import { useState } from "react";
-import { Select, StatusPill, Switch, ThemeSegmented } from "@/design";
+import { Select, Switch, ThemeSegmented } from "@/design";
 import { LANGUAGES, type Language, type MessageKey } from "@/lib/i18n";
 import { backupStatus } from "@/lib/vault";
 import { Row, RowGroup, ScreenHeader } from "../ui";
@@ -35,7 +35,7 @@ export default function SettingsScreen() {
             className="h-10 w-32"
           />
         </div>
-        <div className="flex min-h-14 items-center justify-between gap-3 px-4 py-2.5">
+        <div className="grid gap-2 px-4 py-3">
           <span className="flex items-center gap-2 text-lg text-fg">
             <Palette className="size-4 text-fg-subtle" aria-hidden />
             {t("settingsAppearance")}
@@ -54,10 +54,11 @@ export default function SettingsScreen() {
         <Row
           icon={<Archive aria-hidden />}
           title={t("settingsBackup")}
-          detail={t(backupLabels[backup])}
-          trailing={
-            backup === "current" ? undefined : (
-              <StatusPill tone="warning">{t(backupLabels[backup])}</StatusPill>
+          detail={
+            backup === "current" ? (
+              t(backupLabels[backup])
+            ) : (
+              <span className="text-warning-text">{t(backupLabels[backup])}</span>
             )
           }
           to="/patient/settings/backup"

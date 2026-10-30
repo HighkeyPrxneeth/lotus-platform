@@ -36,6 +36,16 @@ export function relativeTime(ms: number, language: Language, now = Date.now()): 
   return format.format(Math.round(seconds / 86_400), "day");
 }
 
+/** A clock time today, or a date and time for anything older. */
+export function clockTime(ms: number, language: Language, now = Date.now()): string {
+  const today = new Date(ms).toDateString() === new Date(now).toDateString();
+  return new Intl.DateTimeFormat(language, {
+    hour: "numeric",
+    minute: "2-digit",
+    ...(today ? {} : { day: "numeric", month: "short" }),
+  }).format(new Date(ms));
+}
+
 export const dateIn = (seconds: number, language: Language) =>
   new Intl.DateTimeFormat(language, { day: "numeric", month: "short", year: "numeric" }).format(
     new Date(seconds * 1000),
