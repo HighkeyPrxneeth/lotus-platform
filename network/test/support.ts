@@ -67,7 +67,10 @@ export class Gateways {
     const client = new grpc.Client(
       identity.endpoint,
       grpc.credentials.createSsl(readFileSync(identity.tlsCertificate)),
-      { "grpc.ssl_target_name_override": identity.peerHost },
+      {
+        "grpc.ssl_target_name_override": identity.peerHost,
+        "grpc.max_receive_message_length": 128 * 1024 * 1024,
+      },
     );
     const gateway = connect({
       client,

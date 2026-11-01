@@ -14,12 +14,14 @@ import type {
   DispenseReceipt,
   KeyPrefix,
   Leaf,
+  LedgerDocument,
   Lot,
   Organization,
   Permit,
   Recall,
   Shipment,
   Stock,
+  StockAdjustment,
 } from "./model.ts";
 import type { Repository } from "./state.ts";
 
@@ -93,6 +95,8 @@ export interface Snapshot {
   reports: AdverseEventReport[];
   regions: RegionalRelease[];
   actors: Actor[];
+  adjustments: StockAdjustment[];
+  documents: LedgerDocument[];
 }
 
 function publicFields<F extends string>(
@@ -146,7 +150,15 @@ function buildPublicFeed(
 
 /** Prefixes a staff snapshot reads for `actor`; anything the role can't see is never loaded. */
 export function snapshotPrefixes(actor: ActorIdentity): KeyPrefix[] {
-  const prefixes: KeyPrefix[] = ["org:", "lot:", "recall:", "stock:", "shipment:"];
+  const prefixes: KeyPrefix[] = [
+    "org:",
+    "lot:",
+    "recall:",
+    "stock:",
+    "shipment:",
+    "adjustment:",
+    "document:",
+  ];
   if (actor.role === "prescriber" || actor.role === "pharmacy") prefixes.push("permit:");
   if (actor.role === "pharmacy" || actor.role === "regulator") prefixes.push("receipt:");
   if (actor.role === "regulator") prefixes.push("report:");
@@ -197,6 +209,15 @@ function buildSnapshot(read: PrefixReader, actor: ActorIdentity): Snapshot {
       actor.role === "operator"
         ? valuesOf<Actor>(read("actor:")).filter((a) => a.role !== "relay")
         : [],
+    adjustments: valuesOf<StockAdjustment>(read("adjustment:")).filter(
+      (adjustment) => oversight || adjustment.orgId === actor.orgId,
+    ),
+    // Anonymous report envelopes have no owner, and stay out of every listing.
+    documents: valuesOf<LedgerDocument>(read("document:")).filter(
+      (document) =>
+        document.ownerOrgId !== null &&
+        (oversight || isRegulator || document.ownerOrgId === actor.orgId),
+    ),
   };
 }
 

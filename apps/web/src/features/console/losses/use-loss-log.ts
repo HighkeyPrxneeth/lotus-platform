@@ -3,8 +3,8 @@ import { useDraftList } from "@/lib/draft-list";
 import type { LossEntry } from "./categories";
 
 /**
- * Itemized entries this user recorded. Workspace snapshots report only each lot's running total,
- * so the detail of an entry is kept in the user's sealed draft store as it commits.
+ * The evidence link for entries this user recorded. The ledger holds the entry and the evidence's
+ * digest, so the link to the stored file is kept in the user's sealed draft store as it commits.
  */
 export function useLossLog() {
   const { data: session } = useSession();

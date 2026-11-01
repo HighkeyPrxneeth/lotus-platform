@@ -12,6 +12,7 @@ const ROUTES: [method: string, path: string][] = [
   ["POST", "/api/login"],
   ["POST", "/api/logout"],
   ["POST", "/api/invitations"],
+  ["GET", "/api/invitations"],
   ["GET", "/api/invitations/unknown-token"],
   ["POST", "/api/join"],
   ["GET", "/api/workspace"],

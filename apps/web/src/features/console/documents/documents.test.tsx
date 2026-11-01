@@ -65,7 +65,9 @@ describe("Documents", () => {
     stubFetch(routes(digest));
     renderWithApp(<DocumentsSection />, { route: "/console/documents" });
     expect((await screen.findAllByText("coa.txt")).length).toBeGreaterThan(0);
-    expect(screen.getAllByRole("button", { name: `Copy ipfs cid ${cid}` }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole("button", { name: `Copy ipfs cid ${cid}` }).length).toBeGreaterThan(
+      0,
+    );
     expect(
       screen.getAllByRole("button", { name: `Copy sha-256 digest ${digest}` }).length,
     ).toBeGreaterThan(0);
@@ -79,7 +81,9 @@ describe("Documents", () => {
     URL.createObjectURL = () => "blob:lotus";
     URL.revokeObjectURL = () => {};
     renderWithApp(<DocumentsSection />, { route: "/console/documents" });
-    await userEvent.click((await screen.findAllByRole("button", { name: "Verify & download" }))[0]!);
+    await userEvent.click(
+      (await screen.findAllByRole("button", { name: "Verify & download" }))[0]!,
+    );
     expect((await screen.findAllByText("Digest verified")).length).toBeGreaterThan(0);
     expect(click).toHaveBeenCalledOnce();
   });
@@ -90,7 +94,9 @@ describe("Documents", () => {
     serveDocument(new TextEncoder().encode("tampered bytes"), digest);
     const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
     renderWithApp(<DocumentsSection />, { route: "/console/documents" });
-    await userEvent.click((await screen.findAllByRole("button", { name: "Verify & download" }))[0]!);
+    await userEvent.click(
+      (await screen.findAllByRole("button", { name: "Verify & download" }))[0]!,
+    );
     await waitFor(() => expect(screen.getAllByText("Digest mismatch").length).toBeGreaterThan(0));
     expect(click).not.toHaveBeenCalled();
   });

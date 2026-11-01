@@ -109,7 +109,7 @@ export async function exceptionFlows({
     .setInputFiles(fileUpload("breakage-note.txt", "Incident note, shelf 4"));
   await pharmacy.getByRole("button", { name: "Record loss" }).click();
   await toastSays(pharmacy, "Loss recorded");
-  await pharmacy.getByRole("heading", { name: "Your entries" }).waitFor();
+  await pharmacy.getByRole("heading", { name: "Entries", exact: true }).waitFor();
   assert.equal((await stockFor(staff.pharmacy, lot.id)).shrinkage, "6");
   log("loss recorded with evidence; it can't be edited or removed");
 

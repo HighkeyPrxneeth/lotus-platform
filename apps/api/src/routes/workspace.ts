@@ -54,7 +54,7 @@ export function workspaceRoutes({ config, db, ledger, ipfs, signReceipt }: AppCo
     asyncRoute(async (req, res) => {
       requireRole(req.user, ["operator", "auditor"], "Audit scope required.");
       const rows = db
-        .prepare("SELECT seq,requestId,actorId,command,at FROM journal ORDER BY seq DESC LIMIT 200")
+        .prepare("SELECT seq,requestId,txId,actorId,command,at FROM journal ORDER BY seq DESC LIMIT 200")
         .all();
       res.json({
         rows,

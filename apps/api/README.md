@@ -24,7 +24,7 @@ src/
     validation.ts         email, password hashing, sha256, bounded text
   routes/                 one router per area, all mounted under /api
     session.ts            GET session, POST setup (loopback only), login, logout
-    invitations.ts        POST invitations, GET invitations/:token, POST join
+    invitations.ts        POST and GET invitations, GET invitations/:token, POST join
     workspace.ts          GET workspace, POST commands, GET audit, GET integrations
     documents.ts          POST documents, GET documents/:id
     drafts.ts             PUT/GET drafts/:id

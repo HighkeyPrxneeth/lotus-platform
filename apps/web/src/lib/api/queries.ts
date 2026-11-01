@@ -6,6 +6,7 @@ export const queryKeys = {
   session: ["session"] as const,
   workspace: ["workspace"] as const,
   audit: ["audit"] as const,
+  invitations: ["invitations"] as const,
   integrations: ["integrations"] as const,
   imports: ["imports"] as const,
   publicFeed: ["public-feed"] as const,
@@ -36,6 +37,13 @@ export const useWorkspaceSelect = <T>(select: (workspace: Workspace) => T) =>
   useQuery({ queryKey: queryKeys.workspace, queryFn: api.getWorkspace, select, staleTime: 10_000 });
 
 export const useAudit = () => useQuery({ queryKey: queryKeys.audit, queryFn: api.getAudit });
+
+export const useInvitations = (enabled: boolean) =>
+  useQuery({
+    queryKey: queryKeys.invitations,
+    queryFn: async () => (await api.getInvitations()).pending,
+    enabled,
+  });
 
 export const useIntegrations = () =>
   useQuery({ queryKey: queryKeys.integrations, queryFn: api.getIntegrations });
@@ -155,7 +163,13 @@ export function useCommand<Result = Record<string, unknown>>() {
   });
 }
 
-export const useCreateInvitation = () => useMutation({ mutationFn: api.createInvitation });
+export function useCreateInvitation() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: api.createInvitation,
+    onSuccess: () => client.invalidateQueries({ queryKey: queryKeys.invitations }),
+  });
+}
 
 export function useUploadDocument() {
   const client = useQueryClient();

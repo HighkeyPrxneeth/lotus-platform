@@ -47,6 +47,15 @@ export interface Invitation {
   role: Role;
 }
 
+export interface PendingInvitation {
+  email: string;
+  name: string;
+  role: Role;
+  orgId: string | null;
+  /** Milliseconds. */
+  expires: number;
+}
+
 export interface CreatedInvitation {
   url: string;
   expiresAt: number;
@@ -185,6 +194,17 @@ export interface Report {
   at: number;
 }
 
+export interface StockAdjustment {
+  id: string;
+  lotId: string;
+  orgId: string | null;
+  quantity: string;
+  bucket: "available" | "quarantine";
+  reason: string;
+  /** Unix seconds. */
+  at: number;
+}
+
 export interface RegionalRelease {
   recallId: string;
   cells: { region: number; records: number | null; suppressed: boolean }[];
@@ -201,6 +221,8 @@ export interface Workspace {
   reports: Report[];
   regions: RegionalRelease[];
   actors: Actor[];
+  adjustments: StockAdjustment[];
+  documents: DocumentRecord[];
   user: User;
   ledger: LedgerMode;
   transport: string;
@@ -230,6 +252,8 @@ export interface DocumentRecord {
 export interface AuditRow {
   seq: number;
   requestId: string;
+  /** The Fabric transaction, once seen. The local ledger has none. */
+  txId: string | null;
   actorId: string;
   command: string;
   at: number;

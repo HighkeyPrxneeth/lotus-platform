@@ -39,6 +39,8 @@ export const workspaceFor = (user: User): Workspace => ({
   reports: [],
   regions: [],
   actors: [],
+  adjustments: [],
+  documents: [],
   user,
   ledger: "local",
   transport: "sqlite",

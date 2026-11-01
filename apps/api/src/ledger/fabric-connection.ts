@@ -47,6 +47,8 @@ export function fabricIdentityString(certificatePath: string): string {
  * Gateway connections to the peers named in gateway.json, one per enrolled identity.
  * The Fabric client libraries load on first use so local mode never needs them.
  */
+const MAX_REPLY_BYTES = 128 * 1024 * 1024;
+
 export class FabricConnection {
   readonly config: GatewayConfig;
   private readonly configPath: string;
@@ -81,6 +83,8 @@ export class FabricConnection {
       grpc.credentials.createSsl(readFileSync(identity.tlsCertificate)),
       {
         "grpc.ssl_target_name_override": identity.peerHost,
+        // The public feed grows with every fill, and gRPC refuses replies over 4 MB by default.
+        "grpc.max_receive_message_length": MAX_REPLY_BYTES,
       },
     );
   }

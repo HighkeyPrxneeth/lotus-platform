@@ -99,6 +99,26 @@ test("snapshot(repo) equals projectSnapshot(entities) for every role", async () 
   }
 });
 
+test("losses and documents reach their organization and oversight roles only", async () => {
+  const state = await populatedWorld();
+  const shop = state.pharmacy.organization.id;
+  const document = (id: string, ownerOrgId: string | null) =>
+    state.world.repo.put(`document:${id}`, { id, ownerOrgId, name: id, digest: "ab" });
+  await document("own", shop);
+  await document("other", "elsewhere");
+  await document("anonymous", null);
+  const ids = async (actor: ActorIdentity) =>
+    (await snapshot(state.world.repo, actor)).documents.map(({ id }) => id).sort();
+
+  assert.deepEqual(await ids(state.pharmacy.actor), ["own"]);
+  assert.deepEqual(await ids(state.regulator.actor), ["other", "own"]);
+  assert.deepEqual(await ids(state.auditor), ["other", "own"]);
+
+  const { adjustments } = await snapshot(state.world.repo, state.pharmacy.actor);
+  assert.deepEqual(adjustments, [], "the manufacturer's loss stays with the manufacturer");
+  assert.equal((await snapshot(state.world.repo, state.auditor)).adjustments.length, 1);
+});
+
 test("snapshots are scoped to the viewer's role and organization", async () => {
   const state = await populatedWorld();
   const view = (actor: ActorIdentity) => snapshot(state.world.repo, actor);
@@ -137,7 +157,7 @@ test("snapshots are scoped to the viewer's role and organization", async () => {
   const lot = operator.lots.find((l) => l.id === state.lot.id)!;
   assert.equal(lot.manufacturer, "Acme Pharma");
   assert.equal(lot.quantity, "1000", "staff keep detailed lot state");
-  for (const prefix of ["command:", "used:", "nullifier:", "tree:", "root:", "leaf:", "document:"])
+  for (const prefix of ["command:", "used:", "nullifier:", "tree:", "root:", "leaf:"])
     assert.ok(!snapshotPrefixes(OPERATOR).includes(prefix as never), prefix);
 });
 

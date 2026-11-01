@@ -103,10 +103,15 @@ test("invitation tokens are single-use and the invitation preview hides the toke
     ).error.code,
     "INVALID_ORGANIZATION",
   );
+  const waiting = (await operator.call("/invitations")).pending;
+  assert.equal(waiting.length, 1);
+  assert.equal(JSON.stringify(waiting).includes(token!), false, "a listing never holds the link");
+  assert.equal((await client(base).call("/invitations")).status, 401);
   assert.equal(
     (await client(base).call("/join", { token, password: "Joined-passphrase-1234" })).status,
     201,
   );
+  assert.deepEqual((await operator.call("/invitations")).pending, []);
   assert.equal(
     (await client(base).call("/join", { token, password: "Joined-passphrase-1234" })).status,
     404,

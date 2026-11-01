@@ -81,8 +81,13 @@ export default function AuditSection() {
       },
       {
         id: "request",
-        header: "Transaction request",
-        cell: (row) => <Hash value={row.requestId} label="Transaction request id" />,
+        header: "Transaction",
+        cell: (row) =>
+          row.txId ? (
+            <Hash value={row.txId} label="Fabric transaction id" />
+          ) : (
+            <Hash value={row.requestId} label="Request id" />
+          ),
       },
       {
         id: "time",
@@ -117,7 +122,7 @@ export default function AuditSection() {
       <div className="mb-4 grid gap-2 sm:grid-cols-[minmax(0,1fr)_240px]">
         <Input
           aria-label="Search the journal"
-          placeholder="Search by operation, actor or request id"
+          placeholder="Search by operation, actor or transaction"
           leadingIcon={<Search aria-hidden />}
           value={query}
           onChange={(e) => setQuery(e.target.value)}

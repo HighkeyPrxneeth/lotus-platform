@@ -8,6 +8,7 @@ import type { FireFlyBlockchainEvent, FireFlyClient } from "./firefly.ts";
 export type CommitAttribution = (
   requestId: string,
   command: string,
+  txId: string,
 ) => Promise<{ actorRole?: string; orgName?: string; at?: number }>;
 
 /** The parts of a LotusCommitted chaincode event the feed reads: `{requestId, command, ...}`. */
@@ -23,7 +24,7 @@ export async function activityFromCommit(
 ): Promise<ActivityItem | null> {
   const { requestId, command, actorRole } = commit.payload;
   if (typeof requestId !== "string" || typeof command !== "string") return null;
-  const known = await attribute(requestId, command);
+  const known = await attribute(requestId, command, commit.txId);
   return toActivityItem({
     txId: commit.txId,
     block: commit.block,

@@ -23,10 +23,13 @@ export function openDatabase(path: string): DatabaseSync {
       mime TEXT NOT NULL, digest TEXT NOT NULL, bytes BLOB NOT NULL, anonymous INTEGER NOT NULL DEFAULT 0,
       createdAt INTEGER NOT NULL);
     CREATE TABLE IF NOT EXISTS journal(seq INTEGER PRIMARY KEY AUTOINCREMENT, requestId TEXT UNIQUE NOT NULL,
-      actorId TEXT NOT NULL, command TEXT NOT NULL, result TEXT NOT NULL, at INTEGER NOT NULL);
+      actorId TEXT NOT NULL, command TEXT NOT NULL, result TEXT NOT NULL, at INTEGER NOT NULL, txId TEXT);
     CREATE TABLE IF NOT EXISTS drafts(id TEXT PRIMARY KEY, userId TEXT NOT NULL, value TEXT NOT NULL,
       updatedAt INTEGER NOT NULL);
     CREATE TABLE IF NOT EXISTS imports(id TEXT PRIMARY KEY, value TEXT NOT NULL, at INTEGER NOT NULL);`);
+  const columns = db.prepare("PRAGMA table_info(journal)").all() as { name: string }[];
+  if (!columns.some(({ name }) => name === "txId"))
+    db.exec("ALTER TABLE journal ADD COLUMN txId TEXT");
   return db;
 }
 

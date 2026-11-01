@@ -16,17 +16,16 @@ import { useConsoleSection } from "@/app/console/useConsoleSection";
 import { useWorkspace } from "@/lib/api/queries";
 import type { Workspace } from "@/lib/api/types";
 import { formatDate, formatQuantity } from "@/lib/format";
-import { heldLots, lotById, returnableLots, sumUnits, toUnits } from "@/lib/supply";
+import { heldLots, lotById, returnableLots, toUnits } from "@/lib/supply";
 import { DocumentAction } from "../supply/DocumentAction";
 import { LotCell } from "../supply/LotCell";
-import type { LossEntry } from "./categories";
+import { lossEntries, type LossEntry } from "./categories";
 import { RecordLossSheet } from "./RecordLossSheet";
 import { useLossLog } from "./use-loss-log";
 
 interface LotTotal {
   lotId: string;
   lost: bigint;
-  itemized: bigint;
 }
 
 const totalColumns = (workspace: Workspace): Column<LotTotal>[] => [
@@ -44,19 +43,6 @@ const totalColumns = (workspace: Workspace): Column<LotTotal>[] => [
     sortValue: (row) => row.lost,
     cell: (row) => <span className="font-medium">{formatQuantity(row.lost)}</span>,
   },
-  {
-    id: "itemized",
-    header: "Itemized below",
-    align: "right",
-    cell: (row) => formatQuantity(row.itemized),
-  },
-  {
-    id: "others",
-    header: "Recorded by colleagues",
-    align: "right",
-    hideOnMobile: true,
-    cell: (row) => formatQuantity(row.lost > row.itemized ? row.lost - row.itemized : 0n),
-  },
 ];
 
 const entryColumns = (workspace: Workspace): Column<LossEntry>[] => [
@@ -72,7 +58,12 @@ const entryColumns = (workspace: Workspace): Column<LossEntry>[] => [
     sortValue: (entry) => entry.at,
     cell: (entry) => <span className="whitespace-nowrap">{formatDate(entry.at)}</span>,
   },
-  { id: "kind", header: "Type", cell: (entry) => <Badge>{entry.kind}</Badge> },
+  {
+    id: "kind",
+    header: "Type",
+    cell: (entry) =>
+      entry.kind ? <Badge>{entry.kind}</Badge> : <span className="text-fg-subtle">Other</span>,
+  },
   {
     id: "units",
     header: "Units",
@@ -118,12 +109,13 @@ export default function LossesSection() {
       ({ lot, stock }) => ({
         lotId: lot.id,
         lost: toUnits(stock.shrinkage),
-        itemized: sumUnits(
-          log.items.filter((entry) => entry.lotId === lot.id).map((entry) => entry.quantity),
-        ),
       }),
     );
-  }, [workspace, log.items]);
+  }, [workspace]);
+  const entries = useMemo(
+    () => lossEntries(workspace?.adjustments ?? [], log.items),
+    [workspace?.adjustments, log.items],
+  );
   const lost = totals.reduce((sum, row) => sum + row.lost, 0n);
   const totalTable = useMemo(() => (workspace ? totalColumns(workspace) : []), [workspace]);
   const entryTable = useMemo(() => (workspace ? entryColumns(workspace) : []), [workspace]);
@@ -153,8 +145,8 @@ export default function LossesSection() {
         <Stat
           loading={isPending}
           className="col-span-2 lg:col-span-1"
-          label="Entries from your account"
-          value={log.items.length}
+          label="Ledger entries"
+          value={entries.length}
         />
       </div>
       <Callout
@@ -187,12 +179,12 @@ export default function LossesSection() {
           }
         />
       </Section>
-      {log.items.length > 0 && (
-        <Section title="Your entries" description="What you recorded, with reason and evidence.">
+      {entries.length > 0 && (
+        <Section title="Entries" description="Every loss on the ledger, with reason and evidence.">
           <DataTable
             caption="Loss entries"
             columns={entryTable.length ? entryTable : [{ id: "x", header: "", cell: () => null }]}
-            rows={log.items}
+            rows={entries}
             rowKey={(entry) => entry.id}
             initialSort={{ id: "at", direction: "desc" }}
           />

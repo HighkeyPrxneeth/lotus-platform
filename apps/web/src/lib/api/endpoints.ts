@@ -7,6 +7,7 @@ import type {
   CodeNamespace,
   CommandResponse,
   CreatedInvitation,
+  PendingInvitation,
   DocumentRecord,
   FdaEvent,
   FetchedImport,
@@ -115,6 +116,8 @@ export const getReceipt = (id: string) =>
 
 export const getReport = (id: string) =>
   request<{ report: Report; text: string }>(`/reports/${encodeURIComponent(id)}`);
+
+export const getInvitations = () => request<{ pending: PendingInvitation[] }>("/invitations");
 
 export const getAudit = () => request<AuditResponse>("/audit");
 

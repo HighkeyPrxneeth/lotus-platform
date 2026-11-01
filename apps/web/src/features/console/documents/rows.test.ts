@@ -11,6 +11,7 @@ const workspace = (orgId: string, role: string, stocks: Partial<Stock>[]) =>
     stocks,
     shipments: [],
     recalls: [],
+    documents: [],
     user: { orgId, role },
   }) as unknown as Workspace;
 
@@ -23,6 +24,15 @@ describe("documentRows", () => {
 
   it("lists certificates for the lots a pharmacy holds", () => {
     expect(ids(workspace("shop", "pharmacy", [{ orgId: "shop", lotId: "c" }]))).toEqual(["doc-c"]);
+  });
+
+  it("names a document a colleague stored, from the ledger's record", () => {
+    const stored = { id: "doc-a", name: "Assay.pdf", digest: "ab", ownerOrgId: "maker" };
+    const value = { ...workspace("maker", "manufacturer", []), documents: [stored] };
+    expect(documentRows(value as unknown as Workspace, [])[0]).toMatchObject({
+      title: "Assay.pdf",
+      record: stored,
+    });
   });
 
   it("lists every certificate for oversight roles", () => {

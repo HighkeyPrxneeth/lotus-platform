@@ -7,11 +7,13 @@ import {
   DataTable,
   EmptyState,
   PageHeader,
+  Section,
   StatusPill,
   type Column,
 } from "@/design";
-import { useWorkspace } from "@/lib/api/queries";
-import type { Actor, Workspace } from "@/lib/api/types";
+import { useInvitations, useWorkspace } from "@/lib/api/queries";
+import type { Actor, Organization, PendingInvitation, Workspace } from "@/lib/api/types";
+import { formatDateMs } from "@/lib/format";
 import { roleName } from "@/lib/roles";
 import { InviteSheet } from "./InviteSheet";
 import { RevokeDialog } from "./RevokeDialog";
@@ -64,9 +66,31 @@ function columnsFor(workspace: Workspace, onRevoke: (actor: Actor) => void): Col
   ];
 }
 
+const invitationColumns = (organizations: Organization[]): Column<PendingInvitation>[] => [
+  {
+    id: "name",
+    header: "Name",
+    primary: true,
+    cell: (invitation) => <span className="font-medium text-fg">{invitation.name}</span>,
+  },
+  { id: "email", header: "Email", cell: (invitation) => invitation.email },
+  {
+    id: "org",
+    header: "Organization",
+    cell: (invitation) =>
+      organizations.find((org) => org.id === invitation.orgId)?.name ?? "Unassigned",
+  },
+  {
+    id: "expires",
+    header: "Expires",
+    cell: (invitation) => formatDateMs(invitation.expires),
+  },
+];
+
 export default function StaffSection() {
   const workspace = useWorkspace();
   const data = workspace.data;
+  const pending = useInvitations(data?.user.role === "operator");
   const [params, setParams] = useSearchParams();
   const [inviting, setInviting] = useState(false);
   const [inviteOrg, setInviteOrg] = useState("");
@@ -125,9 +149,20 @@ export default function StaffSection() {
           />
         }
       />
-      <p className="mt-3 text-sm text-fg-muted">
-        Invitations waiting to be accepted aren’t listed, because only a hash of each link is kept.
-      </p>
+      {pending.data && pending.data.length > 0 && (
+        <Section
+          title="Invitations waiting"
+          description="Each link works once and can’t be shown again, because only its hash is kept."
+          className="mt-6"
+        >
+          <DataTable
+            caption="Invitations waiting to be accepted"
+            columns={invitationColumns(data?.organizations ?? [])}
+            rows={pending.data}
+            rowKey={(invitation) => invitation.email}
+          />
+        </Section>
+      )}
       <InviteSheet
         key={inviteKey}
         open={inviting}

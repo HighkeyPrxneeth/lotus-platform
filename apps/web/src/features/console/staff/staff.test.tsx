@@ -19,13 +19,20 @@ const workspace = careWorkspace("operator", {
   ],
   actors: [
     { id: "member_a", orgId: "org-clinic", role: "prescriber", name: "Meera Iyer", active: true },
-    { id: "member_b", orgId: "org-clinic", role: "prescriber", name: "Former Staff", active: false },
+    {
+      id: "member_b",
+      orgId: "org-clinic",
+      role: "prescriber",
+      name: "Former Staff",
+      active: false,
+    },
   ],
 });
 
 const routes = {
   "GET /api/session": { body: session(staffUser("operator", null)) },
   "GET /api/workspace": { body: workspace },
+  "GET /api/invitations": { body: { pending: [] } },
   "POST /api/invitations": {
     status: 201,
     body: { url: "/join?invite=abc123", expiresAt: 1_900_000_000_000 },
@@ -50,7 +57,7 @@ describe("staff access", () => {
     const link = await screen.findByRole("textbox", { name: "Invitation link" });
     expect(link).toHaveValue(`${window.location.origin}/join?invite=abc123`);
     expect(screen.getByRole("img", { name: "Invitation link QR code" })).toBeInTheDocument();
-    expect(calls.find((call) => call.path === "/api/invitations")?.body).toEqual({
+    expect(calls.find((call) => call.path === "/api/invitations" && call.body)?.body).toEqual({
       name: "Asha Rao",
       email: "asha@riverside.test",
       orgId: "org-clinic",

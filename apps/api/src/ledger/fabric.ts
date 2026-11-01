@@ -20,6 +20,7 @@ import { loadVerificationKey } from "@lotus/zk/artifacts";
 import type { FireFlyHealth, Ledger, LedgerStatus } from "./types.ts";
 
 const STATUS_TTL_MS = 5_000;
+const FEED_TTL_MS = 5_000;
 const MVCC_READ_CONFLICT = 11;
 const MAX_COMMIT_ATTEMPTS = 6;
 const RETRY_SPREAD_MS = 1_200;
@@ -107,6 +108,7 @@ export class FabricLedger implements Ledger {
   private readonly source: FabricActivitySource;
   private readonly orgNames = new Map<string, string>();
   private enrollmentQueue: Promise<unknown> = Promise.resolve();
+  private cachedFeed: { at: number; value: Promise<PublicFeed> } | null = null;
   private cachedStatus: {
     at: number;
     value: Promise<Omit<LedgerStatus, "ipfs" | "checkedAt">>;
@@ -152,6 +154,7 @@ export class FabricLedger implements Ledger {
             )
           : this.runThroughGateway(actor, command, publicPayload, credentials, requestId),
       );
+      this.cachedFeed = null;
       appendJournal(this.db, {
         requestId,
         actorId: actor.id,
@@ -240,8 +243,20 @@ export class FabricLedger implements Ledger {
     return this.evaluate<Snapshot>(actor, "Snapshot");
   }
 
+  /**
+   * Every patient polls the same bytes, and the chaincode has to scan the ledger to build them, so
+   * one read serves them all for a few seconds. A commit through this API clears it.
+   */
   publicFeed() {
-    return this.evaluate<PublicFeed>(this.config.publicReader, "PublicFeed");
+    if (!this.cachedFeed || Date.now() - this.cachedFeed.at > FEED_TTL_MS) {
+      const value = this.evaluate<PublicFeed>(this.config.publicReader, "PublicFeed");
+      const entry = { at: Date.now(), value };
+      this.cachedFeed = entry;
+      value.catch(() => {
+        if (this.cachedFeed === entry) this.cachedFeed = null;
+      });
+    }
+    return this.cachedFeed.value;
   }
 
   get<T>(key: string, actor: Actor = this.config.publicReader) {
@@ -350,7 +365,12 @@ export class FabricLedger implements Ledger {
   }
 
   /** Attribution from this API's own journal and staff directory, when it submitted the request. */
-  private readonly attribute: CommitAttribution = async (requestId) => {
+  private readonly attribute: CommitAttribution = async (requestId, _command, txId) => {
+    // The Fabric transaction id only exists once the commit is seen, so the audit journal gets it
+    // here. A commit seen before its journal entry is picked up by the next poll.
+    this.db
+      .prepare("UPDATE journal SET txId=? WHERE requestId=? AND txId IS NULL")
+      .run(txId, requestId);
     const row = this.db
       .prepare(
         "SELECT journal.actorId AS actorId, journal.at AS at, users.role AS role, users.orgId AS orgId FROM journal LEFT JOIN users ON users.id = journal.actorId WHERE journal.requestId=?",

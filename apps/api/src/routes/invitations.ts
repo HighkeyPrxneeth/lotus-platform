@@ -59,6 +59,20 @@ export function invitationRoutes({ config, db, ledger }: AppContext): Router {
   );
 
   router.get(
+    "/invitations",
+    authenticated,
+    operatorOnly,
+    asyncRoute(async (_req, res) => {
+      const pending = db
+        .prepare(
+          "SELECT email,name,role,orgId,expires FROM invitations WHERE used=0 AND expires>? ORDER BY expires",
+        )
+        .all(Date.now());
+      res.json({ pending });
+    }),
+  );
+
+  router.get(
     "/invitations/:token",
     asyncRoute(async (req, res) => {
       const invitation = findOpen(String(req.params.token));
