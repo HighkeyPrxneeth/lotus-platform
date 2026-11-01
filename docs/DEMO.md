@@ -10,7 +10,7 @@ npm run demo              # local ledger, no Docker
 npm run demo -- --fabric  # the same story on Fabric, FireFly, IPFS and chaincode proofs
 ```
 
-The Fabric run needs Docker and takes about three minutes to seed. Every run starts from an empty
+The Fabric run needs Docker and takes about four minutes to seed. Every run starts from an empty
 ledger and seeds it through the API: organizations in four regions, staff accounts, lots moved
 through custody, patient fills, a Class I recall with anonymous responses, and one prescription
 waiting for you.

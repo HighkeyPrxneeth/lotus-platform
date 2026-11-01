@@ -121,7 +121,7 @@ try {
   rmSync(dataDir, { recursive: true, force: true });
   startApi(fabric ? fabricEnvironment() : {});
   await waitForApi();
-  say(`Seeding organizations, lots and fills${fabric ? ": about three minutes on Fabric" : ""}`);
+  say(`Seeding organizations, lots and fills${fabric ? ": about four minutes on Fabric" : ""}`);
   const world = await seedWorld(base);
   say("Recording a recall with anonymous responses, proved with real zero-knowledge proofs");
   await closedRecall(world);
