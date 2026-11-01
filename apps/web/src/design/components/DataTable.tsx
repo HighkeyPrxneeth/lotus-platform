@@ -32,6 +32,8 @@ export interface DataTableProps<Row> {
   onRowClick?: (row: Row) => void;
   initialSort?: SortState;
   caption?: string;
+  /** Narrower cell padding, for tables with many numeric columns. */
+  compact?: boolean;
   className?: string;
 }
 
@@ -54,6 +56,7 @@ export function DataTable<Row>({
   onRowClick,
   initialSort = null,
   caption,
+  compact,
   className,
 }: DataTableProps<Row>) {
   const [sort, setSort] = useState<SortState>(initialSort);
@@ -97,7 +100,8 @@ export function DataTable<Row>({
                       active === "asc" ? "ascending" : active === "desc" ? "descending" : undefined
                     }
                     className={cn(
-                      "h-9 px-4 text-left text-sm font-medium whitespace-nowrap text-fg-muted",
+                      "h-9 text-left text-sm font-medium whitespace-nowrap text-fg-muted",
+                      compact ? "px-2.5 first:pl-4 last:pr-4" : "px-4",
                       column.align === "right" && "text-right",
                       column.width,
                     )}
@@ -165,7 +169,8 @@ export function DataTable<Row>({
                       <td
                         key={column.id}
                         className={cn(
-                          "h-11 px-4 py-2 align-middle text-fg tabular-nums",
+                          "h-11 py-2 align-middle text-fg tabular-nums",
+                          compact ? "px-2.5 first:pl-4 last:pr-4" : "px-4",
                           column.align === "right" && "text-right",
                         )}
                       >

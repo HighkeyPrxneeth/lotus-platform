@@ -7,7 +7,7 @@ import { setTimeout as delay } from "node:timers/promises";
 import { test } from "node:test";
 import { createApp } from "../src/app.ts";
 import { activityFromCommit, activityFromFireFly } from "../src/ledger/fabric-activity.ts";
-import { toActivityItem } from "../src/services/activity.ts";
+import { ActivityLog, toActivityItem } from "../src/services/activity.ts";
 import { client, inOneDay, staffWorkspace, startService } from "./support/harness.ts";
 import { openStream } from "./support/sse.ts";
 
@@ -231,4 +231,14 @@ test("Fabric commit events map to the same whitelisted activity shape", async ()
   const serialized = JSON.stringify([fromGateway, fromFireFly]);
   for (const leaked of ["999", "permit-9", "request-1", "lot-1"])
     assert.ok(!serialized.includes(leaked), leaked);
+});
+
+test("a later poll fills in who sent a commit that was indexed first", () => {
+  const log = new ActivityLog();
+  const commit = { txId: "t1", block: 1, command: "registerLot", at: 1 };
+  assert.equal(log.record(toActivityItem(commit)!), true);
+  assert.equal(log.recent(1)[0]!.actorRole, "unknown");
+  assert.equal(log.record(toActivityItem({ ...commit, actorRole: "manufacturer" })!), false);
+  assert.equal(log.recent(1)[0]!.actorRole, "manufacturer");
+  assert.equal(log.recent(10).length, 1);
 });

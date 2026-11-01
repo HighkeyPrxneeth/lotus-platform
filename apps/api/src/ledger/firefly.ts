@@ -10,6 +10,7 @@ export interface FireFlyConfig {
   channel: string;
   chaincode: string;
   namespaceByMsp: Record<string, string>;
+  listener: { name: string };
 }
 
 /** A blockchain event as FireFly indexes it from a contract listener. */
@@ -37,6 +38,7 @@ class FireFlyRejected extends HttpError {
 export class FireFlyClient {
   readonly config: FireFlyConfig;
   private readonly fabric: FabricConnection;
+  private readonly listeners = new Map<string, string>();
 
   constructor(path: string, fabric: FabricConnection) {
     this.config = JSON.parse(readFileSync(path, "utf8"));
@@ -156,11 +158,27 @@ export class FireFlyClient {
     return response.json();
   }
 
-  /** Most recent LotusCommitted events FireFly has indexed in a namespace. */
-  recentCommits(namespace: string, limit = 100): Promise<FireFlyBlockchainEvent[]> {
+  /** FireFly filters events by listener id, and one namespace serves every channel. */
+  private async channelListener(namespace: string): Promise<string> {
+    const known = this.listeners.get(namespace);
+    if (known) return known;
+    const [listener] = await this.request<{ id: string }[]>(
+      namespace,
+      `/contracts/listeners?name=${encodeURIComponent(this.config.listener.name)}`,
+      undefined,
+      5_000,
+    );
+    if (!listener) throw new Error(`FireFly has no listener ${this.config.listener.name}.`);
+    this.listeners.set(namespace, listener.id);
+    return listener.id;
+  }
+
+  /** This channel's newest LotusCommitted events. Protocol ids order them by block. */
+  async recentCommits(namespace: string, limit = 100): Promise<FireFlyBlockchainEvent[]> {
+    const listener = await this.channelListener(namespace);
     return this.request<FireFlyBlockchainEvent[]>(
       namespace,
-      `/blockchainevents?name=LotusCommitted&limit=${limit}&sort=timestamp&direction=desc`,
+      `/blockchainevents?listener=${listener}&limit=${limit}&sort=-protocolid`,
       undefined,
       5_000,
     );

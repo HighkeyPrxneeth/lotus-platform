@@ -17,9 +17,9 @@
 import assert from "node:assert/strict";
 import { keccak256 } from "ethers";
 import { chromium, type Browser, type Page } from "playwright";
-import { apiClient } from "./care-support/api-client.ts";
+import { apiClient } from "../../../scripts/seed/client.ts";
 import { captureScreens, screensDir, type Screen } from "./care-support/care-screens.ts";
-import { submitAcknowledgement, submitReport } from "./care-support/patient-proofs.ts";
+import { submitAcknowledgement, submitReport } from "../../../scripts/seed/proofs.ts";
 import { apiBase, startApi, startWeb, webBase } from "./care-support/stack.ts";
 import { choose, signIn } from "./care-support/ui.ts";
 import {
@@ -29,7 +29,7 @@ import {
   staffEmail,
   type Patient,
   type World,
-} from "./care-support/world.ts";
+} from "../../../scripts/seed/world.ts";
 
 const step = (text: string) => console.log(`\n== ${text}`);
 const expectText = (page: Page, text: string | RegExp) =>
@@ -267,7 +267,7 @@ function careScreens(world: World, recallId: string): Screen[] {
       email: regulator,
       path: "/console/imports",
       prepare: async (page) => {
-        await page.getByText("SAMPLE-0003").last().click();
+        await page.getByText("SAMPLE-0003").filter({ visible: true }).first().click();
         await page.getByRole("dialog").waitFor();
       },
     },

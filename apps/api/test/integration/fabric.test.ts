@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
-import { createHash, randomUUID } from "node:crypto";
+import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { setTimeout as delay } from "node:timers/promises";
 import { test } from "node:test";
 import { canonical } from "@lotus/domain/crypto";
+import { hexlify, keccak256 } from "ethers";
 import { hashPassword } from "../../src/http/validation.ts";
 import type { FabricLedger } from "../../src/ledger/fabric.ts";
 import { client, inOneDay, startService, type Running } from "../support/harness.ts";
@@ -51,6 +52,33 @@ async function waitFor<T>(
   }
   return undefined;
 }
+
+// Runs first: setup refuses a ledger that already holds business state.
+test(
+  "Fabric: first-run setup binds the operator to the bootstrap identity",
+  { skip: fabricSkip },
+  async (t) => {
+    const running = await startService(t, { mode: "fabric", fabricConfigPath, fireflyConfigPath });
+    const anonymous = client(running.base);
+    assert.equal((await anonymous.call("/session")).setupRequired, true);
+    const setup = await anonymous.call("/setup", {
+      email: "setup@example.test",
+      password: PASSWORD,
+      id: "untrusted-user-selected-id",
+      role: "regulator",
+    });
+    if (setup.error?.code === "PROFILE_IN_USE")
+      return t.skip("the Fabric profile already holds business state");
+    assert.equal(setup.status, 201, JSON.stringify(setup));
+    const ledger = running.service.ledger as FabricLedger;
+    assert.equal(setup.user.id, ledger.config.publicReader.id);
+    assert.equal(setup.user.role, "operator");
+    assert.equal(
+      (await anonymous.call("/setup", { email: "again@example.test", password: PASSWORD })).status,
+      409,
+    );
+  },
+);
 
 test(
   "Fabric: invited staff commit through the web API and appear in ledger activity",
@@ -158,27 +186,92 @@ test(
 );
 
 test(
-  "Fabric: first-run setup binds the operator to the bootstrap identity",
-  { skip: fabricSkip },
+  "Fabric: commands that collide on a lot are resubmitted until they all commit",
+  { skip: fireflySkip },
   async (t) => {
     const running = await startService(t, { mode: "fabric", fabricConfigPath, fireflyConfigPath });
-    const anonymous = client(running.base);
-    assert.equal((await anonymous.call("/session")).setupRequired, true);
-    const setup = await anonymous.call("/setup", {
-      email: "setup@example.test",
-      password: PASSWORD,
-      id: "untrusted-user-selected-id",
-      role: "regulator",
+    const { operator } = await signedInOperator(running);
+    const join = async (type: string) => {
+      const created = await operator.command("createOrganization", {
+        name: `Collision ${type} ${randomUUID()}`,
+        type,
+        region: 1,
+        facility: "Collision",
+      });
+      const orgId: string = created.result.organization.id;
+      const invitation = await operator.call("/invitations", {
+        name: `Collision ${type}`,
+        email: `${randomUUID()}@example.test`,
+        role: type,
+        orgId,
+      });
+      const staff = client(running.base);
+      await staff.call("/join", { token: invitation.url.split("=")[1], password: PASSWORD });
+      return { staff, orgId };
+    };
+    const [maker, pharmacy, clinic] = [
+      await join("manufacturer"),
+      await join("pharmacy"),
+      await join("prescriber"),
+    ];
+    const code = `COLLIDE-${randomUUID().slice(0, 8)}`;
+    const registered = await maker.staff.command("registerLot", {
+      name: "Collision medicine",
+      namespace: "NDC",
+      code,
+      lotNumber: randomUUID(),
+      quantity: "100",
+      expiry: inOneDay(),
     });
-    if (setup.error?.code === "PROFILE_IN_USE")
-      return t.skip("the Fabric profile already holds business state");
-    assert.equal(setup.status, 201, JSON.stringify(setup));
-    const ledger = running.service.ledger as FabricLedger;
-    assert.equal(setup.user.id, ledger.config.publicReader.id);
-    assert.equal(setup.user.role, "operator");
-    assert.equal(
-      (await anonymous.call("/setup", { email: "again@example.test", password: PASSWORD })).status,
-      409,
+    const lotId: string = registered.result.lot.id;
+
+    // Shipments carry no secrets, so these collide on the lot's stock through FireFly.
+    const shipped = await Promise.all(
+      Array.from({ length: 4 }, () =>
+        maker.staff.command("ship", { lotId, toOrgId: pharmacy.orgId, quantity: "10" }),
+      ),
+    );
+    assert.deepEqual(
+      shipped.map((reply) => reply.status),
+      [200, 200, 200, 200],
+      JSON.stringify(shipped.map((reply) => reply.error)),
+    );
+    for (const { result } of shipped)
+      await pharmacy.staff.command("receive", { shipmentId: result.shipment.id, action: "accept" });
+
+    // Fills carry permit secrets, so these collide on the lot's tree through the Fabric Gateway.
+    const secrets = Array.from({ length: 4 }, () => hexlify(randomBytes(32)));
+    const permits: string[] = [];
+    for (const secret of secrets) {
+      const issued = await clinic.staff.command("issuePermit", {
+        code,
+        namespace: "NDC",
+        quantity: "5",
+        expiry: inOneDay(),
+        holderCommit: keccak256(secret),
+      });
+      permits.push(issued.result.permit.id);
+    }
+    const filled = await Promise.all(
+      permits.map((permitId, index) =>
+        pharmacy.staff.command("dispense", {
+          lotId,
+          permitId,
+          permitSecret: secrets[index],
+          quantity: "5",
+          commitment: BigInt(`0x${randomBytes(30).toString("hex")}`).toString(),
+        }),
+      ),
+    );
+    assert.deepEqual(
+      filled.map((reply) => reply.status),
+      [200, 200, 200, 200],
+      JSON.stringify(filled.map((reply) => reply.error)),
+    );
+    assert.deepEqual(
+      filled.map((reply) => reply.result.receipt.leafIndex).sort(),
+      [0, 1, 2, 3],
+      "each fill took its own leaf",
     );
   },
 );

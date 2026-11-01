@@ -6,6 +6,7 @@ import {
   CHAINCODE,
   CHANNEL,
   CHANNELS,
+  EXTRA_CHANNELS_DIR,
   CRYPTO_DIR,
   FIREFLY_PORT,
   NETWORK_DIR,
@@ -104,7 +105,7 @@ function connectionProfile(own: PeerOrg) {
       },
     },
     channels: Object.fromEntries(
-      CHANNELS.map(({ channel }) => [
+      servedChannels().map((channel) => [
         channel,
         {
           orderers: [ORDERER.host],
@@ -195,6 +196,12 @@ function coreConfig() {
   };
 }
 
+/** FabConnect only reaches channels named in its connection profile. */
+function servedChannels() {
+  const extra = existsSync(EXTRA_CHANNELS_DIR) ? readdirSync(EXTRA_CHANNELS_DIR) : [];
+  return [...CHANNELS.map(({ channel }) => channel), ...extra];
+}
+
 /** Writes FireFly and FabConnect configuration under network/.state/firefly/; true if any file changed. */
 export function writeFireflyConfigs(): boolean {
   let changed = false;
@@ -251,21 +258,35 @@ export async function registerFirefly(): Promise<string[]> {
         interface: ref,
         location: { channel: CHANNEL, chaincode: CHAINCODE.name },
       });
-    const existing = await request<{ name: string }[]>(ns, "/contracts/listeners?limit=100");
     for (const { channel, listener } of CHANNELS) {
-      if (!existing.some((l) => l.name === listener))
-        await request(ns, "/contracts/listeners", {
-          name: listener,
-          topic: listener,
-          interface: ref,
-          eventPath: "LotusCommitted",
-          location: { channel, chaincode: CHAINCODE.name },
-          options: { firstEvent: "oldest" },
-        });
+      await registerListener(ns, channel, listener);
       registered.push(`${ns}/${listener}`);
     }
   }
   return registered;
+}
+
+async function registerListener(namespace: string, channel: string, listener: string) {
+  const existing = await request<{ name: string }[]>(
+    namespace,
+    `/contracts/listeners?name=${listener}`,
+  );
+  if (existing.length) return;
+  await request(namespace, "/contracts/listeners", {
+    name: listener,
+    topic: listener,
+    interface: { name: INTERFACE.name, version: INTERFACE.version },
+    eventPath: "LotusCommitted",
+    location: { channel, chaincode: CHAINCODE.name },
+    options: { firstEvent: "oldest" },
+  });
+}
+
+/** Gives an extra channel its own LotusCommitted listener in every namespace. */
+export async function registerChannelListeners(channel: string) {
+  const listener = `${channel}-commits`;
+  for (const org of ORGS) await registerListener(org.namespace, channel, listener);
+  return listener;
 }
 
 /** FireFly client settings in the shape apps/api FireFlyClient consumes. */

@@ -1,7 +1,7 @@
 import { commitmentAt, newPatientSecret, newPermit } from "@lotus/zk";
-import { apiClient, type ApiClient } from "./api-client.ts";
+import { apiClient, type ApiClient } from "./client.ts";
 
-export const PASSWORD = "Care-flow-passphrase-2026";
+export const PASSWORD = "Lotus-demo-passphrase-2026";
 export const operatorEmail = "operator@lotus.test";
 export const staffEmail = (name: string) => `${name.toLowerCase()}@lotus.test`;
 

@@ -18,14 +18,14 @@ Manufacturer ──▶ Distributor ──▶ Pharmacy ──▶ Patient
                                           (a nullifier stops duplicates)
 ```
 
-| Layer | Technology |
-| --- | --- |
-| Ledger | Hyperledger Fabric 3.1 (Raft orderer, two organizations, both must endorse) |
-| Gateway and events | Hyperledger FireFly |
-| Documents | IPFS Kubo, private node, encrypted content |
-| Privacy | Circom + Groth16, Poseidon commitments, nullifiers, 2-of-3 Shamir guardian recovery |
-| Benchmarks | Hyperledger Caliper |
-| Application | React 19, TypeScript, Tailwind CSS, Express, installable patient PWA |
+| Layer              | Technology                                                                          |
+| ------------------ | ----------------------------------------------------------------------------------- |
+| Ledger             | Hyperledger Fabric 3.1 (Raft orderer, two organizations, both must endorse)         |
+| Gateway and events | Hyperledger FireFly                                                                 |
+| Documents          | IPFS Kubo, private node, encrypted content                                          |
+| Privacy            | Circom + Groth16, Poseidon commitments, nullifiers, 2-of-3 Shamir guardian recovery |
+| Benchmarks         | Hyperledger Caliper                                                                 |
+| Application        | React 19, TypeScript, Tailwind CSS, Express, installable patient PWA                |
 
 ## Run it
 
@@ -38,42 +38,50 @@ npm run build
 # Local ledger: no Docker needed
 npm start
 
-# Real blockchain network
+# A seeded network with a guided story, then see docs/DEMO.md
+npm run demo              # local ledger
+npm run demo -- --fabric  # real Fabric, FireFly, IPFS and chaincode proofs
+
+# Real blockchain network, empty
 npm run network:up        # about 20 seconds once images are pulled
 npm run start:fabric
 ```
 
 Open <http://127.0.0.1:8787>. The first staff sign-in sets up the operator account. Patients start at `/patient`, guardians at `/guardian`, and anyone can check a pack at `/verify`.
 
-| Command | Purpose |
-| --- | --- |
-| `npm run dev` | API and Vite with hot reload on the local ledger |
-| `npm run sandbox` | Isolated profile with the recall replay lab, on port 8789 |
-| `npm run network:status` | Containers, channel height, chaincode, FireFly and IPFS |
-| `npm run network:down` / `network:reset` | Stop the network / wipe it completely |
-| `npm test` | Unit and API tests across every package |
-| `npm run test:fabric` | Live tests against the running network |
-| `npm run typecheck` | Type-check every package |
-| `npm run bench` | Caliper benchmarks against the running network |
-| `npm run research` | Red-team simulations, evaluation and report figures |
+| Command                                  | Purpose                                                      |
+| ---------------------------------------- | ------------------------------------------------------------ |
+| `npm run dev`                            | API and Vite with hot reload on the local ledger             |
+| `npm run sandbox`                        | Isolated profile with the recall replay lab, on port 8789    |
+| `npm run network:status`                 | Containers, channel height, chaincode, FireFly and IPFS      |
+| `npm run network:down` / `network:reset` | Stop the network / wipe it completely                        |
+| `npm run network:channel -- <name>`      | Add an empty ledger channel to the running network           |
+| `npm test`                               | Unit and API tests across every package                      |
+| `npm run test:fabric`                    | Live tests against the running network, on their own channel |
+| `npm run test:e2e`                       | Every browser journey on the local ledger                    |
+| `npm run test:e2e:fabric`                | Every browser journey on real Fabric, FireFly and IPFS       |
+| `npm run typecheck`                      | Type-check every package                                     |
+| `npm run bench`                          | Caliper benchmarks against the running network               |
+| `npm run research`                       | Red-team simulations, evaluation and report figures          |
 
-Browser journeys: `npm run e2e:patient -w apps/web`, `e2e:supply` and `e2e:care`.
+Browser journeys need Chromium: set `CHROMIUM_PATH` if Playwright can't find it. Run one with `npm run e2e:patient -w apps/web`, `e2e:supply` or `e2e:care`.
 
 ## Repository
 
-| Path | Contents |
-| --- | --- |
-| `apps/web` | Staff console, patient PWA, guardian vault, public verification and design system |
-| `apps/api` | Authentication, commands, documents, anonymous relay, ledger adapters and live ledger feed |
-| `packages/domain` | Business rules shared by the API and the chaincode |
-| `packages/zk` | Circuit, proving artifacts, Merkle trees, commitments and guardian shares |
-| `chaincode` | Fabric contract, served as chaincode-as-a-service |
-| `network` | Docker Compose network and lifecycle CLI |
-| `bench` | Caliper workloads |
-| `research` | Adversary simulations and the recall evaluation pipeline |
-| `docs` | Benchmark results and report figures |
+| Path              | Contents                                                                                   |
+| ----------------- | ------------------------------------------------------------------------------------------ |
+| `apps/web`        | Staff console, patient PWA, guardian vault, public verification and design system          |
+| `apps/api`        | Authentication, commands, documents, anonymous relay, ledger adapters and live ledger feed |
+| `packages/domain` | Business rules shared by the API and the chaincode                                         |
+| `packages/zk`     | Circuit, proving artifacts, Merkle trees, commitments and guardian shares                  |
+| `chaincode`       | Fabric contract, served as chaincode-as-a-service                                          |
+| `network`         | Docker Compose network and lifecycle CLI                                                   |
+| `bench`           | Caliper workloads                                                                          |
+| `research`        | Adversary simulations and the recall evaluation pipeline                                   |
+| `scripts`         | The dev runner, the demo, test runners and the shared seed                                 |
+| `docs`            | Architecture, threat model, demo guide, project report, benchmarks and figures             |
 
-Each package has its own README.
+Each package has its own README. Start with [the architecture](docs/ARCHITECTURE.md) and the [threat model](docs/THREAT_MODEL.md).
 
 ## Security notes
 

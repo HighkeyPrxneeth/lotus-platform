@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import type { DatabaseSync } from "node:sqlite";
+import { setTimeout as delay } from "node:timers/promises";
 import { canonical } from "@lotus/domain/crypto";
 import type {
   Actor,
@@ -19,6 +20,9 @@ import { loadVerificationKey } from "@lotus/zk/artifacts";
 import type { FireFlyHealth, Ledger, LedgerStatus } from "./types.ts";
 
 const STATUS_TTL_MS = 5_000;
+const MVCC_READ_CONFLICT = 11;
+const MAX_COMMIT_ATTEMPTS = 6;
+const RETRY_SPREAD_MS = 1_200;
 
 /** Moves permit secrets out of the public payload; they travel only as transient data. */
 function splitCredentials(payload: Record<string, unknown>) {
@@ -41,18 +45,49 @@ function splitCredentials(payload: Record<string, unknown>) {
 }
 
 /** Turns a chaincode or gateway failure into a client-safe error. */
-function translateFailure(error: any): Error {
-  const messages = Array.isArray(error?.details)
+const failureText = (error: any): string =>
+  Array.isArray(error?.details)
     ? error.details.map((d: { message: string }) => d.message).join(" ")
     : String(error?.message ?? "");
-  const found = messages.match(/\b([A-Z][A-Z_]{3,}): ([^\n]+)/);
-  if (found) return new HttpError(found[1] === "FORBIDDEN" ? 403 : 400, found[1]!, found[2]!);
+
+/**
+ * Two commands touched the same key in one block, so Fabric invalidated the later one and wrote
+ * nothing. Gateway reports validation code 11, FireFly reports the code's name.
+ */
+const isReadConflict = (error: any) =>
+  error?.code === MVCC_READ_CONFLICT || /MVCC_READ_CONFLICT/.test(failureText(error));
+
+function translateFailure(error: any): Error {
+  if (isReadConflict(error))
+    return new HttpError(
+      503,
+      "LEDGER_BUSY",
+      "This lot is busy with other fills and nothing was recorded. Try again in a moment.",
+    );
+  const messages = failureText(error);
+  const found = messages.match(/\b([A-Z][A-Z_]{3,})\((\d{3})\): ([^\n]+)/);
+  if (found) return new HttpError(Number(found[2]), found[1]!, found[3]!);
   if (error?.code === "FIREFLY_UNAVAILABLE") return error;
   return new HttpError(
     503,
     "COMMIT_UNKNOWN",
     "Fabric confirmation is unavailable. Retry this same operation without changing its details to reconcile the first attempt.",
   );
+}
+
+/**
+ * A conflicting command wrote nothing, so resubmitting it is safe. Jitter stops the commands that
+ * collided from colliding again in the next block.
+ */
+async function retryReadConflicts<T>(submit: (attempt: number) => Promise<T>): Promise<T> {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await submit(attempt);
+    } catch (error) {
+      if (attempt >= MAX_COMMIT_ATTEMPTS || !isReadConflict(error)) throw error;
+      await delay(Math.random() * RETRY_SPREAD_MS * attempt);
+    }
+  }
 }
 
 /**
@@ -102,18 +137,21 @@ export class FabricLedger implements Ledger {
 
   async run(actor: Actor, command: string, payload: Record<string, unknown>, requestId: string) {
     const { publicPayload, credentials } = splitCredentials(payload);
+    const { firefly } = this;
     try {
-      const result =
-        this.firefly && Object.keys(credentials).length === 0
-          ? await this.runThroughFireFly(
-              this.firefly,
+      const result = await retryReadConflicts((attempt) =>
+        firefly && Object.keys(credentials).length === 0
+          ? this.runThroughFireFly(
+              firefly,
               actor,
               command,
               payload,
               publicPayload,
               requestId,
+              attempt,
             )
-          : await this.runThroughGateway(actor, command, publicPayload, credentials, requestId);
+          : this.runThroughGateway(actor, command, publicPayload, credentials, requestId),
+      );
       appendJournal(this.db, {
         requestId,
         actorId: actor.id,
@@ -134,6 +172,7 @@ export class FabricLedger implements Ledger {
     payload: Record<string, unknown>,
     publicPayload: Record<string, unknown>,
     requestId: string,
+    attempt: number,
   ): Promise<CommandResult> {
     const expectedDigest = createHash("sha256")
       .update(
@@ -154,10 +193,15 @@ export class FabricLedger implements Ledger {
         "Execute",
         { requestId, command, publicJson: JSON.stringify(publicPayload) },
         true,
-        `${requestId}-${expectedDigest.slice(0, 20)}`,
+        // FireFly keeps idempotency keys forever, so a resubmission needs its own. The request id
+        // inside the command is what stops a double commit on the ledger.
+        `${requestId}-${expectedDigest.slice(0, 20)}-${attempt}`,
       );
-      if (operation.status !== "Succeeded")
+      if (operation.status !== "Succeeded") {
+        if (/MVCC_READ_CONFLICT/.test(String(operation.error)))
+          throw new Error("MVCC_READ_CONFLICT");
         throw new HttpError(503, "COMMIT_UNKNOWN", "FireFly has not confirmed the Fabric commit.");
+      }
       committed = await lookup();
     }
     if (!committed.found)

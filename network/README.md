@@ -34,20 +34,22 @@ binds to `127.0.0.1`.
  │ Node 22 + @lotus/domain      │        │ Raft, osnadmin :7053         │
  └──────────────────────────────┘        └──────────────────────────────┘
 
- Channels: lotus-operations (application ledger), lotus-smoke (end-to-end tests only)
+ Channels: lotus-operations (application ledger), lotus-smoke (end-to-end tests only),
+           plus any added with network:channel for demos and browser tests
  Chaincode lotus 1.0, sequence 1, endorsement AND('Org1MSP.peer','Org2MSP.peer')
 ```
 
 ## Commands
 
-| Command                  | What it does                                                                  |
-| ------------------------ | ----------------------------------------------------------------------------- |
-| `npm run network:up`     | Build images, create or reuse all state, start everything, print the status   |
-| `npm run network:status` | Table of containers, channel height, chaincode definition, FireFly and IPFS   |
-| `npm run network:down`   | Stop and remove the containers; ledger volumes and `network/.state/` are kept |
-| `npm run network:reset`  | Remove the containers, their Docker volumes and `network/.state/`             |
-| `npm run test:fabric`    | End-to-end tests against the running network (skipped when it is down)        |
-| `npm run start:fabric`   | Start the API against this network, using `network/.state/api.env`            |
+| Command                             | What it does                                                                                                             |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `npm run network:up`                | Build images, create or reuse all state, start everything, print the status                                              |
+| `npm run network:status`            | Table of containers, channel height, chaincode definition, FireFly and IPFS                                              |
+| `npm run network:down`              | Stop and remove the containers; ledger volumes and `network/.state/` are kept                                            |
+| `npm run network:reset`             | Remove the containers, their Docker volumes and `network/.state/`                                                        |
+| `npm run network:channel -- <name>` | Add an empty channel with chaincode, FireFly listeners and its own connection files in `network/.state/channels/<name>/` |
+| `npm run test:fabric`               | End-to-end tests against the running network, on a channel of their own                                                  |
+| `npm run start:fabric`              | Start the API against this network, using `network/.state/api.env`                                                       |
 
 Add `-- --verbose` to `up` to stream Docker and Fabric CLI output. `up` is idempotent: every step
 checks what already exists (crypto, genesis blocks, channel membership, installed package,

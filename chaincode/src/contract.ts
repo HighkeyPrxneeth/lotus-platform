@@ -11,6 +11,7 @@ import {
   type Lot,
   type Organization,
 } from "@lotus/domain";
+import type { DomainError } from "@lotus/domain";
 import { loadVerificationKey } from "@lotus/zk/artifacts";
 import { FabricRepository } from "./repository.ts";
 
@@ -120,9 +121,9 @@ export class Lotus extends Contract {
         verificationKey,
       });
     } catch (error) {
-      const { code, message } = error as { code?: string; message: string };
-      // Clients parse "CODE: message" out of the endorsement error to recover the domain error.
-      throw new Error(`${code || "REQUEST_FAILED"}: ${message}`);
+      const { code, message, status } = error as DomainError;
+      // Clients parse "CODE(status): message" out of the endorsement error to recover the rule.
+      throw new Error(`${code || "REQUEST_FAILED"}(${status ?? 400}): ${message}`);
     }
     ctx.stub.setEvent(
       "LotusCommitted",
@@ -143,10 +144,10 @@ export class Lotus extends Contract {
     const record = await repo.get<CommandRecord>(`command:${requestId}`);
     if (!record) return { found: false };
     if (record.actorId !== actor.id)
-      throw new Error("FORBIDDEN: This command belongs to another actor.");
+      throw new Error("FORBIDDEN(403): This command belongs to another actor.");
     if (record.digest !== expectedDigest)
       throw new Error(
-        "IDEMPOTENCY_CONFLICT: That request ID already belongs to different content.",
+        "IDEMPOTENCY_CONFLICT(409): That request ID already belongs to different content.",
       );
     return { found: true, result: record.result };
   }

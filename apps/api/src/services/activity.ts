@@ -73,7 +73,12 @@ export class ActivityLog {
 
   /** Adds an item unless its txId was already recorded. Returns whether it was new. */
   record(item: ActivityItem): boolean {
-    if (this.seen.has(item.txId)) return false;
+    if (this.seen.has(item.txId)) {
+      // FireFly can index a commit before this API journals who sent it; the next poll knows.
+      const earlier = this.items.find(({ txId }) => txId === item.txId);
+      if (earlier?.actorRole === "unknown") Object.assign(earlier, item);
+      return false;
+    }
     this.seen.add(item.txId);
     this.items.push(item);
     if (this.items.length > this.capacity) {

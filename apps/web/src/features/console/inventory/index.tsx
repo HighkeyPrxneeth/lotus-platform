@@ -159,6 +159,7 @@ export default function InventorySection() {
           </div>
         )}
         <DataTable
+        compact
           caption="Stock by lot"
           columns={tableColumns.length ? tableColumns : [{ id: "x", header: "", cell: () => null }]}
           rows={rows}

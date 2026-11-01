@@ -23,6 +23,10 @@ export const CHANNELS = [
   { channel: CHANNEL, network: NETWORK_NAME, listener: "lotus-commits" },
   { channel: SMOKE_CHANNEL, network: SMOKE_NETWORK_NAME, listener: "lotus-smoke-commits" },
 ] as const;
+
+/** Connection files of the channels `npm run network:channel` adds, one folder per channel. */
+export const EXTRA_CHANNELS_DIR = join(STATE_DIR, "channels");
+
 export const CHAINCODE = {
   name: "lotus",
   label: "lotus_1.0",

@@ -116,7 +116,7 @@ describe("Lotus contract", () => {
     const { contract, admin } = await bootstrapped();
     await assert.rejects(
       contract.Execute(admin, "request-0002", "noSuchCommand", "{}"),
-      /^Error: UNKNOWN_COMMAND: /,
+      /^Error: UNKNOWN_COMMAND\(400\): /,
     );
   });
 

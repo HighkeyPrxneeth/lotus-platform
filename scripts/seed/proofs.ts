@@ -10,7 +10,7 @@ import * as snarkjs from "snarkjs";
 import { signal, topic } from "@lotus/domain/crypto";
 import { commitmentAt, proveMembership } from "@lotus/zk";
 import { artifacts } from "@lotus/zk/artifacts";
-import type { ApiClient } from "./api-client.ts";
+import type { ApiClient } from "./client.ts";
 import type { Patient } from "./world.ts";
 
 interface ProofRequest {

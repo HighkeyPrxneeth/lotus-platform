@@ -88,13 +88,13 @@ export class Gateways {
 }
 
 /**
- * Assertion predicate for a rejected submit: the chaincode's `CODE: message` arrives in the
+ * Assertion predicate for a rejected submit: the chaincode's `CODE(status): message` arrives in the
  * endorsement error details, which is where apps/api FabricLedger reads it from too.
  */
 export const domainError = (code: string) => (error: unknown) => {
   const details = (error as { details?: { message: string }[] }).details ?? [];
   const text = [(error as Error).message, ...details.map((d) => d.message)].join(" ");
-  if (!text.includes(`${code}:`)) throw new Error(`Expected ${code}, got: ${text}`);
+  if (!text.includes(`${code}(`)) throw new Error(`Expected ${code}, got: ${text}`);
   return true;
 };
 

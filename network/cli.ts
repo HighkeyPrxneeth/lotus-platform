@@ -1,7 +1,7 @@
-// LOTUS development network: `node network/cli.ts up|down|reset|status [--verbose]`.
-import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+// LOTUS development network: `node network/cli.ts up|down|reset|status|channel [--verbose]`.
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { compose, run, setVerbose } from "./lib/docker.ts";
+import { compose, run, setVerbose, waitFor } from "./lib/docker.ts";
 import {
   approveAndCommit,
   generateChannelBlock,
@@ -12,9 +12,11 @@ import {
   joinPeer,
   packageChaincode,
   waitForGossip,
+  waitForRaftLeader,
 } from "./lib/fabric.ts";
 import {
   FIREFLY_CLIENT_FILE,
+  registerChannelListeners,
   registerFirefly,
   writeFireflyClientConfig,
   writeFireflyConfigs,
@@ -28,6 +30,7 @@ import {
 } from "./lib/identities.ts";
 import {
   DEFAULT_OPERATOR_ID,
+  EXTRA_CHANNELS_DIR,
   IPFS_API,
   CHANNELS,
   ORGS,
@@ -113,6 +116,58 @@ async function up() {
   await status();
 }
 
+/**
+ * Adds a fresh, empty ledger to the running network: same peers and chaincode, its own world state.
+ * A channel is single use, because first-run setup refuses a ledger that already holds business
+ * state, so each demo or browser test run takes one and `npm run network:reset` clears them all.
+ */
+async function addChannel(name: string | undefined) {
+  if (!name || !/^lotus-[a-z0-9-]{1,40}$/.test(name))
+    throw new Error("Name the channel lotus-<lowercase letters, digits or dashes>.");
+  const gateway = readGatewayConfig();
+  if (!gateway || !existsSync(FIREFLY_CLIENT_FILE))
+    throw new Error("The network has no connection files yet: run `npm run network:up` first.");
+  const folder = join(EXTRA_CHANNELS_DIR, name);
+  if (existsSync(join(folder, "gateway.json")))
+    throw new Error(`Channel ${name} already exists on this network.`);
+
+  await generateChannelBlock(name);
+  await joinOrderer(name);
+  for (const org of ORGS) await joinPeer(org, name);
+  await waitForRaftLeader(name);
+  await approveAndCommit(name, await packageChaincode());
+  const org1 = ORGS[0] as PeerOrg;
+  const relay = identityId(userIdentity(org1, "User1").certificate);
+  await invokeOnce(name, "Bootstrap", [name, gateway.publicReader.id], /already bootstrapped/);
+  await invokeOnce(name, "EnrollIdentity", [org1.mspId, relay, RELAY_ID], /already assigned/);
+  await waitForGossip(name);
+
+  mkdirSync(folder, { recursive: true });
+  writeFireflyConfigs();
+  await compose("restart", "fabconnect-org1", "fabconnect-org2");
+  const listener = await waitFor("FabConnect to serve the channel", 60, () =>
+    registerChannelListeners(name),
+  );
+
+  const { [gateway.publicReader.id]: operator, [RELAY_ID]: relayIdentity } = gateway.identities;
+  writeFileSync(
+    join(folder, "gateway.json"),
+    JSON.stringify({
+      ...gateway,
+      network: name,
+      channel: name,
+      identities: { [gateway.publicReader.id]: operator, [RELAY_ID]: relayIdentity },
+    }),
+    { mode: 0o600 },
+  );
+  const firefly = JSON.parse(readFileSync(FIREFLY_CLIENT_FILE, "utf8"));
+  writeFileSync(
+    join(folder, "firefly.json"),
+    JSON.stringify({ ...firefly, channel: name, listener: { name: listener, topic: listener } }),
+  );
+  step(`Channel ${name} ready. Connection files: ${folder}`);
+}
+
 async function status() {
   const { rows, healthy } = await collectStatus();
   printTable(rows);
@@ -130,12 +185,18 @@ async function reset() {
   step("Network removed with its volumes and network/.state.");
 }
 
-const commands: Record<string, () => Promise<void>> = { up, down, reset, status };
 const [command = "", ...flags] = process.argv.slice(2);
+const commands: Record<string, () => Promise<void>> = {
+  up,
+  down,
+  reset,
+  status,
+  channel: () => addChannel(flags[0]),
+};
 setVerbose(flags.includes("--verbose"));
 const action = commands[command];
 if (!action) {
-  console.error("Usage: node network/cli.ts <up|down|reset|status> [--verbose]");
+  console.error("Usage: node network/cli.ts <up|down|reset|status|channel <name>> [--verbose]");
   process.exit(2);
 }
 try {

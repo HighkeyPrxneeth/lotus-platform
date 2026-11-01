@@ -301,6 +301,19 @@ export function invokeOnce(channel: string, fn: string, args: string[], alreadyD
  * Gateway discovery cannot find an Org2 endorser and submissions fail with "no combination of
  * peers can be derived which satisfy the endorsement policy".
  */
+/** A channel accepts transactions only once its Raft cluster has elected a leader. */
+export function waitForRaftLeader(channel: string) {
+  return waitFor(`a Raft leader on ${channel}`, 60, async () => {
+    const metrics = await (
+      await fetch(`http://127.0.0.1:${ORDERER.operationsPort}/metrics`)
+    ).text();
+    const pattern = new RegExp(`^consensus_etcdraft_cluster_size\\{channel="${channel}"\\}`, "m");
+    const leader = new RegExp(`^consensus_etcdraft_is_leader\\{channel="${channel}"\\} 1`, "m");
+    if (!pattern.test(metrics) || !leader.test(metrics))
+      throw new Error(`no leader on ${channel} yet`);
+  });
+}
+
 export function waitForGossip(channel: string) {
   return Promise.all(
     ORGS.map((org) =>

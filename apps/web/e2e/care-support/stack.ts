@@ -33,7 +33,13 @@ export async function startApi(profile: "dev" | "sandbox"): Promise<RunningApi> 
   const dataDir = mkdtempSync(join(tmpdir(), "lotus-e2e-"));
   const child = spawn("node", ["apps/api/src/main.ts", profile], {
     cwd: repoRoot,
-    env: { ...process.env, PORT: String(API_PORT), LOTUS_DATA_DIR: dataDir },
+    env: {
+      ...process.env,
+      PORT: String(API_PORT),
+      LOTUS_DATA_DIR: dataDir,
+      // The sandbox replays public data on its own local ledger, whatever the run is testing.
+      ...(profile === "sandbox" ? { LOTUS_LEDGER: "local" } : {}),
+    },
     stdio: "inherit",
   });
   await waitFor(`${apiBase}/api/session`, "API");
