@@ -37,17 +37,18 @@ browsers never send to a server.
 1. In the **Code** tab, press **Show my code**. Choose **Can't scan? Show as text** and copy it.
 2. In the staff window, sign in as `northside@lotus.test` and open **Dispensing counter**.
 3. Paste the code, choose lot **TB23K119**, enter a quantity of 30 or less, then press **Dispense**.
-4. The patient's screen confirms the fill. Copy the receipt code from the pharmacy screen, then add
-   it through **Medicines → Add**. The patient app verifies its signature.
+4. The patient's screen confirms the fill. On the pharmacy screen press **Copy receipt code**. In
+   the patient app press **Go to Medicines**, paste the code and press **Use code**. The app verifies
+   the pharmacy's signature.
 
-**Point to make:** open **Integrations** as the operator, or the live ledger feed, and show that the
-ledger holds an opaque commitment. Nothing there names a person.
+**Point to make:** the receipt shows the commitment and Merkle root the ledger stored. Neither names
+a person.
 
 ### 3. The regulator recalls the lot
 
 1. Sign in as `authority@lotus.test` and open **Recalls**.
-2. Start a recall for lot **TB23K119**, choose a class, write the reason and instructions, and
-   confirm with **Issue recall**.
+2. Press **Issue a recall**, pick lot **TB23K119**, choose a class, write the reason and
+   instructions, then press **Review recall** and **Issue recall**.
 
 **Point to make:** the regulator has no list of affected patients, and doesn't need one.
 
@@ -66,14 +67,16 @@ so nobody can tell which patients matched.
 3. As the authority, open the recall: the response count went up.
 
 **Point to make:** the proof shows that someone who received this lot responded, not who. The
-chaincode verifies it on the ledger and stores a nullifier, so the same patient can't respond twice.
-The app's replay protection is enforced by the ledger, not by the screen.
+chaincode verifies it and stores a nullifier, so the same patient can't respond twice. That rule is
+enforced by the ledger, not by the screen.
 
 ### 6. Show the safety picture
 
 - **Regional view:** dispense counts by region, with cells under five suppressed.
 - **Safety investigations:** encrypted side-effect reports, readable only by the authority.
-- **Audit journal:** sign in as `reviewer@lotus.test` for the auditor's read-only view.
+- **Audit journal:** sign in as `reviewer@lotus.test` to see every operation with its Fabric
+  transaction id.
+- **Settings → Language:** the patient app also runs in Hindi, Kannada and Telugu.
 - **`/verify`:** anyone can check a pack's lot and recall status, with no sign-in.
 
 ### 7. If there's time: recovery
