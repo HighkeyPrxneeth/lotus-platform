@@ -6,7 +6,7 @@ import type {
   PublicFeed,
   RegisteredActor,
   Snapshot,
-} from "../domain/types.ts";
+} from "../types.ts";
 import type { ActivityLog } from "../services/activity.ts";
 
 export type Transport = "sqlite" | "firefly" | "fabric-gateway";

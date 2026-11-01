@@ -3,7 +3,7 @@ import { Link } from "react-router";
 import { Tooltip, cn } from "@/design";
 import type { Lot, Recall, RegionalRelease } from "@/lib/api/types";
 import { formatQuantity } from "@/lib/format";
-import { heatStep, type RegionCell } from "@/lib/regions";
+import { heatStep, type RegionCell } from "@/lib/console/regions";
 import { recallClassNames } from "@/lib/roles";
 
 /** Accent share per step, one hue from faint to full. Text stays AA on every step in both themes. */

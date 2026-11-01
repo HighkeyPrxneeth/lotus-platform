@@ -5,7 +5,7 @@ import type { AppContext } from "../context.ts";
 import { authenticated, operatorOnly, startSession, userView, type UserRow } from "../http/auth.ts";
 import { asyncRoute } from "../http/errors.ts";
 import { boundedText, hashPassword, normalizeEmail, sha256 } from "../http/validation.ts";
-import type { ActorRole, Organization } from "../domain/types.ts";
+import type { ActorRole, Organization } from "../types.ts";
 
 const INVITATION_TTL_MS = 7 * 86_400_000;
 

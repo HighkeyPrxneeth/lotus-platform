@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { middleTruncate } from "@/design/components/Hash";
-import { custodySteps } from "./custody";
-import { commandLabel } from "./commands";
+import { custodySteps } from "@/lib/console/custody";
+import { commandLabel } from "@/lib/console/commands";
 import { formatQuantity } from "./format";
-import { PackCodeError, packLink, parsePackCode } from "./pack-code";
+import { PackCodeError, packLink, parsePackCode } from "@/lib/console/pack-code";
 import { verifyOutcome, lotOutcome } from "@/features/verify/outcome";
-import { ApiError } from "./api/client";
-import type { PublicLot } from "./api/types";
+import { ApiError } from "@/lib/api/client";
+import type { PublicLot } from "@/lib/api/types";
 
 describe("parsePackCode", () => {
   it("reads JSON pack codes and defaults the namespace to NDC", () => {

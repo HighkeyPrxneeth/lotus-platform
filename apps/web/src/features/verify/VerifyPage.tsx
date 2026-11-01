@@ -6,7 +6,7 @@ import { PublicLayout } from "@/app/public/PublicLayout";
 import { errorMessage } from "@/lib/api/client";
 import { useVerify } from "@/lib/api/queries";
 import type { CodeNamespace } from "@/lib/api/types";
-import { parsePackCode } from "@/lib/pack-code";
+import { parsePackCode } from "@/lib/console/pack-code";
 import { LotSummary } from "./LotSummary";
 import { OutcomeBanner } from "./OutcomeBanner";
 import { verifyOutcome } from "./outcome";

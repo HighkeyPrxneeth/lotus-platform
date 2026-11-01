@@ -1,6 +1,6 @@
-import { ApiError } from "./api/client";
-import { documentUrl, uploadDocument } from "./api/endpoints";
-import type { DocumentRecord } from "./api/types";
+import { ApiError } from "@/lib/api/client";
+import { documentUrl, uploadDocument } from "@/lib/api/endpoints";
+import type { DocumentRecord } from "@/lib/api/types";
 
 /** Browser-side digests, so a document's integrity is checked here rather than taken on trust. */
 

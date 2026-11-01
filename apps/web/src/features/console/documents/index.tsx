@@ -12,7 +12,7 @@ import {
 } from "@/design";
 import { useConsoleSection } from "@/app/console/useConsoleSection";
 import { useWorkspace } from "@/lib/api/queries";
-import { useDocumentIndex } from "@/lib/use-documents";
+import { useDocumentIndex } from "@/lib/console/use-documents";
 import { DocumentAction } from "../supply/DocumentAction";
 import { documentRows, type DocumentRow } from "./rows";
 import { UploadSheet } from "./UploadSheet";

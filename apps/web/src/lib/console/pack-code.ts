@@ -1,4 +1,4 @@
-import type { CodeNamespace } from "./api/types";
+import type { CodeNamespace } from "@/lib/api/types";
 
 export interface PackCode {
   code: string;

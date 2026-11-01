@@ -2,7 +2,7 @@ import { BellOff, CloudOff, Pill } from "lucide-react";
 import { useState } from "react";
 import { Callout, Card, EmptyState, StatusPill } from "@/design";
 import { clockTime } from "@/lib/i18n";
-import type { Medicine } from "@/lib/recalls";
+import type { Medicine } from "@/lib/patient/recalls";
 import { useRecallCheck } from "../recall-context";
 import { Row, RowGroup, ScreenHeader } from "../ui";
 import { useT, useVault, useWallet } from "../vault-context";

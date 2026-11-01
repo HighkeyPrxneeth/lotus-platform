@@ -44,7 +44,3 @@ export function formatRelativeMs(ms: number, now = Date.now()): string {
 export const nowSeconds = () => Math.floor(Date.now() / 1000);
 
 export const isExpired = (expirySeconds: number, now = nowSeconds()) => expirySeconds <= now;
-
-/** "Lisinopril 10 mg · NDC 0000-0000 · lot A123" style product line. */
-export const productLine = (lot: { namespace: string; code: string; lotNumber: string }) =>
-  `${lot.namespace} ${lot.code} · lot ${lot.lotNumber}`;

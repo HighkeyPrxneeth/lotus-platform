@@ -11,7 +11,7 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { canonical } from "@lotus/domain/crypto";
 import { StartupError, type LedgerMode } from "../config.ts";
-import type { DispenseReceipt } from "../domain/types.ts";
+import type { DispenseReceipt } from "../types.ts";
 
 export interface KeyMaterial {
   /** AES-256-GCM key for documents and drafts at rest. */

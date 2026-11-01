@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router";
 import { useImports, useWorkspace } from "@/lib/api/queries";
-import { noticeClass, latestNotices } from "@/lib/notices";
+import { noticeClass, latestNotices } from "@/lib/console/notices";
 import { IssueRecallSheet, type RecallDraft } from "./IssueRecallSheet";
 import { RecallDetail } from "./RecallDetail";
 import { RecallList } from "./RecallList";

@@ -1,4 +1,4 @@
-import type { Role } from "./api/types";
+import type { Role } from "@/lib/api/types";
 
 export const roleNames: Record<Role, string> = {
   manufacturer: "Manufacturer",

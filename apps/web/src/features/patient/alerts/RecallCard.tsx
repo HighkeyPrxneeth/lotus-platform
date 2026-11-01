@@ -1,7 +1,7 @@
 import { CircleAlert } from "lucide-react";
 import { Badge, Button, Card, Callout } from "@/design";
 import { dateIn, type MessageKey } from "@/lib/i18n";
-import type { AffectedRecall } from "@/lib/recalls";
+import type { AffectedRecall } from "@/lib/patient/recalls";
 import type { RecallClass } from "@/lib/api/types";
 import { useT, useVault } from "../vault-context";
 import { Acknowledge } from "./Acknowledge";

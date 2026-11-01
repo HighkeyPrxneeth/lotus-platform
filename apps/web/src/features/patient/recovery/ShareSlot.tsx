@@ -1,7 +1,7 @@
 import { CircleCheck, X } from "lucide-react";
 import { useState } from "react";
 import { Callout, Card, IconButton, QrScanner } from "@/design";
-import { parseHandover, type GuardianHandover } from "@/lib/credentials";
+import { parseHandover, type GuardianHandover } from "@/lib/patient/credentials";
 import { useT, useErrorText } from "../vault-context";
 
 interface ShareSlotProps {

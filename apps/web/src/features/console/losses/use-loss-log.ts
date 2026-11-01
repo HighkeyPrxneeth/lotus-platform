@@ -1,5 +1,5 @@
 import { useSession } from "@/lib/api/queries";
-import { useDraftList } from "@/lib/draft-list";
+import { useDraftList } from "@/lib/console/draft-list";
 import type { LossEntry } from "./categories";
 
 /**

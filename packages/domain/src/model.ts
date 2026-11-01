@@ -16,7 +16,6 @@ export const ROLES = [
 export type Role = (typeof ROLES)[number];
 /** The anonymous relay is a system actor: it submits proofs on behalf of patients. */
 export type ActorRole = Role | "relay";
-export type StockHolderRole = "manufacturer" | "distributor" | "pharmacy";
 
 export const isRole = (value: unknown): value is Role =>
   (ROLES as readonly unknown[]).includes(value);

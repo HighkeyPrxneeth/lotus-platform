@@ -1,5 +1,5 @@
-import { bytesToBase64, base64ToBytes } from "./encoding";
-import type { Permit } from "./api/types";
+import { bytesToBase64, base64ToBytes } from "@/lib/encoding";
+import type { Permit } from "@/lib/api/types";
 
 /**
  * The credential a patient imports into their vault. It holds the permit secret, so it only ever

@@ -2,7 +2,7 @@ import { QrCode, ShieldCheck } from "lucide-react";
 import { useState } from "react";
 import { Card, CardBody, CardHeader, EmptyState, PageHeader, Skeleton } from "@/design";
 import { useWorkspace } from "@/lib/api/queries";
-import type { PermitCredential } from "@/lib/permit-credential";
+import type { PermitCredential } from "@/lib/console/permit-credential";
 import { Handover } from "./Handover";
 import { IssueForm } from "./IssueForm";
 

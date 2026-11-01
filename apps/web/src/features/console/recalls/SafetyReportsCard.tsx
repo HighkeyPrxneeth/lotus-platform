@@ -3,7 +3,7 @@ import { Link } from "react-router";
 import { Button, Card, CardBody, CardHeader, StatusPill } from "@/design";
 import type { Lot } from "@/lib/api/types";
 import { formatQuantity } from "@/lib/format";
-import { averageSeverity } from "@/lib/recall-records";
+import { averageSeverity } from "@/lib/console/recall-records";
 
 export function SafetyReportsCard({ lot }: { lot: Lot }) {
   const average = averageSeverity(lot);

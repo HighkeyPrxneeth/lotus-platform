@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { Button, Callout, Hash, Sheet, SheetContent, StatusPill } from "@/design";
 import type { ImportItem, Lot } from "@/lib/api/types";
-import { noticeCodes, noticeTitle, unresolvedReason } from "@/lib/notices";
+import { noticeCodes, noticeTitle, unresolvedReason } from "@/lib/console/notices";
 
 function Quoted({ label, children }: { label: string; children: ReactNode }) {
   return (

@@ -1,7 +1,7 @@
 import { Card, CardBody, CardHeader } from "@/design";
 import type { Lot, Recall } from "@/lib/api/types";
 import { formatQuantity } from "@/lib/format";
-import { affectedStock } from "@/lib/recall-records";
+import { affectedStock } from "@/lib/console/recall-records";
 
 function Figure({ label, value, hint }: { label: string; value: string; hint: string }) {
   return (

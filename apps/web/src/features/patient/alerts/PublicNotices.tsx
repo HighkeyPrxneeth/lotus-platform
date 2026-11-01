@@ -3,8 +3,8 @@ import { StatusPill } from "@/design";
 import { usePublicFeed } from "@/lib/api/queries";
 import type { PublicFeed, PublicLot, PublicRecall } from "@/lib/api/types";
 import { dateIn } from "@/lib/i18n";
-import { publicNotices } from "@/lib/recalls";
-import { cachedFeed } from "@/lib/vault";
+import { publicNotices } from "@/lib/patient/recalls";
+import { cachedFeed } from "@/lib/patient/vault";
 import { useT, useVault } from "../vault-context";
 import { recallClasses } from "./RecallCard";
 

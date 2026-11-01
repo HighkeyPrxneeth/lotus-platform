@@ -1,5 +1,5 @@
 import type { CustodyStep, LegState } from "@/design";
-import type { OrganizationType, ShipmentStatus } from "./api/types";
+import type { OrganizationType, ShipmentStatus } from "@/lib/api/types";
 
 /** A custody movement reduced to the roles at each end and its status. */
 export interface CustodyMovement {

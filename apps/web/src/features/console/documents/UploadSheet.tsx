@@ -2,7 +2,7 @@ import { FileUp } from "lucide-react";
 import { useId, useState, type FormEvent } from "react";
 import { Button, Callout, Field, Select, Sheet, SheetClose, SheetContent, toast } from "@/design";
 import { errorMessage } from "@/lib/api/client";
-import { useAttachment } from "@/lib/use-documents";
+import { useAttachment } from "@/lib/console/use-documents";
 import { FileField } from "../supply/FileField";
 
 const access = [

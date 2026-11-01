@@ -1,7 +1,7 @@
 import type { Lot, Permit, Recall, Stock, Workspace } from "@/lib/api/types";
-import type { PatientCode } from "@/lib/counter-code";
+import type { PatientCode } from "@/lib/console/counter-code";
 import { formatDate, formatQuantity, isExpired } from "@/lib/format";
-import { daysUntil, lotState, stockOf, toUnits } from "@/lib/supply";
+import { daysUntil, lotState, stockOf, toUnits } from "@/lib/console/supply";
 
 /** One fill waiting in the batch queue. Holds the permit secret, so it stays in sealed drafts. */
 export interface QueuedFill {

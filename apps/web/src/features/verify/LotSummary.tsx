@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { Badge, Card, CardBody, CardHeader, CustodyTrail, Hash, StatusPill } from "@/design";
 import { documentUrl } from "@/lib/api/endpoints";
 import type { PublicCustody, PublicLot, PublicRecall } from "@/lib/api/types";
-import { custodySteps } from "@/lib/custody";
+import { custodySteps } from "@/lib/console/custody";
 import { formatDate, formatDateTimeMs } from "@/lib/format";
 import { recallClassDescriptions, recallClassNames } from "@/lib/roles";
 import { lotOutcome } from "./outcome";

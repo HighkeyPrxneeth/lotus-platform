@@ -166,13 +166,17 @@ describe("guardians and backup", () => {
     const wallet = await prepared();
     const backup = await exportBackup(wallet);
     const [first, second] = shares(wallet) as [string, string];
-    await expect(restoreBackup([first, first], backup, PASSPHRASE)).rejects.toThrow("two different");
+    await expect(restoreBackup([first, first], backup, PASSPHRASE)).rejects.toThrow(
+      "two different",
+    );
     const other = await withGuardians(newWallet());
-    await expect(
-      restoreBackup(shares(other).slice(0, 2), backup, PASSPHRASE),
-    ).rejects.toThrow("don't match");
+    await expect(restoreBackup(shares(other).slice(0, 2), backup, PASSPHRASE)).rejects.toThrow(
+      "don't match",
+    );
     const damaged = { ...backup, data: `AAAA${backup.data.slice(4)}` };
-    await expect(restoreBackup([first, second], damaged, PASSPHRASE)).rejects.toThrow("don't match");
+    await expect(restoreBackup([first, second], damaged, PASSPHRASE)).rejects.toThrow(
+      "don't match",
+    );
     expect(() => parseBackup("{}")).toThrow("isn't a LOTUS backup");
   });
 

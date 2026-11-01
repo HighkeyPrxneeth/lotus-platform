@@ -1,6 +1,6 @@
 import type { DocumentRecord, Workspace } from "@/lib/api/types";
 import { formatDateMs } from "@/lib/format";
-import type { IndexedDocument } from "@/lib/use-documents";
+import type { IndexedDocument } from "@/lib/console/use-documents";
 
 export interface DocumentRow {
   id: string;

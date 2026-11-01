@@ -1,9 +1,9 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
-import { isApiError } from "./api/client";
-import { getLedgerActivity, getLedgerStatus, getSession } from "./api/endpoints";
-import { queryKeys } from "./api/queries";
-import type { LedgerActivityItem, LedgerStatus } from "./api/types";
+import { isApiError } from "@/lib/api/client";
+import { getLedgerActivity, getLedgerStatus, getSession } from "@/lib/api/endpoints";
+import { queryKeys } from "@/lib/api/queries";
+import type { LedgerActivityItem, LedgerStatus } from "@/lib/api/types";
 
 /**
  * Ledger observability: status, recent activity and a live stream.

@@ -9,7 +9,7 @@ import {
   shippableLots,
   sumUnits,
   toUnits,
-} from "@/lib/supply";
+} from "@/lib/console/supply";
 
 export interface NextAction {
   id: string;

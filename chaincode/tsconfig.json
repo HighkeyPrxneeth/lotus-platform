@@ -3,5 +3,5 @@
   "compilerOptions": {
     "types": ["node"]
   },
-  "include": ["src", "test", "../packages/domain/types"]
+  "include": ["src", "test", "../packages/zk/types"]
 }

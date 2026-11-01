@@ -12,7 +12,7 @@ import {
 } from "@/design";
 import type { Workspace } from "@/lib/api/types";
 import { formatQuantity } from "@/lib/format";
-import { lotById } from "@/lib/supply";
+import { lotById } from "@/lib/console/supply";
 import type { QueuedFill } from "./review";
 
 export interface BatchError {

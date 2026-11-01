@@ -2,7 +2,7 @@
  * Passphrase sealing shared by the patient and guardian vaults: PBKDF2-SHA-256 (600k iterations)
  * into an AES-256-GCM key. The key stays non-extractable and only ever lives in memory.
  */
-import { base64ToBytes, bytesToBase64 } from "./encoding";
+import { base64ToBytes, bytesToBase64 } from "@/lib/encoding";
 
 export interface Sealed {
   iv: string;

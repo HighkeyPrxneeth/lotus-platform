@@ -1,6 +1,6 @@
 import { EyeOff } from "lucide-react";
 import { formatQuantity } from "@/lib/format";
-import { MIN_RELEASED } from "@/lib/regions";
+import { MIN_RELEASED } from "@/lib/console/regions";
 import { hatch, heatFills } from "./HeatGrid";
 
 export function HeatLegend({ largest }: { largest: number }) {

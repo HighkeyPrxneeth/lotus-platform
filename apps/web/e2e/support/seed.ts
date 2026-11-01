@@ -82,7 +82,10 @@ export async function seedNetwork(base: string): Promise<Network> {
 }
 
 /** Registers a lot and moves stock through the distributor into the pharmacy. */
-export async function stockLot({ manufacturer, distributor, pharmacy, orgs }: Network, lotNumber: string) {
+export async function stockLot(
+  { manufacturer, distributor, pharmacy, orgs }: Network,
+  lotNumber: string,
+) {
   const expiry = Math.floor(Date.now() / 1000) + 365 * 86_400;
   const registered = await manufacturer.command("registerLot", {
     name: "Atorvastatin 10 mg",

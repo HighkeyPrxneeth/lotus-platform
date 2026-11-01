@@ -16,7 +16,7 @@ import { useConsoleSection } from "@/app/console/useConsoleSection";
 import { useWorkspace } from "@/lib/api/queries";
 import type { Workspace } from "@/lib/api/types";
 import { formatDate, formatQuantity } from "@/lib/format";
-import { heldLots, lotById, returnableLots, toUnits } from "@/lib/supply";
+import { heldLots, lotById, returnableLots, toUnits } from "@/lib/console/supply";
 import { DocumentAction } from "../supply/DocumentAction";
 import { LotCell } from "../supply/LotCell";
 import { lossEntries, type LossEntry } from "./categories";

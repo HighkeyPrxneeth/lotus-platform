@@ -1,4 +1,4 @@
-import type { ImportBatch, Lot, Recall, Report } from "./api/types";
+import type { ImportBatch, Lot, Recall, Report } from "@/lib/api/types";
 
 export interface AffectedStock {
   registered: bigint;
@@ -65,9 +65,6 @@ export function recallProvenance(
       : "Issued by the safety authority without an attached document.",
   };
 }
-
-export const reportsFor = (reports: readonly Report[], lotId: string) =>
-  reports.filter((report) => report.lotId === lotId);
 
 /** Mean of 1–5 severities, or null without reports. */
 export function averageSeverity(lot: Pick<Lot, "reportCount" | "severitySum">): number | null {

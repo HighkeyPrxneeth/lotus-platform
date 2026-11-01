@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Button, Callout, Dialog, DialogClose, DialogContent, toast } from "@/design";
 import { errorMessage } from "@/lib/api/client";
 import { useCommand } from "@/lib/api/queries";
-import { quantityError, toUnits, type HeldLot } from "@/lib/supply";
+import { quantityError, toUnits, type HeldLot } from "@/lib/console/supply";
 import { LotCell } from "../supply/LotCell";
 import { QuantityField } from "../supply/fields";
 

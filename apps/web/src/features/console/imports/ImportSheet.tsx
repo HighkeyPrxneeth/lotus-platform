@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Button, Callout, Field, Input, Sheet, SheetContent, Textarea, toast } from "@/design";
 import { errorMessage } from "@/lib/api/client";
 import { useImportEvents } from "@/lib/api/queries";
-import { parseNotices } from "@/lib/notices";
+import { parseNotices } from "@/lib/console/notices";
 
 const PLACEHOLDER = '[{ "recall_number": "…", "product_ndc": ["…"], "code_info": "Lot …" }]';
 

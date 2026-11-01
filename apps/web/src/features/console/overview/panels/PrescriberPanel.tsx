@@ -3,7 +3,7 @@ import { Link } from "react-router";
 import { Button, Card, CardHeader } from "@/design";
 import type { Workspace } from "@/lib/api/types";
 import { formatDate, nowSeconds } from "@/lib/format";
-import { permitState, productKey } from "@/lib/permits";
+import { permitState, productKey } from "@/lib/console/permits";
 import { TaskRow } from "./TaskRow";
 
 const EXPIRING_DAYS = 14;

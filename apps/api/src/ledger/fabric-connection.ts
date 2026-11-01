@@ -3,7 +3,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import type { Client } from "@grpc/grpc-js";
 import type { Contract, Gateway, Network } from "@hyperledger/fabric-gateway";
 import { Certificate } from "@fidm/x509";
-import type { Actor } from "../domain/types.ts";
+import type { Actor } from "../types.ts";
 import { HttpError } from "../http/errors.ts";
 import type { PeerStatus } from "./types.ts";
 

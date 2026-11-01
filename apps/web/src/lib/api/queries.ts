@@ -33,9 +33,6 @@ export const useWorkspace = (enabled = true) =>
   });
 
 /** Selects part of the workspace snapshot; components re-render only when that part changes. */
-export const useWorkspaceSelect = <T>(select: (workspace: Workspace) => T) =>
-  useQuery({ queryKey: queryKeys.workspace, queryFn: api.getWorkspace, select, staleTime: 10_000 });
-
 export const useAudit = () => useQuery({ queryKey: queryKeys.audit, queryFn: api.getAudit });
 
 export const useInvitations = (enabled: boolean) =>
@@ -73,19 +70,6 @@ export const useInvitation = (token: string | undefined) =>
     queryFn: () => api.getInvitation(token!),
     enabled: Boolean(token),
     retry: false,
-  });
-
-export const useDraft = <T>(id: string) =>
-  useQuery({
-    queryKey: queryKeys.draft(id),
-    queryFn: async () => (await api.getDraft<T>(id)).draft,
-  });
-
-export const useReceipt = (id: string | undefined) =>
-  useQuery({
-    queryKey: queryKeys.receipt(id ?? ""),
-    queryFn: async () => (await api.getReceipt(id!)).receipt,
-    enabled: Boolean(id),
   });
 
 export const useReport = (id: string | undefined) =>
@@ -177,14 +161,6 @@ export function useUploadDocument() {
     mutationFn: ({ file, isPublic = true }: { file: File; isPublic?: boolean }) =>
       api.uploadDocument(file, isPublic),
     onSuccess: () => client.invalidateQueries({ queryKey: queryKeys.workspace }),
-  });
-}
-
-export function useSaveDraft(id: string) {
-  const client = useQueryClient();
-  return useMutation({
-    mutationFn: (draft: unknown) => api.saveDraft(id, draft),
-    onSuccess: (_result, draft) => client.setQueryData(queryKeys.draft(id), draft),
   });
 }
 

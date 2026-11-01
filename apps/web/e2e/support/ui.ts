@@ -50,6 +50,15 @@ export async function signIn(context: BrowserContext, key: StaffKey): Promise<Pa
 }
 
 /** Client-side navigation, so one page visits every section without reloading the app. */
+/** Signs in on a page of its own, for journeys that run without a seeded key list. */
+export async function signInAt(page: Page, base: string, email: string, password: string) {
+  await page.goto(`${base}/login`);
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password", { exact: true }).fill(password);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await page.waitForURL("**/console/**");
+}
+
 export async function goTo(page: Page, section: string) {
   await settle();
   const heading = page.locator("main h1").first();

@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { Router } from "express";
 import { DomainError } from "@lotus/domain";
 import type { AppContext } from "../context.ts";
-import type { Recall } from "../domain/types.ts";
+import type { Recall } from "../types.ts";
 import { actorOf, authenticated } from "../http/auth.ts";
 import { asyncRoute } from "../http/errors.ts";
 import {

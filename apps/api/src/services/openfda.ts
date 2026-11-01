@@ -1,6 +1,6 @@
 import { DomainError } from "@lotus/domain";
 import { parseLotNumbers } from "@lotus/domain/fda";
-import type { Lot } from "../domain/types.ts";
+import type { Lot } from "../types.ts";
 
 /** An openFDA drug enforcement record; only the fields LOTUS matches on are typed. */
 export interface EnforcementEvent {

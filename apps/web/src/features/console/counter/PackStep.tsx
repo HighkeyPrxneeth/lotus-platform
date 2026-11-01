@@ -3,8 +3,8 @@ import { Link } from "react-router";
 import { Callout, Field, QrScanner, Select } from "@/design";
 import type { Lot, Workspace } from "@/lib/api/types";
 import { formatQuantity } from "@/lib/format";
-import { PackCodeError, parsePackCode } from "@/lib/pack-code";
-import { heldLots, lotState, stockOf, toUnits } from "@/lib/supply";
+import { PackCodeError, parsePackCode } from "@/lib/console/pack-code";
+import { heldLots, lotState, stockOf, toUnits } from "@/lib/console/supply";
 
 /** Finds the scanned lot in the registry, preferring one this pharmacy holds. */
 function findLot(workspace: Workspace, text: string): Lot | null {

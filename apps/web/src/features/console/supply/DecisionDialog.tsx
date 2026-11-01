@@ -15,7 +15,7 @@ import { errorMessage } from "@/lib/api/client";
 import { useCommand } from "@/lib/api/queries";
 import type { Shipment, Workspace } from "@/lib/api/types";
 import { formatQuantity } from "@/lib/format";
-import { decisionImpact, lotById, orgName, type StockChange } from "@/lib/supply";
+import { decisionImpact, lotById, orgName, type StockChange } from "@/lib/console/supply";
 import { LotCell } from "./LotCell";
 
 export interface Decision {

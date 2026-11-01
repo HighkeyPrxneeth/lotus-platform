@@ -9,7 +9,7 @@ import {
   serviceRows,
   type ServiceHealth,
   type ServiceRow,
-} from "@/lib/system-status";
+} from "@/lib/console/system-status";
 
 const healthBadges: Record<ServiceHealth, { label: string; icon: ReactNode; className: string }> = {
   up: {

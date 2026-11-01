@@ -9,7 +9,7 @@ import type {
   Organization,
   PublicFeed,
   Snapshot,
-} from "../domain/types.ts";
+} from "../types.ts";
 import { HttpError } from "../http/errors.ts";
 import { ActivityLog } from "../services/activity.ts";
 import { appendJournal } from "../storage/database.ts";

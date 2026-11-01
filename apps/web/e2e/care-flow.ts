@@ -18,10 +18,10 @@ import assert from "node:assert/strict";
 import { keccak256 } from "ethers";
 import { chromium, type Browser, type Page } from "playwright";
 import { apiClient } from "../../../scripts/seed/client.ts";
-import { captureScreens, screensDir, type Screen } from "./care-support/care-screens.ts";
+import { captureScreens, screensDir, type Screen } from "./support/care-screens.ts";
 import { submitAcknowledgement, submitReport } from "../../../scripts/seed/proofs.ts";
-import { apiBase, startApi, startWeb, webBase } from "./care-support/stack.ts";
-import { choose, signIn } from "./care-support/ui.ts";
+import { apiBase, startApi, startWeb, webBase } from "./support/care-stack.ts";
+import { choose, signInAt as signIn } from "./support/ui.ts";
 import {
   operatorEmail,
   PASSWORD,

@@ -1,5 +1,5 @@
-import type { Lot, Permit } from "./api/types";
-import { nowSeconds } from "./format";
+import type { Lot, Permit } from "@/lib/api/types";
+import { nowSeconds } from "@/lib/format";
 
 export type PermitState = "active" | "exhausted" | "expired";
 

@@ -23,7 +23,7 @@ import {
   orgName,
   type BucketKey,
   type HeldLot,
-} from "@/lib/supply";
+} from "@/lib/console/supply";
 import { FilterInput, matchesLot } from "../supply/FilterInput";
 import { LotCell, LotStatus } from "../supply/LotCell";
 import { BucketLegend, StockBar } from "../supply/StockBar";

@@ -20,8 +20,8 @@ import {
   type AffectedRecall,
   type MatchedLeaf,
   type Medicine,
-} from "@/lib/recalls";
-import { cacheFeed, cachedFeed } from "@/lib/vault";
+} from "@/lib/patient/recalls";
+import { cacheFeed, cachedFeed } from "@/lib/patient/vault";
 import { useVault, useWallet } from "./vault-context";
 
 const POLL_MS = 30_000;

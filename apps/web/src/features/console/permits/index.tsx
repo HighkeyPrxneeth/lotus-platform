@@ -19,7 +19,7 @@ import {
 import { useWorkspace } from "@/lib/api/queries";
 import type { Permit, Workspace } from "@/lib/api/types";
 import { formatDate, formatQuantity, nowSeconds } from "@/lib/format";
-import { permitState, permitStateLabels, productKey, type PermitState } from "@/lib/permits";
+import { permitState, permitStateLabels, productKey, type PermitState } from "@/lib/console/permits";
 
 const stateTones: Record<PermitState, Tone> = {
   active: "success",

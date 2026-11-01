@@ -3,5 +3,5 @@
   "compilerOptions": {
     "types": ["node"]
   },
-  "include": ["src", "types", "../run.ts"]
+  "include": ["src", "../../packages/zk/types", "../run.ts"]
 }

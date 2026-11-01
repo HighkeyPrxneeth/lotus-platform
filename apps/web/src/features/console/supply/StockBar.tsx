@@ -1,7 +1,7 @@
 import { cn, Tooltip } from "@/design";
 import type { Stock } from "@/lib/api/types";
 import { formatQuantity } from "@/lib/format";
-import { BUCKETS, bucketValues } from "@/lib/supply";
+import { BUCKETS, bucketValues } from "@/lib/console/supply";
 
 const percent = (part: bigint, total: bigint) => Number((part * 10_000n) / total) / 100;
 

@@ -3,7 +3,7 @@ import { Link } from "react-router";
 import { Button, Card, CardHeader } from "@/design";
 import { useImports } from "@/lib/api/queries";
 import type { Workspace } from "@/lib/api/types";
-import { latestNotices } from "@/lib/notices";
+import { latestNotices } from "@/lib/console/notices";
 import { TaskRow } from "./TaskRow";
 
 export function RegulatorPanel({ workspace }: { workspace: Workspace }) {

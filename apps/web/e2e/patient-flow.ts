@@ -18,7 +18,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { newPermit } from "@lotus/zk";
 import { chromium, type Browser, type BrowserContext, type Page } from "playwright";
-import { seedNetwork, stockLot, type Network } from "./seed.ts";
+import { seedNetwork, stockLot, type Network } from "./support/seed.ts";
 
 const webDir = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const rootDir = resolve(webDir, "../..");

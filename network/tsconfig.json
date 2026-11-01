@@ -3,5 +3,5 @@
   "compilerOptions": {
     "types": ["node"]
   },
-  "include": ["cli.ts", "lib", "test", "../packages/domain/types"]
+  "include": ["cli.ts", "lib", "test", "../packages/zk/types"]
 }

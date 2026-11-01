@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { Router } from "express";
 import { DomainError } from "@lotus/domain";
 import type { AppContext } from "../context.ts";
-import type { LedgerDocument } from "../domain/types.ts";
+import type { LedgerDocument } from "../types.ts";
 import { actorOf, authenticated } from "../http/auth.ts";
 import { asyncRoute } from "../http/errors.ts";
 import { sha256 } from "../http/validation.ts";

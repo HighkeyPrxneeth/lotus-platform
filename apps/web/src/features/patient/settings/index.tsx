@@ -2,7 +2,7 @@ import { Archive, Info, Lock, Palette, RotateCcw, Users } from "lucide-react";
 import { useState } from "react";
 import { Select, Switch, ThemeSegmented } from "@/design";
 import { LANGUAGES, type Language, type MessageKey } from "@/lib/i18n";
-import { backupStatus } from "@/lib/vault";
+import { backupStatus } from "@/lib/patient/vault";
 import { Row, RowGroup, ScreenHeader } from "../ui";
 import { useT, useVault, useWallet } from "../vault-context";
 

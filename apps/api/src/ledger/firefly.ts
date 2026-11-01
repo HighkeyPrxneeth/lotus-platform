@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { HttpError } from "../http/errors.ts";
 import { fabricIdentityString, type FabricConnection } from "./fabric-connection.ts";
-import type { Actor } from "../domain/types.ts";
+import type { Actor } from "../types.ts";
 
 /** Contents of network/.state/firefly.json. */
 export interface FireFlyConfig {

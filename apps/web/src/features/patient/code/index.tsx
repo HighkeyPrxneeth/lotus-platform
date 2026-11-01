@@ -4,7 +4,7 @@ import { Link, useSearchParams } from "react-router";
 import { Button, Callout, Card, EmptyState, Field, Select } from "@/design";
 import { isExpired } from "@/lib/format";
 import { dateIn } from "@/lib/i18n";
-import { reserveCode } from "@/lib/vault";
+import { reserveCode } from "@/lib/patient/vault";
 import { useRecallCheck } from "../recall-context";
 import { BigButton, ScreenHeader } from "../ui";
 import { useT, useVault, useWallet } from "../vault-context";

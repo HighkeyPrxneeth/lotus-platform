@@ -16,10 +16,10 @@ import {
 } from "@/design";
 import type { Lot, Workspace } from "@/lib/api/types";
 import { useWorkspace } from "@/lib/api/queries";
-import { custodySteps } from "@/lib/custody";
+import { custodySteps } from "@/lib/console/custody";
 import { formatDate, isExpired } from "@/lib/format";
 import { recallClassNames, roleName } from "@/lib/roles";
-import { heldLots } from "@/lib/supply";
+import { heldLots } from "@/lib/console/supply";
 import { NextActions } from "./NextActions";
 import { RolePanel } from "./RolePanel";
 import { overviewStats } from "./stats";

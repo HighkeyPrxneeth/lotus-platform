@@ -14,7 +14,7 @@ import {
 import { errorMessage } from "@/lib/api/client";
 import { useAudit, useWorkspace } from "@/lib/api/queries";
 import type { AuditRow } from "@/lib/api/types";
-import { commandLabel } from "@/lib/commands";
+import { commandLabel } from "@/lib/console/commands";
 import { formatDateTimeMs } from "@/lib/format";
 
 const ALL = "all";

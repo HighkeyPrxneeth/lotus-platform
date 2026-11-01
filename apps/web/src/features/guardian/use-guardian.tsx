@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import { useIdleTimer } from "@/features/patient/vault-context";
-import { hasHeldShare, type HeldShare } from "@/lib/guardian-vault";
+import { hasHeldShare, type HeldShare } from "@/lib/patient/guardian-vault";
 
 interface GuardianContextValue {
   /** Null until the store has been read. */

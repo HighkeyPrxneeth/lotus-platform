@@ -12,7 +12,7 @@ import {
   StatusPill,
   toast,
 } from "@/design";
-import { saveVault, withGuardians } from "@/lib/vault";
+import { saveVault, withGuardians } from "@/lib/patient/vault";
 import { BigButton, ScreenHeader } from "../ui";
 import { useT, useVault, useWallet, useErrorText } from "../vault-context";
 import { HandoverSheet } from "./HandoverSheet";

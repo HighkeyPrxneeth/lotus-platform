@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { Callout, QrScanner, Sheet, Spinner, toast } from "@/design";
-import { keptReceipt, readCredential, verifyReceipt } from "@/lib/credentials";
-import { matching } from "@/lib/recalls";
-import { saveVault } from "@/lib/vault";
+import { keptReceipt, readCredential, verifyReceipt } from "@/lib/patient/credentials";
+import { matching } from "@/lib/patient/recalls";
+import { saveVault } from "@/lib/patient/vault";
 import { useRecallCheck } from "../recall-context";
 import { PhoneSheet } from "../ui";
 import { useT, useVault, useErrorText } from "../vault-context";

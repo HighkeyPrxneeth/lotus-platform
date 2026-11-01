@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { lotFixture, recallFixture } from "@/test/care-fixtures";
-import type { ImportBatch, Permit } from "./api/types";
-import type { LedgerView } from "./ledger";
+import type { ImportBatch, Permit } from "@/lib/api/types";
+import type { LedgerView } from "@/lib/ledger";
 import { latestNotices, parseNotices, unresolvedReason } from "./notices";
 import {
   parsePermitCredential,

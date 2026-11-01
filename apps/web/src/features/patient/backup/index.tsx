@@ -10,7 +10,7 @@ import {
   markBackedUp,
   parseBackup,
   saveVault,
-} from "@/lib/vault";
+} from "@/lib/patient/vault";
 import { BigButton, ScreenHeader } from "../ui";
 import { useT, useVault, useWallet, useErrorText } from "../vault-context";
 import { StaleBackupNote } from "./StaleBackupNote";

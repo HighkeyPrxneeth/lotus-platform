@@ -5,13 +5,13 @@
  */
 import { LotMerkleTree, nullifierHash } from "@lotus/zk";
 import { signal, topic } from "@lotus/domain/crypto";
-import { isApiError } from "./api/client";
-import { getSafetyKey, submitAnonymous, uploadAnonymousReport } from "./api/endpoints";
-import type { AnonymousUpload, PublicFeed } from "./api/types";
-import { bytesToBase64 } from "./encoding";
+import { isApiError } from "@/lib/api/client";
+import { getSafetyKey, submitAnonymous, uploadAnonymousReport } from "@/lib/api/endpoints";
+import type { AnonymousUpload, PublicFeed } from "@/lib/api/types";
+import { bytesToBase64 } from "@/lib/encoding";
 import type { MatchedLeaf } from "./recalls";
 import type { Wallet } from "./vault";
-import { TextError } from "./i18n";
+import { TextError } from "@/lib/i18n";
 
 export type ProofKind = "ack" | "report";
 

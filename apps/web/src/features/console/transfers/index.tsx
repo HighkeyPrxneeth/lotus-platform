@@ -23,9 +23,9 @@ import { useConsoleSection } from "@/app/console/useConsoleSection";
 import { errorMessage } from "@/lib/api/client";
 import { useCommand, useWorkspace } from "@/lib/api/queries";
 import type { Permit } from "@/lib/api/types";
-import { parsePermitCredential, type PermitCredential } from "@/lib/counter-code";
+import { parsePermitCredential, type PermitCredential } from "@/lib/console/counter-code";
 import { formatDate, formatQuantity, isExpired } from "@/lib/format";
-import { orgName, stockRecipients, toUnits } from "@/lib/supply";
+import { orgName, stockRecipients, toUnits } from "@/lib/console/supply";
 import { OrgPicker } from "../supply/fields";
 
 function PermitStatus({ permit }: { permit: Permit }) {

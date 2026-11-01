@@ -3,9 +3,9 @@ import { useEffect, useState, type FormEvent } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { Button, Callout, Card, Field, PageHeader, PasswordInput, QrScanner } from "@/design";
 import { errorMessage } from "@/lib/api/client";
-import { parseHandover, type GuardianHandover } from "@/lib/credentials";
-import { acceptShare } from "@/lib/guardian-vault";
-import { MIN_PASSPHRASE_LENGTH } from "@/lib/sealed";
+import { parseHandover, type GuardianHandover } from "@/lib/patient/credentials";
+import { acceptShare } from "@/lib/patient/guardian-vault";
+import { MIN_PASSPHRASE_LENGTH } from "@/lib/patient/sealed";
 import { useGuardian } from "../use-guardian";
 
 export default function AcceptShareScreen() {

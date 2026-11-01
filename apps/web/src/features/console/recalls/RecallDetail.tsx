@@ -12,7 +12,7 @@ import {
 } from "@/design";
 import { useWorkspace } from "@/lib/api/queries";
 import { formatDate } from "@/lib/format";
-import { useRecallProvenance } from "@/lib/recall-sources";
+import { useRecallProvenance } from "@/lib/console/recall-sources";
 import { recallClassDescriptions } from "@/lib/roles";
 import { RecallClassBadge } from "../shared/RecallClassBadge";
 import { AcknowledgementsCard } from "./AcknowledgementsCard";

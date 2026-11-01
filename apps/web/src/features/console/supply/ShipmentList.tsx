@@ -2,7 +2,7 @@ import { useMemo, useState, type ReactNode } from "react";
 import { DataTable, Tabs, TabsList, TabsTrigger, type Column } from "@/design";
 import type { Shipment, Workspace } from "@/lib/api/types";
 import { formatDate, formatQuantity } from "@/lib/format";
-import { lotById, orgName } from "@/lib/supply";
+import { lotById, orgName } from "@/lib/console/supply";
 import { LotCell } from "./LotCell";
 import { ShipmentDetail, ShipmentStatus } from "./ShipmentDetail";
 

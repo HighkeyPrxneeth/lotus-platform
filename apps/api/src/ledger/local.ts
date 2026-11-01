@@ -8,7 +8,7 @@ import type {
   DomainOptions,
   Organization,
   RegisteredActor,
-} from "../domain/types.ts";
+} from "../types.ts";
 import { sha256 } from "../http/validation.ts";
 import { ActivityLog, toActivityItem } from "../services/activity.ts";
 import { appendJournal, type JournalRow } from "../storage/database.ts";

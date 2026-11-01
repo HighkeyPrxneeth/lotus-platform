@@ -1,6 +1,6 @@
-import type { Lot, Organization, Shipment, Stock, Workspace } from "./api/types";
+import type { Lot, Organization, Shipment, Stock, Workspace } from "@/lib/api/types";
 import { custodySteps } from "./custody";
-import { formatQuantity, isExpired, nowSeconds } from "./format";
+import { formatQuantity, isExpired, nowSeconds } from "@/lib/format";
 
 /** Selectors and rules shared by the manufacturer, distributor and pharmacy screens. */
 

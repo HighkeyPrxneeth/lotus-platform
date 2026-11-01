@@ -11,9 +11,5 @@ export function randomFieldElement(): bigint {
   return BigInt("0x" + [...bytes].map((b) => b.toString(16).padStart(2, "0")).join(""));
 }
 
-export function toField(hex: string): bigint {
-  return BigInt(hex) % SNARK_SCALAR_FIELD;
-}
-
 export const toHex32 = (value: FieldInput): string =>
   "0x" + BigInt(value).toString(16).padStart(64, "0");

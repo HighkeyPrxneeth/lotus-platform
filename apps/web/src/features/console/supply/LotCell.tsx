@@ -1,7 +1,7 @@
 import { StatusPill } from "@/design";
 import type { Lot } from "@/lib/api/types";
 import { formatDate } from "@/lib/format";
-import { daysUntil, expiresSoon, lotState } from "@/lib/supply";
+import { daysUntil, expiresSoon, lotState } from "@/lib/console/supply";
 
 /** Medicine name over its product code and lot, the primary cell of every supply table. */
 export function LotCell({ lot }: { lot: Lot | undefined }) {

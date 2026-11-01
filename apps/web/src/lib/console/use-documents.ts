@@ -1,8 +1,8 @@
 import { useRef } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import type { DocumentRecord } from "./api/types";
+import type { DocumentRecord } from "@/lib/api/types";
 import { useDraftList } from "./draft-list";
-import { useSession, queryKeys } from "./api/queries";
+import { useSession, queryKeys } from "@/lib/api/queries";
 import { uploadVerified } from "./documents";
 
 export interface IndexedDocument extends DocumentRecord {

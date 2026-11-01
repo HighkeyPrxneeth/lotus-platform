@@ -2,7 +2,7 @@ import { Activity, Radio } from "lucide-react";
 import type { ReactNode } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { EmptyState, Hash, LiveDot, SheetContent, Skeleton, StatusPill } from "@/design";
-import { commandLabel } from "@/lib/commands";
+import { commandLabel } from "@/lib/console/commands";
 import { formatQuantity, formatRelativeMs } from "@/lib/format";
 import {
   useLedgerActivity,

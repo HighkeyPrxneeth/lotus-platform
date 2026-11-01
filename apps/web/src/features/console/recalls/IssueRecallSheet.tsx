@@ -17,7 +17,7 @@ import { MAX_DOCUMENT_BYTES } from "@/lib/api/endpoints";
 import { useCommand, useUploadDocument } from "@/lib/api/queries";
 import type { ImportItem, Lot, Recall, RecallClass } from "@/lib/api/types";
 import { formatQuantity } from "@/lib/format";
-import { noticeTitle } from "@/lib/notices";
+import { noticeTitle } from "@/lib/console/notices";
 import { ClassPicker } from "./ClassPicker";
 import { ConfirmRecallDialog } from "./ConfirmRecallDialog";
 

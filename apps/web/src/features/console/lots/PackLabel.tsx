@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { Button, Callout, QRCode, buttonClasses } from "@/design";
 import type { Lot } from "@/lib/api/types";
 import { formatDate } from "@/lib/format";
-import { packLink } from "@/lib/pack-code";
+import { packLink } from "@/lib/console/pack-code";
 import "./print.css";
 
 function LabelBody({ lot, link }: { lot: Lot; link: string }) {

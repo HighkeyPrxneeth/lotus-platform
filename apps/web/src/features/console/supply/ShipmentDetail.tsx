@@ -2,7 +2,7 @@ import { ArrowRight } from "lucide-react";
 import { Callout, CustodyTrail, Hash, Section, Sheet, SheetContent, StatusPill } from "@/design";
 import type { Shipment, Workspace } from "@/lib/api/types";
 import { formatDate, formatQuantity } from "@/lib/format";
-import { lotById, lotCustody, orgName } from "@/lib/supply";
+import { lotById, lotCustody, orgName } from "@/lib/console/supply";
 import { DocumentAction } from "./DocumentAction";
 import { LotCell, LotStatus } from "./LotCell";
 

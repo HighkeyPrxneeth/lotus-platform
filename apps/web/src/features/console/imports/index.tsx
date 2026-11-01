@@ -17,7 +17,7 @@ import {
 import { errorMessage } from "@/lib/api/client";
 import { useFetchImports, useImportEvents, useImports, useWorkspace } from "@/lib/api/queries";
 import type { ImportItem } from "@/lib/api/types";
-import { latestNotices, noticeTitle } from "@/lib/notices";
+import { latestNotices, noticeTitle } from "@/lib/console/notices";
 import { ImportSheet } from "./ImportSheet";
 import { NoticeSheet } from "./NoticeSheet";
 

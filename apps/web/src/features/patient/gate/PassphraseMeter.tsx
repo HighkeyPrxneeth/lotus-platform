@@ -1,6 +1,6 @@
 import { cn } from "@/design";
 import type { MessageKey } from "@/lib/i18n";
-import { passphraseStrength, type PassphraseStrength } from "@/lib/sealed";
+import { passphraseStrength, type PassphraseStrength } from "@/lib/patient/sealed";
 import { useT } from "../vault-context";
 
 const levels: Record<PassphraseStrength, { filled: number; color: string; label: MessageKey }> = {

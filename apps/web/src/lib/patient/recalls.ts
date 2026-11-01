@@ -1,6 +1,6 @@
 /** Recall matching: everything here runs on the device, against the public feed. */
 import { commitmentAt } from "@lotus/zk";
-import type { PublicFeed, PublicLeaf, PublicLot, PublicRecall } from "./api/types";
+import type { PublicFeed, PublicLeaf, PublicLot, PublicRecall } from "@/lib/api/types";
 import type { VaultReceipt, Wallet } from "./vault";
 
 /** Consecutive unknown indices to try past the last one known, like wallet address discovery. */

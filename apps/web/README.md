@@ -34,10 +34,11 @@ src/
     components/         one component per file; import everything from "@/design"
   lib/
     api/                typed client, endpoint functions, TanStack Query hooks, response types
+    patient/            encrypted vault, credentials, recall matching, Groth16 proofs
+    console/            supply, recall, document and form logic for the staff screens
+    i18n/               translation lookup and patient messages (en, hi, kn, te)
     ledger.tsx          ledger status / activity / SSE stream hooks
-    vault.ts            encrypted patient vault, recall matching, Groth16 proofs
-    i18n.ts             patient recall messages (en, hi, kn, te)
-    format.ts, custody.ts, pack-code.ts, roles.ts, commands.ts, storage.ts, encoding.ts
+    format.ts, roles.ts, storage.ts, encoding.ts
   app/                  router, providers, shells (console, patient, guardian, public layout)
   features/<area>/      screens: landing, auth, verify, console/<section>, patient, guardian, design
   data/fda-replay.json  sample openFDA enforcement events for the regulator's replay lab
@@ -45,7 +46,9 @@ src/
 public/                 manifest, icons, theme-init.js, sw.js template, zk -> packages/zk/artifacts
 e2e/screenshots.ts      visual review script (see below)
 e2e/supply-flow.ts      end-to-end run of the supply chain against a throwaway ledger
+e2e/patient-flow.ts     patient, guardian and recovery journey
 e2e/care-flow.ts        care, safety and administration journey (see below)
+e2e/support/            shared stacks, seeding and page helpers for those journeys
 ```
 
 `public/zk` links to the shipped proof artifacts; the browser loads `/zk/lotus_membership.wasm` and

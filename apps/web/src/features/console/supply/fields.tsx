@@ -1,6 +1,6 @@
 import { Field, Input, Select, type SelectOption } from "@/design";
 import { formatQuantity } from "@/lib/format";
-import type { HeldLot } from "@/lib/supply";
+import type { HeldLot } from "@/lib/console/supply";
 
 export interface QuantityFieldProps {
   label?: string;

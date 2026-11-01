@@ -1,7 +1,7 @@
 import { canonical } from "@lotus/domain/crypto";
 import { keccak256 } from "ethers";
 import { beforeAll, describe, expect, it } from "vitest";
-import type { PublicFeed, SignedReceipt } from "./api/types";
+import type { PublicFeed, SignedReceipt } from "@/lib/api/types";
 import {
   checkSharePair,
   handoverFor,
@@ -12,8 +12,8 @@ import {
   verifyReceipt,
   type GuardianHandover,
 } from "./credentials";
-import { bytesToBase64 } from "./encoding";
-import { permitLink, type PermitCredential } from "./permit-credential";
+import { bytesToBase64 } from "@/lib/encoding";
+import { permitLink, type PermitCredential } from "@/lib/console/permit-credential";
 import type { GuardianArrangement } from "./vault";
 
 const permitSecret = `0x${"ab".repeat(32)}`;

@@ -1,7 +1,7 @@
 import { CircleCheck, KeyRound } from "lucide-react";
 import { Button, Card, CardBody, CardHeader, Callout, Hash, QRCode } from "@/design";
 import { formatDate, formatQuantity } from "@/lib/format";
-import { permitCode, permitLink, type PermitCredential } from "@/lib/permit-credential";
+import { permitCode, permitLink, type PermitCredential } from "@/lib/console/permit-credential";
 import { CopyField } from "../shared/CopyField";
 
 /** Shown once, straight after the ledger commits: the secret is never stored or shown again. */

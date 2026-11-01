@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { Callout, Field, PasswordInput } from "@/design";
-import { MIN_PASSPHRASE_LENGTH } from "@/lib/sealed";
+import { MIN_PASSPHRASE_LENGTH } from "@/lib/patient/sealed";
 import { BigButton, ScreenHeader } from "../ui";
 import { useT, useVault, useErrorText } from "../vault-context";
 import { PassphraseMeter } from "./PassphraseMeter";

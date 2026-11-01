@@ -1,5 +1,5 @@
 import { ApiError, getCsrfToken, request, RETRYABLE_CODES, isApiError } from "./client";
-import { bytesToBase64 } from "../encoding";
+import { bytesToBase64 } from "@/lib/encoding";
 import type {
   AnonymousUpload,
   AuditResponse,

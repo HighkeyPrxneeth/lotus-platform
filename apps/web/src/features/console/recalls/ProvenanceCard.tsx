@@ -4,7 +4,7 @@ import { Badge, Card, CardBody, CardHeader, Hash, Skeleton } from "@/design";
 import { documentUrl } from "@/lib/api/endpoints";
 import type { Lot, Recall } from "@/lib/api/types";
 import { formatDateTimeMs } from "@/lib/format";
-import type { Provenance } from "@/lib/recall-records";
+import type { Provenance } from "@/lib/console/recall-records";
 import { provenanceTones } from "./RecallList";
 
 function Row({ label, children }: { label: string; children: ReactNode }) {

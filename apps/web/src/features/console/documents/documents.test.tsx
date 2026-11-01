@@ -2,7 +2,7 @@ import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import type { User } from "@/lib/api/types";
-import { sha256Hex } from "@/lib/documents";
+import { sha256Hex } from "@/lib/console/documents";
 import { lotFixture, session, workspaceFor } from "@/test/fixtures";
 import { renderWithApp, stubFetch } from "@/test/render";
 import DocumentsSection from "./index";

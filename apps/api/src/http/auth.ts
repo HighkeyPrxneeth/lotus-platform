@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import type { DatabaseSync } from "node:sqlite";
 import type { RequestHandler, Response } from "express";
-import type { Actor, ActorRole } from "../domain/types.ts";
+import type { Actor, ActorRole } from "../types.ts";
 import { sendError } from "./errors.ts";
 import { sha256 } from "./validation.ts";
 

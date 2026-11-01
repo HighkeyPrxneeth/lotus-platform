@@ -4,11 +4,11 @@
  */
 import { canonical } from "@lotus/domain/crypto";
 import { keccak256 } from "ethers";
-import type { PublicFeed, SignedReceipt } from "./api/types";
-import { base64ToBytes, bytesToBase64 } from "./encoding";
-import { unwrapPermitLink } from "./permit-credential";
+import type { PublicFeed, SignedReceipt } from "@/lib/api/types";
+import { base64ToBytes, bytesToBase64 } from "@/lib/encoding";
+import { unwrapPermitLink } from "@/lib/console/permit-credential";
 import type { GuardianArrangement, VaultPermit, VaultReceipt } from "./vault";
-import { TextError } from "./i18n";
+import { TextError } from "@/lib/i18n";
 
 const encoder = new TextEncoder();
 

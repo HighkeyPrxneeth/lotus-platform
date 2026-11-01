@@ -14,8 +14,8 @@ import {
 } from "@/design";
 import type { Recall, Workspace } from "@/lib/api/types";
 import { formatDate, formatQuantity } from "@/lib/format";
-import { useRecallProvenance } from "@/lib/recall-sources";
-import type { Provenance, ProvenanceKind } from "@/lib/recall-records";
+import { useRecallProvenance } from "@/lib/console/recall-sources";
+import type { Provenance, ProvenanceKind } from "@/lib/console/recall-records";
 import { RecallClassBadge } from "../shared/RecallClassBadge";
 
 export const provenanceTones: Record<ProvenanceKind, Tone> = {

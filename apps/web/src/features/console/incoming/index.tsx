@@ -5,7 +5,7 @@ import { useConsoleSection } from "@/app/console/useConsoleSection";
 import { useWorkspace } from "@/lib/api/queries";
 import type { Shipment, Workspace } from "@/lib/api/types";
 import { formatQuantity } from "@/lib/format";
-import { lotById, lotState } from "@/lib/supply";
+import { lotById, lotState } from "@/lib/console/supply";
 import { DecisionDialog, type Decision } from "../supply/DecisionDialog";
 import { ShipmentList, shipmentColumns } from "../supply/ShipmentList";
 

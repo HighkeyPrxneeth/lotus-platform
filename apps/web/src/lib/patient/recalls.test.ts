@@ -1,6 +1,6 @@
 import { commitmentAt } from "@lotus/zk";
 import { describe, expect, it } from "vitest";
-import type { PublicFeed, PublicLot, PublicRecall } from "./api/types";
+import type { PublicFeed, PublicLot, PublicRecall } from "@/lib/api/types";
 import { affectedRecalls, discover, matching, medicines, publicNotices } from "./recalls";
 import { newWallet, type Wallet } from "./vault";
 

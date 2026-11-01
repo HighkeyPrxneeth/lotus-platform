@@ -1,7 +1,7 @@
 import { Link } from "react-router";
 import { Button, Card, CardHeader, Hash, Skeleton } from "@/design";
 import { useAudit } from "@/lib/api/queries";
-import { commandLabel } from "@/lib/commands";
+import { commandLabel } from "@/lib/console/commands";
 import { formatDateTimeMs } from "@/lib/format";
 
 const RECENT = 5;

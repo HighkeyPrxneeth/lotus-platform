@@ -12,9 +12,9 @@ import {
   supplierOf,
   toUnits,
   type HeldLot,
-} from "@/lib/supply";
-import { useAttachment } from "@/lib/use-documents";
-import { useForm, type FormErrors } from "@/lib/use-form";
+} from "@/lib/console/supply";
+import { useAttachment } from "@/lib/console/use-documents";
+import { useForm, type FormErrors } from "@/lib/console/use-form";
 import { FileField } from "./FileField";
 import { LotPicker, OrgPicker, QuantityField } from "./fields";
 

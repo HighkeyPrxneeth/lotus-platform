@@ -20,7 +20,7 @@ import {
 } from "@/design";
 import { errorMessage } from "@/lib/api/client";
 import { formatDateMs } from "@/lib/format";
-import { openHeldShare, removeHeldShare, type HeldShare } from "@/lib/guardian-vault";
+import { openHeldShare, removeHeldShare, type HeldShare } from "@/lib/patient/guardian-vault";
 import { useGuardian } from "../use-guardian";
 
 export default function GuardianVaultScreen() {

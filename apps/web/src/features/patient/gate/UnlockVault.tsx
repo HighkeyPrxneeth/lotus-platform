@@ -11,7 +11,7 @@ import {
   Field,
   PasswordInput,
 } from "@/design";
-import { MIN_PASSPHRASE_LENGTH } from "@/lib/sealed";
+import { MIN_PASSPHRASE_LENGTH } from "@/lib/patient/sealed";
 import { LockedNotices } from "../alerts/PublicNotices";
 import { BigButton } from "../ui";
 import { useT, useVault, useErrorText } from "../vault-context";

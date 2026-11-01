@@ -12,7 +12,7 @@ import {
   Skeleton,
 } from "@/design";
 import { useWorkspace } from "@/lib/api/queries";
-import { largestReleased, regionsIn } from "@/lib/regions";
+import { largestReleased, regionsIn } from "@/lib/console/regions";
 import { HeatGrid } from "./HeatGrid";
 import { HeatLegend } from "./HeatLegend";
 

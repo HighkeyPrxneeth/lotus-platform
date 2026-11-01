@@ -4,7 +4,7 @@ import { Link } from "react-router";
 import { Button, EmptyState, PageHeader, buttonClasses } from "@/design";
 import { useConsoleSection } from "@/app/console/useConsoleSection";
 import { useWorkspace } from "@/lib/api/queries";
-import { shippableLots, stockRecipients } from "@/lib/supply";
+import { shippableLots, stockRecipients } from "@/lib/console/supply";
 import { ShipmentList } from "../supply/ShipmentList";
 import { ShipmentSheet } from "../supply/ShipmentSheet";
 

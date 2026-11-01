@@ -1,5 +1,5 @@
-import type { IntegrationsResponse } from "./api/types";
-import type { LedgerView } from "./ledger";
+import type { IntegrationsResponse } from "@/lib/api/types";
+import type { LedgerView } from "@/lib/ledger";
 
 export type ServiceHealth = "up" | "down" | "off";
 

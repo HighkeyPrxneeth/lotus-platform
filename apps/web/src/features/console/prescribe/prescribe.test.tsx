@@ -6,7 +6,7 @@ import type { Permit } from "@/lib/api/types";
 import { careWorkspace, lotFixture, staffUser } from "@/test/care-fixtures";
 import { session } from "@/test/fixtures";
 import { renderWithApp, stubFetch } from "@/test/render";
-import { parsePermitCredential } from "@/lib/permit-credential";
+import { parsePermitCredential } from "@/lib/console/permit-credential";
 import PrescribeSection from ".";
 
 describe("issuing a permit", () => {

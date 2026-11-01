@@ -1,6 +1,6 @@
 import { useCallback, useRef, useState } from "react";
 import { isApiError } from "@/lib/api/client";
-import { submitSignal, type ProofKind, type SubmitResult } from "@/lib/proofs";
+import { submitSignal, type ProofKind, type SubmitResult } from "@/lib/patient/proofs";
 
 export type SignalStage = "preparing" | "encrypting" | "proving" | "sending";
 

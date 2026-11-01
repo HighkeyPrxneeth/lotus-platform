@@ -16,7 +16,7 @@ import { useConsoleSection } from "@/app/console/useConsoleSection";
 import { useWorkspace } from "@/lib/api/queries";
 import type { Shipment, Workspace } from "@/lib/api/types";
 import { formatQuantity } from "@/lib/format";
-import { heldLots, returnableLots, stockRecipients, toUnits, type HeldLot } from "@/lib/supply";
+import { heldLots, returnableLots, stockRecipients, toUnits, type HeldLot } from "@/lib/console/supply";
 import { DecisionDialog, type Decision } from "../supply/DecisionDialog";
 import { LotCell, LotStatus } from "../supply/LotCell";
 import { ShipmentList, shipmentColumns } from "../supply/ShipmentList";

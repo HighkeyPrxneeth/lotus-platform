@@ -7,12 +7,12 @@
  * device except as guardian shares and inside the encrypted backup.
  */
 import { commitmentAt, newPatientSecret, recoverSecret, splitSecret } from "@lotus/zk";
-import type { PublicFeed } from "./api/types";
-import { base64ToBytes, bytesToBase64 } from "./encoding";
-import type { Language } from "./i18n";
+import type { PublicFeed } from "@/lib/api/types";
+import { base64ToBytes, bytesToBase64 } from "@/lib/encoding";
+import type { Language } from "@/lib/i18n";
 import { keyValueStore } from "./idb";
 import { MIN_PASSPHRASE_LENGTH, deriveKey, newSalt, seal, unseal, type Sealed } from "./sealed";
-import { TextError } from "./i18n";
+import { TextError } from "@/lib/i18n";
 
 /** Indices skipped after a restore, because codes shown after the backup left no local trace. */
 export const RESTORE_INDEX_SKIP = 20;
@@ -111,8 +111,6 @@ export const hasVault = async () => Boolean(await store.read<StoredVault>("vault
 export const lockVault = () => {
   sessionKey = null;
 };
-
-export const vaultUnlocked = () => Boolean(sessionKey);
 
 /** Encrypts and stores the wallet. Writes are serialized so concurrent saves cannot interleave. */
 export function saveVault(wallet: Wallet): Promise<Wallet> {

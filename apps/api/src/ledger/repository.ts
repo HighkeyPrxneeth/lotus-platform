@@ -1,5 +1,5 @@
 import type { DatabaseSync } from "node:sqlite";
-import type { Repository } from "../domain/types.ts";
+import type { Repository } from "../types.ts";
 
 /**
  * Smallest string greater than every string starting with `prefix`, or null when none

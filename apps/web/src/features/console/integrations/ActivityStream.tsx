@@ -1,6 +1,6 @@
 import { Activity } from "lucide-react";
 import { Card, CardHeader, EmptyState, Hash, LiveDot, Skeleton } from "@/design";
-import { commandLabel } from "@/lib/commands";
+import { commandLabel } from "@/lib/console/commands";
 import { formatRelativeMs } from "@/lib/format";
 import { useLedgerActivity, useLedgerStreamState } from "@/lib/ledger";
 import { roleName } from "@/lib/roles";

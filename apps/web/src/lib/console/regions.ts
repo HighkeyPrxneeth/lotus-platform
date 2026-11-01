@@ -1,4 +1,4 @@
-import type { RegionalRelease } from "./api/types";
+import type { RegionalRelease } from "@/lib/api/types";
 
 /** The lowest count a released cell can hold: anything smaller is suppressed. */
 export const MIN_RELEASED = 5;

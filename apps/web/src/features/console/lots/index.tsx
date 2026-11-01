@@ -5,7 +5,7 @@ import { useConsoleSection } from "@/app/console/useConsoleSection";
 import { useWorkspace } from "@/lib/api/queries";
 import type { Lot, Workspace } from "@/lib/api/types";
 import { formatQuantity } from "@/lib/format";
-import { expiresSoon, lotState, stockOf, sumUnits, toUnits } from "@/lib/supply";
+import { expiresSoon, lotState, stockOf, sumUnits, toUnits } from "@/lib/console/supply";
 import { FilterInput, matchesLot } from "../supply/FilterInput";
 import { ExpiryCell, LotCell, LotStatus } from "../supply/LotCell";
 import { LotDetail } from "./LotDetail";

@@ -1,9 +1,9 @@
 import { useQueries } from "@tanstack/react-query";
 import { useMemo } from "react";
-import { isApiError } from "./api/client";
-import { getDocumentDigest } from "./api/endpoints";
-import { useImports } from "./api/queries";
-import type { Recall } from "./api/types";
+import { isApiError } from "@/lib/api/client";
+import { getDocumentDigest } from "@/lib/api/endpoints";
+import { useImports } from "@/lib/api/queries";
+import type { Recall } from "@/lib/api/types";
 import { recallProvenance, type Provenance } from "./recall-records";
 
 /** Provenance per recall id, verified against the imported notices held by the API. */

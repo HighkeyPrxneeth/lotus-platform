@@ -126,6 +126,8 @@ Six simulated attacks ran against the real rule engine and prover (`research/red
 | One patient files many reports               | Resisted       | The second proof shares a nullifier and is rejected       |
 | Regulator view leaks an identifier           | Resisted       | None in 72 fields inspected                               |
 
+![Share of dispenses unique by timing, with and without batching](figures/timing_attack.png)
+
 ### 6.3 Notification accuracy
 
 This evaluation uses a **synthetic cohort**, not clinical data: 10,000 patients and 30 lot recalls,
@@ -142,6 +144,11 @@ with lost keys and misrecorded lots injected. `research/evaluation` reproduces i
 
 These figures show the method's behaviour under the stated assumptions. They don't predict
 real-world performance.
+
+![Precision and sensitivity by method](figures/accuracy.png)
+
+The chart sweeps lost phones with 1% of dispenses misrecorded and 80% of lost keys recovered by
+guardians, so its values differ slightly from the 2% row in the table.
 
 ### 6.4 Performance
 

@@ -14,9 +14,9 @@ import {
 import { errorMessage } from "@/lib/api/client";
 import { useCommand } from "@/lib/api/queries";
 import { formatQuantity } from "@/lib/format";
-import { quantityError, toUnits, type HeldLot } from "@/lib/supply";
-import { useAttachment } from "@/lib/use-documents";
-import { useForm, type FormErrors } from "@/lib/use-form";
+import { quantityError, toUnits, type HeldLot } from "@/lib/console/supply";
+import { useAttachment } from "@/lib/console/use-documents";
+import { useForm, type FormErrors } from "@/lib/console/use-form";
 import { FileField } from "../supply/FileField";
 import { LotPicker, QuantityField } from "../supply/fields";
 import { lossKinds, type LossEntry, type LossKind } from "./categories";

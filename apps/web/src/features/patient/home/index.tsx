@@ -13,7 +13,7 @@ import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { StatusPill } from "@/design";
 import { dateIn } from "@/lib/i18n";
-import { backupStatus } from "@/lib/vault";
+import { backupStatus } from "@/lib/patient/vault";
 import { useRecallCheck } from "../recall-context";
 import { Row, RowGroup } from "../ui";
 import { useT, useVault, useWallet } from "../vault-context";

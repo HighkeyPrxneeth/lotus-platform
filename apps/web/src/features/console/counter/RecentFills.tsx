@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Button, Card, CardBody, CardHeader, EmptyState } from "@/design";
 import type { Workspace } from "@/lib/api/types";
 import { formatDate, formatQuantity } from "@/lib/format";
-import { lotById } from "@/lib/supply";
+import { lotById } from "@/lib/console/supply";
 import { ReceiptDialog } from "./ReceiptView";
 
 export function RecentFills({ workspace }: { workspace: Workspace }) {

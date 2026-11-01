@@ -1,8 +1,8 @@
 import { Check, Copy } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Button, copyText, QRCode, Sheet } from "@/design";
-import { handoverFor, handoverLink } from "@/lib/credentials";
-import type { GuardianArrangement } from "@/lib/vault";
+import { handoverFor, handoverLink } from "@/lib/patient/credentials";
+import type { GuardianArrangement } from "@/lib/patient/vault";
 import { BigButton, PhoneSheet } from "../ui";
 import { useT } from "../vault-context";
 

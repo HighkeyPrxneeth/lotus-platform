@@ -20,7 +20,7 @@ import {
   unlockVault,
   type CounterCode,
   type Wallet,
-} from "@/lib/vault";
+} from "@/lib/patient/vault";
 
 const LANGUAGE_KEY = "lotus.language";
 const IDLE_MS = 5 * 60_000;

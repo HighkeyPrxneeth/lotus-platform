@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { getDraft, saveDraft } from "./api/endpoints";
-import { queryKeys } from "./api/queries";
+import { getDraft, saveDraft } from "@/lib/api/endpoints";
+import { queryKeys } from "@/lib/api/queries";
 
 interface DraftList<Item> {
   items: Item[];
