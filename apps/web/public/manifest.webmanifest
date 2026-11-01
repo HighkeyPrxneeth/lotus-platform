@@ -5,7 +5,7 @@
   "start_url": "/patient",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#fbfbfc",
+  "background_color": "#faf6ec",
   "theme_color": "#0f766e",
   "icons": [
     { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
