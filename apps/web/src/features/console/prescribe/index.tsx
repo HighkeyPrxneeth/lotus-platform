@@ -24,7 +24,11 @@ export default function PrescribeSection() {
           />
           <CardBody>
             {workspace.data ? (
-              <IssueForm workspace={workspace.data} onIssued={setIssued} />
+              <IssueForm
+                workspace={workspace.data}
+                onIssued={setIssued}
+                handoverOpen={issued !== null}
+              />
             ) : (
               <div className="grid gap-4" aria-busy="true">
                 <Skeleton className="h-9" />

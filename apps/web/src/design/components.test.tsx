@@ -128,3 +128,30 @@ describe("ThemeToggle", () => {
     expect(document.documentElement.dataset.theme).toBe("dark");
   });
 });
+
+describe("DataTable rows", () => {
+  const rows = [{ id: "r1" }];
+  const columns = [{ id: "id", header: "Id", cell: (row: { id: string }) => row.id }];
+
+  it("opens a clickable row from the keyboard", async () => {
+    const opened: string[] = [];
+    render(
+      <DataTable
+        columns={columns}
+        rows={rows}
+        rowKey={(row) => row.id}
+        onRowClick={(row) => opened.push(row.id)}
+      />,
+    );
+    const row = screen.getAllByText("r1")[0]!.closest("tr")!;
+    row.focus();
+    await userEvent.keyboard("{Enter}");
+    await userEvent.keyboard(" ");
+    expect(opened).toEqual(["r1", "r1"]);
+  });
+
+  it("leaves plain rows out of the tab order", () => {
+    render(<DataTable columns={columns} rows={rows} rowKey={(row) => row.id} />);
+    expect(screen.getAllByText("r1")[0]!.closest("tr")).not.toHaveAttribute("tabindex");
+  });
+});

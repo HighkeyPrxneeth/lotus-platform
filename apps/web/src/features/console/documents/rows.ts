@@ -25,7 +25,13 @@ export function documentRows(workspace: Workspace, index: IndexedDocument[]): Do
     const lot = workspace.lots.find((item) => item.id === id);
     return lot ? `${lot.name} · lot ${lot.lotNumber}` : "Unknown lot";
   };
-  for (const lot of workspace.lots) add(lot.documentId, "Certificate of analysis", lotName(lot.id));
+  // The lot list is network-wide, but a certificate only matters to the lots this org handles.
+  const { orgId, role } = workspace.user;
+  const overseesAll = role === "regulator" || role === "auditor";
+  const handled = new Set(workspace.stocks.filter((s) => s.orgId === orgId).map((s) => s.lotId));
+  for (const lot of workspace.lots)
+    if (overseesAll || lot.manufacturerId === orgId || handled.has(lot.id))
+      add(lot.documentId, "Certificate of analysis", lotName(lot.id));
   for (const shipment of workspace.shipments)
     add(shipment.documentId, "Shipping manifest", lotName(shipment.lotId));
   for (const recall of workspace.recalls)

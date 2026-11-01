@@ -24,9 +24,12 @@ interface Errors {
 export function IssueForm({
   workspace,
   onIssued,
+  handoverOpen,
 }: {
   workspace: Workspace;
   onIssued: (credential: PermitCredential) => void;
+  /** The last permit's one-time secret is still on screen, and a new permit would replace it. */
+  handoverOpen: boolean;
 }) {
   const products = useMemo(() => productsOf(workspace.lots), [workspace.lots]);
   const [productKey, setProductKey] = useState("");
@@ -159,9 +162,14 @@ export function IssueForm({
         </Callout>
       )}
       <div>
-        <Button type="submit" loading={command.isPending}>
+        <Button type="submit" loading={command.isPending} disabled={handoverOpen}>
           {command.isPending ? "Waiting for the ledger" : "Sign and issue permit"}
         </Button>
+        {handoverOpen && (
+          <p className="mt-2 text-sm text-fg-muted">
+            Finish the open handover first. Its secret can’t be shown again once it’s replaced.
+          </p>
+        )}
       </div>
     </form>
   );

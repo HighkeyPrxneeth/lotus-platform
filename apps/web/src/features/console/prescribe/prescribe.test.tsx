@@ -60,6 +60,7 @@ describe("issuing a permit", () => {
     const credential = parsePermitCredential(link.value);
     expect(credential?.id).toBe("permit-1");
     expect(keccak256(credential!.permitSecret)).toBe(sent.holderCommit);
+    expect(screen.getByRole("button", { name: "Sign and issue permit" })).toBeDisabled();
     expect(sent).not.toHaveProperty("permitSecret");
     expect(calls.some((call) => JSON.stringify(call.body ?? "").includes("permitSecret"))).toBe(
       false,

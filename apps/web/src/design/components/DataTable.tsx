@@ -143,9 +143,22 @@ export function DataTable<Row>({
                   <tr
                     key={rowKey(row)}
                     onClick={onRowClick ? () => onRowClick(row) : undefined}
+                    tabIndex={onRowClick ? 0 : undefined}
+                    onKeyDown={
+                      onRowClick
+                        ? (event) => {
+                            // Buttons and links inside the row keep their own keys.
+                            if (event.target !== event.currentTarget) return;
+                            if (event.key !== "Enter" && event.key !== " ") return;
+                            event.preventDefault();
+                            onRowClick(row);
+                          }
+                        : undefined
+                    }
                     className={cn(
                       "border-b border-border transition-colors duration-150 last:border-0",
-                      onRowClick && "cursor-pointer hover:bg-surface-2/60",
+                      onRowClick &&
+                        "cursor-pointer hover:bg-surface-2/60 focus-visible:bg-surface-2/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent",
                     )}
                   >
                     {columns.map((column) => (

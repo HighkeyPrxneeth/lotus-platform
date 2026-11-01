@@ -1,6 +1,6 @@
 import { CircleAlert, FileText, Pill, Plus, QrCode, ReceiptText } from "lucide-react";
 import { useState } from "react";
-import { Link, useSearchParams } from "react-router";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
 import { Button, Card, EmptyState, StatusPill } from "@/design";
 import { isExpired } from "@/lib/format";
 import { dateIn } from "@/lib/i18n";
@@ -17,12 +17,18 @@ export default function MedicinesScreen() {
   const wallet = useWallet();
   const { medicines } = useRecallCheck();
   const [params, setParams] = useSearchParams();
-  const [adding, setAdding] = useState(params.has("add"));
+  const { hash, pathname } = useLocation();
+  const navigate = useNavigate();
+  const linked = hash.startsWith("#permit=") ? hash : null;
+  const [adding, setAdding] = useState(params.has("add") || linked !== null);
   const [reporting, setReporting] = useState<Medicine | null>(null);
 
   const setOpen = (open: boolean) => {
     setAdding(open);
-    if (!open && params.has("add")) setParams({}, { replace: true });
+    if (open) return;
+    // The fragment holds the permit secret, so it leaves the address bar and history once used.
+    if (linked) void navigate(pathname, { replace: true });
+    else if (params.has("add")) setParams({}, { replace: true });
   };
 
   return (
@@ -67,7 +73,7 @@ export default function MedicinesScreen() {
           />
         )}
       </RowGroup>
-      <ImportSheet open={adding} onOpenChange={setOpen} />
+      <ImportSheet open={adding} onOpenChange={setOpen} linked={linked} />
       <ReportSheet medicine={reporting} onClose={() => setReporting(null)} />
     </>
   );

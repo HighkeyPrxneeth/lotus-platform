@@ -13,6 +13,7 @@ import {
   type GuardianHandover,
 } from "./credentials";
 import { bytesToBase64 } from "./encoding";
+import { permitLink, type PermitCredential } from "./permit-credential";
 import type { GuardianArrangement } from "./vault";
 
 const permitSecret = `0x${"ab".repeat(32)}`;
@@ -36,6 +37,13 @@ describe("readCredential", () => {
     if (result.kind !== "permit") throw new Error("expected a permit");
     expect(result.permit.id).toBe("permit-1");
     expect(result.permit).not.toHaveProperty("prescriberId");
+  });
+
+  it("accepts the private link a prescriber sends, and a bare fragment of it", () => {
+    const link = permitLink(permit as unknown as PermitCredential, "https://lotus.test");
+    expect(readCredential(link, "lotus-local").kind).toBe("permit");
+    expect(readCredential(new URL(link).hash, "lotus-local").kind).toBe("permit");
+    expect(() => readCredential("#permit=%%%", "lotus-local")).toThrow("damaged");
   });
 
   it("rejects a permit whose secret doesn't open its holder commitment", () => {

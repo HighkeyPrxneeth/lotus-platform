@@ -34,7 +34,7 @@ function Service({ row }: { row: ServiceRow }) {
           )}
         >
           {badge.icon}
-          {badge.label}
+          {row.health === "off" ? (row.offLabel ?? badge.label) : badge.label}
         </span>
       </div>
       <p className="mt-0.5 text-fg-muted">{row.detail}</p>

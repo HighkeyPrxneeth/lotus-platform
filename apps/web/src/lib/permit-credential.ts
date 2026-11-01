@@ -45,13 +45,17 @@ export const permitCode = (credential: PermitCredential) => JSON.stringify(crede
 export const permitLink = (credential: PermitCredential, origin: string) =>
   `${origin}${PERMIT_IMPORT_PATH}#${FRAGMENT_KEY}${toBase64Url(permitCode(credential))}`;
 
-/** Reads a credential from a scanned or pasted code, a link, or a bare URL fragment. */
-export function parsePermitCredential(input: string): PermitCredential | null {
+/** The JSON inside a permit link or URL fragment. Any other text comes back unchanged. */
+export function unwrapPermitLink(input: string): string {
   const text = input.trim();
   const marker = text.indexOf(FRAGMENT_KEY);
+  return marker >= 0 ? fromBase64Url(text.slice(marker + FRAGMENT_KEY.length)) : text;
+}
+
+/** Reads a credential from a scanned or pasted code, a link, or a bare URL fragment. */
+export function parsePermitCredential(input: string): PermitCredential | null {
   try {
-    const json = marker >= 0 ? fromBase64Url(text.slice(marker + FRAGMENT_KEY.length)) : text;
-    const credential = JSON.parse(json) as Partial<PermitCredential>;
+    const credential = JSON.parse(unwrapPermitLink(input)) as Partial<PermitCredential>;
     return credential.v === 2 && credential.id && credential.permitSecret
       ? (credential as PermitCredential)
       : null;

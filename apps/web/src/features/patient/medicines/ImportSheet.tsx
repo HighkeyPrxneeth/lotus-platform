@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Callout, QrScanner, Sheet, Spinner, toast } from "@/design";
 import { errorMessage } from "@/lib/api/client";
 import { keptReceipt, readCredential, verifyReceipt } from "@/lib/credentials";
@@ -11,13 +11,15 @@ import { useT, useVault } from "../vault-context";
 interface ImportSheetProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /** A private prescription link the patient arrived through, imported without a further tap. */
+  linked?: string | null;
 }
 
 /** One door for both credentials: the code itself says whether it's a permit or a receipt. */
-export function ImportSheet({ open, onOpenChange }: ImportSheetProps) {
+export function ImportSheet({ open, onOpenChange, linked }: ImportSheetProps) {
   const t = useT();
   const { transact } = useVault();
-  const { feed, refresh } = useRecallCheck();
+  const { feed, refresh, state } = useRecallCheck();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -59,6 +61,14 @@ export function ImportSheet({ open, onOpenChange }: ImportSheetProps) {
       setBusy(false);
     }
   };
+
+  // Waits for the first feed so a link from another network is refused, not silently kept.
+  const started = useRef(false);
+  useEffect(() => {
+    if (!linked || started.current || state === "checking") return;
+    started.current = true;
+    void accept(linked);
+  });
 
   return (
     <Sheet

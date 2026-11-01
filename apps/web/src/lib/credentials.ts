@@ -6,6 +6,7 @@ import { canonical } from "@lotus/domain/crypto";
 import { keccak256 } from "ethers";
 import type { PublicFeed, SignedReceipt } from "./api/types";
 import { base64ToBytes, bytesToBase64 } from "./encoding";
+import { unwrapPermitLink } from "./permit-credential";
 import type { GuardianArrangement, VaultPermit, VaultReceipt } from "./vault";
 
 const encoder = new TextEncoder();
@@ -25,7 +26,12 @@ export type Credential =
 
 /** Tells a prescription from a pharmacy receipt, so patients needn't say which one they hold. */
 export function readCredential(text: string, network?: string): Credential {
-  const value = parseObject(text.trim());
+  let value: Record<string, unknown> | null;
+  try {
+    value = parseObject(unwrapPermitLink(text));
+  } catch {
+    throw new Error("This prescription link is damaged or incomplete.");
+  }
   if (value?.type === "receipt") return { kind: "receipt", receipt: value as unknown as SignedReceipt };
   if (value?.permitSecret) return { kind: "permit", permit: parsePermit(value, network) };
   throw new Error("This isn't a LOTUS prescription or pharmacy receipt.");

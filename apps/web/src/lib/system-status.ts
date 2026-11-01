@@ -9,6 +9,8 @@ export interface ServiceRow {
   health: ServiceHealth;
   /** One plain sentence on the current state. */
   detail: string;
+  /** Replaces "Not in use" when the service is on but has nothing to show yet. */
+  offLabel?: string;
   facts: { label: string; value: string }[];
 }
 
@@ -93,6 +95,7 @@ export function serviceRows(
       id: "evidence",
       name: "Measured evidence",
       health: integrations.caliper || integrations.verification ? "up" : "off",
+      offLabel: "Not recorded",
       detail: `Benchmark ${integrations.caliper ? "recorded" : "not recorded"}. Gateway acceptance ${integrations.verification ? "recorded" : "not recorded"}.`,
       facts: [],
     });
