@@ -62,10 +62,11 @@ function networkConfig(config: GatewayConfig, staff: readonly Staff[], dir: stri
   };
 }
 
-const rateControl = (rate: Rate) =>
-  "tps" in rate
-    ? { type: "fixed-rate", opts: { tps: rate.tps } }
-    : { type: "linear-rate", opts: { startingTps: rate.from, finishingTps: rate.to } };
+function rateControl(rate: Rate) {
+  if ("tps" in rate) return { type: "fixed-rate", opts: { tps: rate.tps } };
+  if ("load" in rate) return { type: "fixed-load", opts: { transactionLoad: rate.load } };
+  return { type: "linear-rate", opts: { startingTps: rate.from, finishingTps: rate.to } };
+}
 
 function benchmarkConfig(plan: readonly Round[], fixture: Fixture, dir: string, benchDir: string) {
   return {

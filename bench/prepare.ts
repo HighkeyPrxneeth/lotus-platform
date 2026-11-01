@@ -7,7 +7,7 @@ import type { GatewayConfig, GatewayIdentity } from "../network/lib/identities.t
 import { identityId } from "../network/lib/identities.ts";
 import { SMOKE_CHANNEL } from "../network/lib/settings.ts";
 import { decode, Gateways } from "../network/test/support.ts";
-import { commitmentsPerWorker, SLOT_COUNTS, WORKERS, type Round } from "./plan.ts";
+import { POOL_LOTS_PER_WORKER, WORKERS } from "./plan.ts";
 
 type Contract = ReturnType<Gateways["contract"]>;
 
@@ -127,7 +127,7 @@ async function ensureStaff(config: GatewayConfig, gateways: Gateways): Promise<S
 export async function prepareFixture(
   config: GatewayConfig,
   runId: string,
-  plan: readonly Round[],
+  commitmentsPerWorker: number,
 ): Promise<{ fixture: Fixture; staff: Staff[] }> {
   const gateways = new Gateways();
   try {
@@ -193,7 +193,7 @@ export async function prepareFixture(
     const perWorker = await Promise.all(
       pharmacies.map(async (pharmacy, worker) => {
         const single = await stockLot(`single-${worker}`, [pharmacy]);
-        const lots = Array.from({ length: SLOT_COUNTS.pool }, (_, n) => n);
+        const lots = Array.from({ length: POOL_LOTS_PER_WORKER }, (_, n) => n);
         const pool = await inParallel(lots, (n) => stockLot(`pool-${worker}-${n}`, [pharmacy]));
         return { single, pool: pool.flat() };
       }),
@@ -213,14 +213,15 @@ export async function prepareFixture(
       return { lotId, recalled };
     });
 
-    const needed = commitmentsPerWorker(plan);
     const workers: WorkerFixture[] = pharmacies.map(({ id, mspId }, worker) => {
       const patient = newPatientSecret();
       return {
         pharmacy: id,
         mspId,
         slots: { shared: [shared[worker]!], ...perWorker[worker]! },
-        commitments: Array.from({ length: needed }, (_, i) => commitmentAt(patient, i).toString()),
+        commitments: Array.from({ length: commitmentsPerWorker }, (_, i) =>
+          commitmentAt(patient, i).toString(),
+        ),
       };
     });
 
