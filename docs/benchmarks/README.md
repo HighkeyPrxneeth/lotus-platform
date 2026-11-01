@@ -1,65 +1,88 @@
 # LOTUS benchmark results
 
-**Status: short pilot, not the full run.** These figures come from a real Caliper run with
-5-second rounds (`b26103018554d61`). The default 20-second `npm run bench` has not been completed
-yet, and the round plan has changed since this pilot: scan rates are now probed from the ledger and
-the closing reads run closed loop. Treat these numbers as indicative.
+Results of a full `npm run bench` (`b2611010919de81`): 27 rounds of 20 seconds on a freshly reset network. Run
+it yourself with the commands in [`bench/README.md`](../../bench/README.md). Your numbers will
+differ, because they depend on the machine.
 
 ## Environment
 
-AMD Ryzen 7 7735U (8 cores, 16 threads), 14.8 GiB RAM, single host, Docker 29.9.0, Node 26.11.1,
-Caliper 0.7.1 with the `fabric:fabric-gateway` binding, 4 workers. Fabric 3.1.5, 2 orgs with one
-peer each, Raft with 1 orderer, endorsement by both orgs, `BatchTimeout` 1s, 20 transactions per
-block, one chaincode process serving both peers. Channel `lotus-smoke`, which held 333 lots and
-347 leaves before this run and 1998 lots and 2126 leaves after it.
+AMD Ryzen 7 7735U (8 cores, 16 threads), 14 GiB RAM, single host, Docker 29.9.0, Node 26.11.1,
+Caliper 0.7.1 with the `fabric:fabric-gateway` binding, 4 workers. Fabric 3.1.5, 2 organizations
+with one peer each, Raft with 1 orderer, endorsement by both organizations, `BatchTimeout` 1s, 20
+transactions per block, one chaincode process serving both peers. Channel `lotus-smoke`, empty
+before the run and holding 9001 lots and 6445 leaves after it.
 
-## Results
+## What was measured
 
-| Round                  | Send rate (TPS) | Throughput (TPS) | Avg (ms) | p50 (ms) | p95 (ms) | Success | Failed | MVCC conflicts | Blocks | chaincode CPU % | org1 peer CPU % | org2 peer CPU % | orderer CPU % |
-| ---------------------- | --------------- | ---------------- | -------- | -------- | -------- | ------- | ------ | -------------- | ------ | --------------- | --------------- | --------------- | ------------- |
-| public-feed-50tps      | 50.85           | 48.45            | 170      | 179      | 280      | 252     | 0      | 0              | 0      | 115             | 38              | 1               | 0             |
-| public-feed-100tps     | 100.81          | 53.01            | 3217     | 3777     | 4649     | 500     | 0      | 0              | 0      | 113             | 59              | 1               | 0             |
-| public-feed-200tps     | 200.84          | 39.41            | 8704     | 10228    | 11982    | 598     | 402    | 0              | 0      | 99              | 51              | 1               | 0             |
-| public-feed-ramp       | 87.45           | 45.4             | 4820     | 4613     | 9650     | 1004    | 124    | 0              | 0      | 122             | 61              | 1               | 0             |
-| snapshot-50tps         | 50.82           | 21.17            | 5313     | 6779     | 7220     | 252     | 0      | 0              | 0      | 109             | 59              | 1               | 0             |
-| snapshot-100tps        | 100.79          | 23.16            | 13325    | 15003    | 16813    | 500     | 0      | 0              | 0      | 130             | 67              | 1               | 0             |
-| snapshot-200tps        | 200.8           | 24.6             | 14848    | 16032    | 18346    | 513     | 487    | 0              | 0      | 141             | 72              | 1               | 0             |
-| snapshot-ramp          | 87.31           | 18.29            | 17723    | 20684    | 23532    | 604     | 524    | 0              | 0      | 136             | 62              | 1               | 0             |
-| recall-check-100tps    | 100.83          | 100.66           | 7        | 7        | 11       | 500     | 0      | 0              | 0      | 17              | 17              | 1               | 0             |
-| recall-check-200tps    | 200.8           | 200.56           | 7        | 7        | 10       | 1000    | 0      | 0              | 0      | 26              | 37              | 1               | 0             |
-| recall-check-400tps    | 400.64          | 400              | 8        | 7        | 15       | 2000    | 0      | 0              | 0      | 46              | 60              | 1               | 0             |
-| recall-check-ramp      | 167.42          | 167.32           | 10       | 8        | 21       | 2252    | 0      | 0              | 0      | 40              | 44              | 1               | 0             |
-| register-lot-25tps     | 25.82           | 21.9             | 416      | 377      | 886      | 128     | 0      | 0              | 7      | 11              | 8               | 12              | 2             |
-| register-lot-50tps     | 50.77           | 42.89            | 237      | 201      | 364      | 252     | 0      | 0              | 13     | 18              | 15              | 24              | 4             |
-| register-lot-100tps    | 100.79          | 100.06           | 114      | 114      | 196      | 500     | 0      | 0              | 25     | 29              | 24              | 36              | 6             |
-| register-lot-ramp      | 44.01           | 40.32            | 276      | 266      | 559      | 564     | 0      | 0              | 29     | 30              | 22              | 30              | 5             |
-| dispense-shared-4tps   | 5               | 0.59             | 1105     | 1116     | 1138     | 3       | 17     | 17             | 4      | 5               | 5               | 3               | 1             |
-| dispense-shared-8tps   | 8.89            | 0.88             | 813      | 567      | 1076     | 4       | 36     | 36             | 4      | 7               | 6               | 4               | 1             |
-| dispense-single-4tps   | 5               | 2.37             | 1056     | 1054     | 1064     | 12      | 8      | 8              | 4      | 3               | 4               | 3               | 1             |
-| dispense-single-8tps   | 8.89            | 3.16             | 938      | 1060     | 1066     | 16      | 24     | 24             | 4      | 7               | 6               | 4               | 1             |
-| dispense-pool-25tps    | 25.79           | 21.67            | 434      | 393      | 948      | 128     | 0      | 0              | 7      | 25              | 23              | 17              | 3             |
-| dispense-pool-50tps    | 50.81           | 42.97            | 256      | 221      | 393      | 252     | 0      | 0              | 13     | 29              | 23              | 17              | 3             |
-| dispense-pool-100tps   | 100.79          | 99.84            | 136      | 130      | 224      | 500     | 0      | 0              | 25     | 74              | 55              | 40              | 7             |
-| dispense-pool-ramp     | 44.37           | 40.79            | 250      | 210      | 578      | 564     | 0      | 0              | 29     | 30              | 24              | 18              | 3             |
-| dispense-batch-2tps    | 3               | 2.23             | 1362     | 1354     | 1385     | 12      | 0      | 0              | 3      | 0               | 3               | 2               | 0             |
-| public-feed-grown-2tps | 3               | 2.79             | 314      | 281      | 424      | 12      | 0      | 0              | 0      | 28              | 12              | 1               | 0             |
-| snapshot-grown-2tps    | 2.99            | 2.26             | 712      | 503      | 1311     | 12      | 0      | 0              | 0      | 0               | 1               | 1               | 0             |
+| Operation                          | Sustained                | p95     | Limit                                       |
+| ---------------------------------- | ------------------------ | ------- | ------------------------------------------- |
+| Recall check, one lot              | 800 TPS                  | 8 ms    | Peer concurrency limit, reached on the ramp |
+| Register a lot                     | 200 TPS                  | 141 ms  | Not reached                                 |
+| Dispense, separate lots            | 100 TPS                  | 224 ms  | Saturates before 200 TPS                    |
+| Dispense, 25-fill batch            | 2 TPS (about 51 fills/s) | 1581 ms | One transaction per lot per block           |
+| Dispense, one lot, one pharmacy    | 3 TPS                    | 1065 ms | Read conflicts                              |
+| Dispense, one lot, four pharmacies | Under 1 TPS              | 1065 ms | Read conflicts                              |
+| Public feed, 221 lots              | 80 TPS                   | 26 ms   | Probed capacity                             |
+| Public feed, 9001 lots             | 4 TPS                    | 1750 ms | Scans the ledger                            |
+
+## Full results
+
+| Round                | Send rate (TPS) | Throughput (TPS) | Avg (ms) | p50 (ms) | p95 (ms) | Success | Failed | MVCC conflicts | Other failures                           | Blocks | chaincode CPU % | org1 peer CPU % | org2 peer CPU % | orderer CPU % |
+| -------------------- | --------------- | ---------------- | -------- | -------- | -------- | ------- | ------ | -------------- | ---------------------------------------- | ------ | --------------- | --------------- | --------------- | ------------- |
+| public-feed-25pct    | 20.39           | 20.36            | 28       | 27       | 32       | 404     | 0      | 0              | 0                                        | 0      | 14              | 11              | 1               | 0             |
+| public-feed-50pct    | 40.55           | 40.48            | 27       | 27       | 32       | 808     | 0      | 0              | 0                                        | 0      | 26              | 19              | 1               | 0             |
+| public-feed-100pct   | 80.9            | 80.81            | 21       | 21       | 26       | 1616    | 0      | 0              | 0                                        | 0      | 42              | 34              | 1               | 0             |
+| public-feed-ramp     | 35.79           | 35.75            | 24       | 24       | 30       | 720     | 0      | 0              | 0                                        | 0      | 21              | 17              | 1               | 0             |
+| snapshot-25pct       | 8.61            | 8.57             | 92       | 93       | 106      | 172     | 0      | 0              | 0                                        | 0      | 28              | 13              | 1               | 0             |
+| snapshot-50pct       | 17.01           | 16.95            | 77       | 76       | 101      | 340     | 0      | 0              | 0                                        | 0      | 49              | 22              | 1               | 0             |
+| snapshot-100pct      | 33.82           | 33.69            | 73       | 73       | 85       | 676     | 0      | 0              | 0                                        | 0      | 88              | 40              | 1               | 0             |
+| snapshot-ramp        | 15.1            | 15.02            | 81       | 80       | 99       | 300     | 0      | 0              | 0                                        | 0      | 39              | 19              | 1               | 0             |
+| recall-check-200tps  | 200.19          | 200.14           | 5        | 5        | 7        | 4000    | 0      | 0              | 0                                        | 0      | 18              | 24              | 1               | 0             |
+| recall-check-400tps  | 400.2           | 400.06           | 6        | 5        | 7        | 8000    | 0      | 0              | 0                                        | 0      | 35              | 54              | 1               | 0             |
+| recall-check-800tps  | 800.2           | 799.96           | 6        | 6        | 8        | 16000   | 0      | 0              | 0                                        | 0      | 72              | 96              | 1               | 0             |
+| recall-check-ramp    | 352.66          | 324              | 41       | 5        | 464      | 6597    | 515    | 0              | 515 peer limit                           | 0      | 30              | 41              | 1               | 0             |
+| register-lot-50tps   | 50.2            | 50.1             | 200      | 200      | 363      | 1000    | 0      | 0              | 0                                        | 50     | 17              | 15              | 23              | 4             |
+| register-lot-100tps  | 100.2           | 100.05           | 112      | 112      | 193      | 2000    | 0      | 0              | 0                                        | 100    | 31              | 28              | 42              | 7             |
+| register-lot-200tps  | 200.19          | 199.78           | 91       | 88       | 141      | 4000    | 0      | 0              | 0                                        | 200    | 86              | 72              | 102             | 18            |
+| register-lot-ramp    | 87.83           | 86.73            | 153      | 131      | 349      | 1780    | 0      | 0              | 0                                        | 89     | 30              | 27              | 39              | 6             |
+| dispense-shared-4tps | 4.21            | 0.5              | 1058     | 1055     | 1065     | 10      | 70     | 70             | 0                                        | 14     | 4               | 3               | 2               | 1             |
+| dispense-shared-8tps | 8.21            | 0.82             | 811      | 585      | 1063     | 16      | 144    | 144            | 0                                        | 16     | 7               | 6               | 5               | 1             |
+| dispense-single-4tps | 4.21            | 2.39             | 807      | 1055     | 1058     | 48      | 32     | 32             | 0                                        | 12     | 3               | 4               | 3               | 1             |
+| dispense-single-8tps | 8.2             | 3.11             | 871      | 1055     | 1065     | 64      | 96     | 96             | 0                                        | 16     | 6               | 6               | 4               | 1             |
+| dispense-pool-50tps  | 50.2            | 50.09            | 208      | 208      | 369      | 1000    | 0      | 0              | 0                                        | 50     | 26              | 24              | 18              | 4             |
+| dispense-pool-100tps | 100.2           | 99.96            | 137      | 142      | 224      | 2000    | 0      | 0              | 0                                        | 100    | 70              | 54              | 41              | 9             |
+| dispense-pool-200tps | 200.2           | 33.11            | 4329     | 4543     | 7047     | 719     | 3281   | 911            | 1269 endorsement failed, 1111 peer limit | 83     | 93              | 63              | 44              | 9             |
+| dispense-pool-ramp   | 87.88           | 68.92            | 604      | 287      | 2661     | 1587    | 193    | 76             | 117 endorsement failed                   | 84     | 61              | 43              | 33              | 7             |
+| dispense-batch-2tps  | 2.22            | 2.05             | 1540     | 1535     | 1581     | 40      | 0      | 0              | 0                                        | 10     | 0               | 3               | 4               | 1             |
+| public-feed-grown    | 4.86            | 3.68             | 1423     | 1398     | 1750     | 20      | 0      | 0              | 0                                        | 0      | 84              | 42              | 1               | 0             |
+| snapshot-grown       | 3.3             | 2.81             | 1966     | 2164     | 2681     | 20      | 0      | 0              | 0                                        | 0      | 111             | 59              | 1               | 0             |
 
 Throughput counts committed transactions only. MVCC counts come from the peer's
-`ledger_transaction_count` metric. Caliper's committed counts matched the ledger after the run:
-1779 fills and 1444 lot registrations.
+`ledger_transaction_count` metric. These rounds call the chaincode directly, so they show the
+ledger's behaviour without the API's resubmission of conflicting commands.
+
+Caliper's committed counts matched the ledger for all 8780 lot registrations, and differ by one of
+6445 fills: in `dispense-pool-200tps` Caliper counted 719 successes while the peer validated 720, so
+one transaction committed after its client gave up. The ledger's count is the correct one.
 
 ## Interpretation
 
-- **Lot contention:** a lot accepts about one dispense per block. With one lot shared by four
-  pharmacies, each with separate stock and permits, 53 of 60 dispenses failed with MVCC conflicts,
-  so the conflicting keys are `lot:` and `tree:` rather than stock. With many lots there were no
-  conflicts up to the 100 TPS tested.
-- **Scans grow with the ledger:** `PublicFeed` and `Snapshot` read ledger-wide prefixes. Feed p50
-  went from 179 ms at 50 TPS on about 340 leaves to 281 ms at 2 TPS on about 2100 leaves. The
-  chaincode process sat near one full core while saturated, and past that the peer shed requests at
-  its Gateway concurrency limit of 500.
-- **Recall check:** `PublicObject` reads one lot and held 400 TPS with a p95 of 15 ms.
+- **A lot takes about one fill per block.** With four pharmacies sharing one lot, 214 of 240 fills
+  failed with read conflicts, because each fill writes the lot's `lot:` counters and `tree:` frontier.
+  Separate stock and permits don't help. The API resubmits these, so they eventually succeed, but
+  the rate stays near one fill per block. Most fills in practice are spread across many lots: with
+  many lots there were no conflicts up to 100 TPS.
+- **Overload is not graceful.** At 200 TPS on separate lots, throughput fell to 33 TPS, with failures
+  split between read conflicts, the peer's Gateway concurrency limit of 500, and endorsement failures.
+  The usable ceiling on this machine sits between 100 and 200 TPS.
+- **Reads that scan grow with the ledger.** `PublicFeed` and `Snapshot` read ledger-wide prefixes.
+  Feed p50 went from 21 ms on 221 lots to 1398 ms on 9001 lots and 6445 leaves, and snapshot p50 from
+  73 ms to 2164 ms. The API serves all patients one cached feed for up to 5 seconds, so patient polling
+  doesn't reach the ledger at this rate.
+- **The feed's size is a real cost.** At the end of this run the feed was 4.95 MB, or about 1.0 MB
+  compressed: 2.63 MB of lots, 1.28 MB of leaves and 1.04 MB of roots. Every patient downloads all of
+  it on each check.
+- **Recall check.** `PublicObject` reads one lot, and held 800 TPS with a p95 of 8 ms.
 
-This is one laptop running every component, so it is not a production consortium measurement: there
+This is one laptop running every component, so it isn't a production consortium measurement. There
 is no network latency, and all organizations share the same CPU and disk.

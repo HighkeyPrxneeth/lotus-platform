@@ -89,3 +89,18 @@ test("responses carry the security headers", async (t) => {
   assert.match(response.headers.get("content-security-policy") ?? "", /frame-ancestors 'none'/);
   assert.equal(response.headers.get("x-powered-by"), null);
 });
+
+test("the public feed is compressed for clients that accept it", async (t) => {
+  const { base } = await startService(t);
+  const compressed = await fetch(`${base}/api/public/feed`, {
+    headers: { "Accept-Encoding": "gzip" },
+  });
+  assert.equal(compressed.headers.get("content-encoding"), "gzip");
+  assert.ok(Array.isArray(((await compressed.json()) as { lots: unknown[] }).lots));
+
+  const plain = await fetch(`${base}/api/public/feed`, {
+    headers: { "Accept-Encoding": "identity" },
+  });
+  assert.equal(plain.headers.get("content-encoding"), null);
+  assert.ok(Array.isArray(((await plain.json()) as { lots: unknown[] }).lots));
+});

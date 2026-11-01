@@ -73,7 +73,7 @@ one.
 
 ### Guardian collusion
 
-If a patient names their pharmacist and prescriber as two of their guardians, those two can rebuild
+If a patient names their pharmacist and prescriber as two of their guardians, those two can reconstruct
 the secret (A4, a trust boundary). The app advises choosing people who don't know each other, and
 one family guardian removes the risk.
 

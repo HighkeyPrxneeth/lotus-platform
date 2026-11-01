@@ -1,8 +1,11 @@
+import { promisify } from "node:util";
+import { gzip } from "node:zlib";
 import { Router } from "express";
 import type { AppContext } from "../context.ts";
 import { asyncRoute } from "../http/errors.ts";
 
 const DAY_SECONDS = 86_400;
+const gzipped = promisify(gzip);
 
 /**
  * Anonymous reads. The feed is the domain's public projection (no operational lot
@@ -10,11 +13,23 @@ const DAY_SECONDS = 86_400;
  */
 export function publicRoutes({ ledger, keys }: AppContext): Router {
   const router = Router();
+  const compressed = new WeakMap<object, Buffer>();
 
   router.get(
     "/public/feed",
-    asyncRoute(async (_req, res) => {
-      res.json({ ...(await ledger.publicFeed()), receiptKey: keys.receiptPublicJwk });
+    asyncRoute(async (req, res) => {
+      const feed = await ledger.publicFeed();
+      if (!req.acceptsEncodings("gzip")) {
+        res.json({ ...feed, receiptKey: keys.receiptPublicJwk });
+        return;
+      }
+      // Every patient downloads the whole feed on every check, and it compresses to about a fifth.
+      let body = compressed.get(feed);
+      if (!body) {
+        body = await gzipped(JSON.stringify({ ...feed, receiptKey: keys.receiptPublicJwk }));
+        compressed.set(feed, body);
+      }
+      res.set({ "Content-Type": "application/json", "Content-Encoding": "gzip" }).send(body);
     }),
   );
 
