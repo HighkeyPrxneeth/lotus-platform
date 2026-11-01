@@ -29,6 +29,7 @@ export function ReceiptView({ receipt, lot }: { receipt: SignedReceipt; lot?: Lo
         size={232}
         label="Signed dispense receipt"
         caption="The patient scans this into their LOTUS app."
+        enlargeLabel="Enlarge QR for scanning"
       />
       <div className="w-full min-w-0 flex-1">
         <dl className="divide-y divide-border text-base">

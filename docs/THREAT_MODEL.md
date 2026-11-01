@@ -89,7 +89,9 @@ iterations, so a weak passphrase can be attacked offline if the encrypted vault 
 
 ### Availability and detection
 
-Checks only run while the app is open and unlocked, so a patient who never opens it hears nothing.
+Personal matching only runs while the app is open and unlocked, so a patient who never opens it hears
+nothing. Public recall notices show on the locked screen, but they can't tell a patient they are
+affected.
 LOTUS supplements existing recall channels and doesn't replace them. A patient who loses their
 secret with no guardians loses their records for good.
 

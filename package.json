@@ -21,6 +21,8 @@
     "start:fabric": "node apps/api/src/main.ts fabric --web",
     "sandbox": "node apps/api/src/main.ts sandbox",
     "demo": "node scripts/demo.ts",
+    "demo:refill": "node scripts/demo-refill.ts",
+    "demo:phone": "node scripts/demo-phone.ts",
     "network:up": "node network/cli.ts up",
     "network:down": "node network/cli.ts down",
     "network:reset": "node network/cli.ts reset",

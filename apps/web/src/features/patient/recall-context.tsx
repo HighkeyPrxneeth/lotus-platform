@@ -9,13 +9,14 @@ import {
   type ReactNode,
 } from "react";
 import { queryKeys, usePublicFeed } from "@/lib/api/queries";
-import type { PublicFeed } from "@/lib/api/types";
+import type { PublicFeed, PublicRecall } from "@/lib/api/types";
 import { t } from "@/lib/i18n";
 import {
   affectedRecalls,
   discover,
   matching,
   medicines,
+  publicNotices,
   type AffectedRecall,
   type MatchedLeaf,
   type Medicine,
@@ -39,6 +40,8 @@ interface RecallCheck {
   medicines: Medicine[];
   /** Recalls still waiting for this patient's response. */
   unanswered: AffectedRecall[];
+  /** Published recalls that match nothing in this vault. */
+  notices: PublicRecall[];
 }
 
 const RecallContext = createContext<RecallCheck | null>(null);
@@ -77,6 +80,8 @@ export function RecallProvider({ children }: { children: ReactNode }) {
     [affected, wallet.acknowledged],
   );
 
+  const notices = useMemo(() => (feed ? publicNotices(feed, affected) : []), [affected, feed]);
+
   useRecallNotification(affected, language);
 
   const refresh = useCallback(async () => {
@@ -102,8 +107,9 @@ export function RecallProvider({ children }: { children: ReactNode }) {
       affected,
       medicines: list,
       unanswered,
+      notices,
     };
-  }, [affected, feed, isError, isFetching, isPending, list, mine, refresh, unanswered]);
+  }, [affected, feed, isError, isFetching, isPending, list, mine, notices, refresh, unanswered]);
 
   return <RecallContext.Provider value={value}>{children}</RecallContext.Provider>;
 }

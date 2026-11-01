@@ -7,13 +7,14 @@ import { useRecallCheck } from "../recall-context";
 import { Row, RowGroup, ScreenHeader } from "../ui";
 import { useT, useVault, useWallet } from "../vault-context";
 import { RecallCard } from "./RecallCard";
+import { PublicNotices } from "./PublicNotices";
 import { ReportSheet } from "./ReportSheet";
 
 export default function AlertsScreen() {
   const t = useT();
   const wallet = useWallet();
   const { language } = useVault();
-  const { affected, medicines, state, checkedAt } = useRecallCheck();
+  const { affected, feed, medicines, notices, state, checkedAt } = useRecallCheck();
   const [reporting, setReporting] = useState<Medicine | null>(null);
   const lots = [
     ...new Map(medicines.map((medicine) => [medicine.record.lotId, medicine])).values(),
@@ -48,6 +49,7 @@ export default function AlertsScreen() {
           />
         </Card>
       )}
+      {feed && <PublicNotices recalls={notices} lots={feed.lots} />}
       {lots.length > 0 && (
         <RowGroup title={t("reportTitle")} className="mt-7">
           {lots.map((medicine) => (

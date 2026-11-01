@@ -45,6 +45,8 @@ export function ShareSlot({ number, value, onChange }: ShareSlotProps) {
         stopLabel={t("scanStop")}
         submitLabel={t("scanUse")}
         cameraErrorLabel={t("scanCameraError")}
+        cameraHttpsLabel={t("scanCameraHttps")}
+        cameraBlockedLabel={t("scanCameraBlocked")}
         onResult={(text) => {
           try {
             onChange(parseHandover(text));

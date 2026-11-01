@@ -1,9 +1,14 @@
+import { readFileSync, writeFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { commitmentAt, newPatientSecret, newPermit } from "@lotus/zk";
 import { apiClient, type ApiClient } from "./client.ts";
 
 export const PASSWORD = "Lotus-demo-passphrase-2026";
 export const operatorEmail = "operator@lotus.test";
 export const staffEmail = (name: string) => `${name.toLowerCase()}@lotus.test`;
+export const demoDataDir = resolve(".lotus-demo-data");
+
+const patientLinkFile = resolve(demoDataDir, "patient-link.txt");
 
 const STAFF = {
   Maker: { role: "manufacturer", org: "Meridian Laboratories", region: 1 },
@@ -74,7 +79,22 @@ async function enroll(base: string) {
   return { operator, staff, orgs };
 }
 
-async function registerLot(
+/** Signs every staff account of a seeded network back in. */
+export async function signInStaff(base: string) {
+  const staff = {} as World["staff"];
+  const orgs = {} as World["orgs"];
+  for (const name of Object.keys(STAFF) as StaffName[]) {
+    staff[name] = apiClient(base);
+    const { user } = await staff[name].call("/login", {
+      email: staffEmail(name),
+      password: PASSWORD,
+    });
+    orgs[name] = user.orgId;
+  }
+  return { staff, orgs };
+}
+
+export async function registerLot(
   world: Pick<World, "staff" | "orgs">,
   name: string,
   code: string,
@@ -142,6 +162,35 @@ async function dispense(
     patients.set(lot.id, [...(patients.get(lot.id) ?? []), { secret, lotId: lot.id }]);
   }
 }
+
+/** A prescriber's private link for a lot's product. It carries the permit secret. */
+export async function issuePatientLink(
+  { staff }: Pick<World, "staff">,
+  base: string,
+  code: string,
+) {
+  const credential = newPermit();
+  const expiry = Math.floor(Date.now() / 1000) + 30 * 86_400;
+  const fields = { code, namespace: "NDC", quantity: "30", expiry };
+  const { permit } = await staff.Clinic.command("issuePermit", {
+    ...fields,
+    holderCommit: credential.holderCommit,
+  });
+  const { network } = await staff.Clinic.call("/session");
+  const body = JSON.stringify({
+    v: 2,
+    id: permit.id,
+    ...fields,
+    holderCommit: credential.holderCommit,
+    permitSecret: credential.permitSecret,
+    network,
+  });
+  const link = `${base}/patient/medicines#permit=${Buffer.from(body).toString("base64url")}`;
+  writeFileSync(patientLinkFile, link, { mode: 0o600 });
+  return link;
+}
+
+export const savedPatientLink = () => readFileSync(patientLinkFile, "utf8");
 
 /** Organizations, staff, lots matching the sample notices and dispenses across four regions. */
 export async function seedWorld(base: string): Promise<World> {

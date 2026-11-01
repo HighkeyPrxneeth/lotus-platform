@@ -39,6 +39,7 @@ export function Handover({
             size={296}
             label="Prescription permit QR code for the patient app"
             caption="The patient scans this in Medicines, in their app."
+            enlargeLabel="Enlarge QR for scanning"
             className="max-w-full"
           />
         </div>

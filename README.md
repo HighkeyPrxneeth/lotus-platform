@@ -41,6 +41,8 @@ npm start
 # A seeded network with a guided story, then see docs/DEMO.md
 npm run demo              # local ledger
 npm run demo -- --fabric  # real Fabric, FireFly, IPFS and chaincode proofs
+npm run demo:refill       # add a new lot and prescription to a running demo
+npm run demo:phone        # open a running demo to a phone over Tailscale
 
 # Real blockchain network, empty
 npm run network:up        # about 20 seconds once images are pulled

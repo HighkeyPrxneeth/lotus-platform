@@ -49,6 +49,12 @@ export interface AffectedRecall {
   records: MatchedLeaf[];
 }
 
+/** Published recalls that matched nothing on this device, newest first. */
+export const publicNotices = (feed: Pick<PublicFeed, "recalls">, affected: AffectedRecall[] = []) =>
+  feed.recalls
+    .filter(({ id }) => !affected.some(({ recall }) => recall.id === id))
+    .sort((a, b) => b.issuedAt - a.issuedAt);
+
 /** Recalls are per lot: a recall of lot A concerns lot-A records and nothing else. */
 export function affectedRecalls(
   mine: MatchedLeaf[],

@@ -1,4 +1,14 @@
-import { Archive, Bell, FileText, Pill, Plus, ReceiptText, ShieldCheck, Users } from "lucide-react";
+import {
+  Archive,
+  Bell,
+  FileText,
+  Megaphone,
+  Pill,
+  Plus,
+  ReceiptText,
+  ShieldCheck,
+  Users,
+} from "lucide-react";
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { StatusPill } from "@/design";
@@ -70,7 +80,7 @@ function useTasks(): Task[] {
 export default function PatientHomeScreen() {
   const t = useT();
   const { language } = useVault();
-  const { medicines } = useRecallCheck();
+  const { medicines, notices, state } = useRecallCheck();
   const tasks = useTasks();
   const recent = medicines.slice(0, 3);
   return (
@@ -91,6 +101,20 @@ export default function PatientHomeScreen() {
               to={task.to}
             />
           ))}
+        </RowGroup>
+      )}
+      {state === "fresh" && notices.length > 0 && (
+        <RowGroup className="mt-7">
+          <Row
+            icon={<Megaphone aria-hidden />}
+            title={
+              notices.length === 1
+                ? t("homeNoticesOne")
+                : t("homeNoticesMany", { count: notices.length })
+            }
+            detail={t("homeNoticesBody")}
+            to="/patient/alerts"
+          />
         </RowGroup>
       )}
       <RowGroup

@@ -64,7 +64,8 @@ server-publishes, device-matches notification from DP-3T [6] and CrowdNotifier [
    patient can't be linked.
 3. A regulator **recalls** a lot publicly on the ledger.
 4. The patient's device downloads the public feed and **recomputes its own commitments** to find
-   matches. Nothing is sent, so nobody can tell who matched.
+   matches. Nothing is sent, so nobody can tell who matched. Official notices also appear before the
+   vault is unlocked, so a patient without a saved receipt can still see that a recall exists.
 5. To respond, the device builds a **Groth16 proof** that it knows the secret behind some leaf of the
    lot's tree, and sends it through an anonymous relay. The chaincode verifies the proof on the ledger
    and stores a **nullifier**, so each patient can respond once.
@@ -98,7 +99,7 @@ guardian vault and public verification page.
 | Zero-knowledge   | 16    | The real circuit and prover                          |
 | Chaincode        | 10    | The Fabric contract                                  |
 | API              | 35    | The HTTP API on the local ledger                     |
-| Web              | 158   | Components and client logic                          |
+| Web              | 166   | Components and client logic                          |
 | Live Fabric      | 11    | The running network, through the Gateway and FireFly |
 | Browser journeys | 3     | Every role, driven through the real interface        |
 

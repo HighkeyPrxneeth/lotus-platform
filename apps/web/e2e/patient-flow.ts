@@ -327,6 +327,20 @@ async function respond(page: Page, network: Network, lotId: string) {
   const refused = (await repeat.json()) as { error: { code: string } };
   assert.equal(repeat.status, 409);
   assert.equal(refused.error.code, "ALREADY_SUBMITTED");
+
+  // A recall is public, so its notice shows while the vault is locked and reveals nothing.
+  await tab(page, "Settings").click();
+  await button(page, "Lock").first().click();
+  await page.getByTestId("public-notices").getByText("Class I: serious risk").waitFor();
+  await capture(page, "27b-locked-notices");
+  await page.getByLabel("Passphrase", { exact: true }).fill(PATIENT_PASSPHRASE);
+  await button(page, "Unlock").click();
+  await tab(page, "Alerts").click();
+  assert.equal(
+    await page.getByTestId("public-notices").count(),
+    0,
+    "a recall that matched this vault shows as an alert, not as a public notice",
+  );
   return recall.result.recall as { id: string };
 }
 

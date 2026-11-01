@@ -1,7 +1,7 @@
 import { commitmentAt } from "@lotus/zk";
 import { describe, expect, it } from "vitest";
 import type { PublicFeed, PublicLot, PublicRecall } from "./api/types";
-import { affectedRecalls, discover, matching, medicines } from "./recalls";
+import { affectedRecalls, discover, matching, medicines, publicNotices } from "./recalls";
 import { newWallet, type Wallet } from "./vault";
 
 const wallet: Wallet = { ...newWallet(), secret: "123456789", nextIndex: 3, issuedIndices: [0, 2] };
@@ -86,6 +86,23 @@ describe("recall matching", () => {
     expect(list[1]?.recall?.id).toBe("r-a");
     expect(list[1]?.receipt?.id).toBe("receipt");
     expect(list[0]?.receipt).toBeUndefined();
+  });
+});
+
+describe("public notices", () => {
+  const recall = (id: string, issuedAt: number) =>
+    ({ id, lotId: id, classification: 1, reason: "", instructions: "", issuedAt }) as PublicRecall;
+
+  it("lists every recall newest first, without changing the feed", () => {
+    const recalls = [recall("older", 1), recall("newer", 2)];
+    expect(publicNotices({ recalls }).map(({ id }) => id)).toEqual(["newer", "older"]);
+    expect(recalls[0]!.id).toBe("older");
+  });
+
+  it("leaves out recalls already shown as affecting this patient", () => {
+    const recalls = [recall("mine", 1), recall("other", 2)];
+    const affected = [{ recall: recalls[0]!, lot: undefined, records: [] }];
+    expect(publicNotices({ recalls }, affected).map(({ id }) => id)).toEqual(["other"]);
   });
 });
 

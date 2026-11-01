@@ -14,7 +14,17 @@ export interface QrScannerProps {
   stopLabel?: string;
   submitLabel?: string;
   cameraErrorLabel?: string;
+  cameraHttpsLabel?: string;
+  cameraBlockedLabel?: string;
   className?: string;
+}
+
+/** Why the camera didn't start, in terms a person can act on. */
+export function cameraProblem(failure: unknown, secure = globalThis.isSecureContext !== false) {
+  if (!secure) return "https";
+  return /NotAllowed|PermissionDenied|Permission denied/i.test(String(failure))
+    ? "blocked"
+    : "other";
 }
 
 /**
@@ -29,6 +39,8 @@ export function QrScanner({
   stopLabel = "Stop camera",
   submitLabel = "Use code",
   cameraErrorLabel = "Camera unavailable. Paste the code below instead.",
+  cameraHttpsLabel = "The camera needs a secure (https) address. Paste the code below instead.",
+  cameraBlockedLabel = "Camera access is blocked. Allow it in your browser, or paste the code below.",
   className,
 }: QrScannerProps) {
   const elementId = `qr-${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
@@ -51,19 +63,35 @@ export function QrScanner({
       const instance = new Html5Qrcode(elementId);
       scanner.current = instance;
       setScanning(true);
-      await instance.start(
-        { facingMode: "environment" },
-        { fps: 10, qrbox: 220 },
-        (text) => {
-          instance.stop().catch(() => undefined);
-          setScanning(false);
-          onResult(text);
-        },
-        undefined,
-      );
-    } catch {
+      let handled = false;
+      const onScan = (text: string) => {
+        if (handled) return;
+        handled = true;
+        instance.stop().catch(() => undefined);
+        setScanning(false);
+        onResult(text);
+      };
+      // The whole frame is read, so a dense receipt code doesn't have to fit inside a box.
+      const options = { fps: 10 };
+      try {
+        await instance.start({ facingMode: "environment" }, options, onScan, undefined);
+      } catch (failure) {
+        // A counter webcam usually has no rear-facing mode, so fall back to any camera.
+        const cameras = await Html5Qrcode.getCameras();
+        const camera = cameras.find(({ label }) => /back|rear|environment/i.test(label));
+        if (!cameras.length) throw failure;
+        await instance.start((camera ?? cameras[0]!).id, options, onScan, undefined);
+      }
+    } catch (failure) {
       setScanning(false);
-      setError(cameraErrorLabel);
+      const problem = cameraProblem(failure);
+      setError(
+        problem === "https"
+          ? cameraHttpsLabel
+          : problem === "blocked"
+            ? cameraBlockedLabel
+            : cameraErrorLabel,
+      );
     }
   };
 
@@ -89,10 +117,6 @@ export function QrScanner({
         )}
       >
         <div id={elementId} className="size-full [&_video]:size-full [&_video]:object-cover" />
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-[18%] rounded-lg border-2 border-white/80"
-        />
       </div>
       <div className="flex flex-col gap-2 sm:flex-row">
         {scanning ? (

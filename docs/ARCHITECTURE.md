@@ -145,6 +145,9 @@ feeds.
 | `npm run sandbox`      | Local SQLite | The recall replay lab                   |
 | `npm run start:fabric` | Fabric       | The operational channel                 |
 
+`npm run demo:refill` adds a lot and prescription to a running demo. `npm run demo:phone` opens it to
+a phone over Tailscale Serve, which only reaches devices on your tailnet.
+
 `npm run network:channel -- <name>` adds an empty channel to the running network. Demos and browser
 tests each take one, so they never touch `lotus-operations`.
 

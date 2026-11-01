@@ -93,7 +93,13 @@ export function ShownCodeCard({
         />
       </div>
       <div className="mt-5 flex justify-center">
-        <QRCode value={text} size={268} label={t("codeQrLabel")} className="max-w-full" />
+        <QRCode
+          value={text}
+          size={268}
+          label={t("codeQrLabel")}
+          enlargeLabel={t("codeEnlarge")}
+          className="max-w-full"
+        />
       </div>
       <Button
         variant="secondary"

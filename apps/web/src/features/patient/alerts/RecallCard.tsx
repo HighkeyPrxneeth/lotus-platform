@@ -6,7 +6,11 @@ import type { RecallClass } from "@/lib/api/types";
 import { useT, useVault } from "../vault-context";
 import { Acknowledge } from "./Acknowledge";
 
-const classes: Record<RecallClass, MessageKey> = { 1: "class1", 2: "class2", 3: "class3" };
+export const recallClasses: Record<RecallClass, MessageKey> = {
+  1: "class1",
+  2: "class2",
+  3: "class3",
+};
 
 export function RecallCard({
   affected,
@@ -25,7 +29,7 @@ export function RecallCard({
           tone={recall.classification === 3 ? "warning" : "danger"}
           icon={<CircleAlert aria-hidden />}
         >
-          {t(classes[recall.classification])}
+          {t(recallClasses[recall.classification])}
         </Badge>
         <h2 className="mt-2 text-xl font-semibold tracking-tight text-fg">
           {lot?.name ?? t("medicine")}
