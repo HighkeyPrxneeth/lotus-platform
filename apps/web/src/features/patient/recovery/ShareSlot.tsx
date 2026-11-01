@@ -1,9 +1,8 @@
 import { CircleCheck, X } from "lucide-react";
 import { useState } from "react";
 import { Callout, Card, IconButton, QrScanner } from "@/design";
-import { errorMessage } from "@/lib/api/client";
 import { parseHandover, type GuardianHandover } from "@/lib/credentials";
-import { useT } from "../vault-context";
+import { useT, useErrorText } from "../vault-context";
 
 interface ShareSlotProps {
   number: number;
@@ -14,6 +13,7 @@ interface ShareSlotProps {
 /** One guardian share, scanned or pasted. The share itself is never echoed on screen. */
 export function ShareSlot({ number, value, onChange }: ShareSlotProps) {
   const t = useT();
+  const errorText = useErrorText();
   const [error, setError] = useState<string | null>(null);
   if (value)
     return (
@@ -50,7 +50,7 @@ export function ShareSlot({ number, value, onChange }: ShareSlotProps) {
             onChange(parseHandover(text));
             setError(null);
           } catch (failure) {
-            setError(errorMessage(failure));
+            setError(errorText(failure));
           }
         }}
       />

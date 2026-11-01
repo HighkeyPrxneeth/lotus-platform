@@ -11,14 +11,14 @@ import {
   Field,
   PasswordInput,
 } from "@/design";
-import { errorMessage } from "@/lib/api/client";
 import { MIN_PASSPHRASE_LENGTH } from "@/lib/sealed";
 import { BigButton } from "../ui";
-import { useT, useVault } from "../vault-context";
+import { useT, useVault, useErrorText } from "../vault-context";
 import { CreateVault } from "./CreateVault";
 
 export function UnlockVault() {
   const t = useT();
+  const errorText = useErrorText();
   const { unlock, idleLocked } = useVault();
   const [passphrase, setPassphrase] = useState("");
   const [busy, setBusy] = useState(false);
@@ -33,7 +33,7 @@ export function UnlockVault() {
     try {
       await unlock(passphrase);
     } catch (failure) {
-      setError(errorMessage(failure));
+      setError(errorText(failure));
       setBusy(false);
     }
   };
@@ -46,9 +46,7 @@ export function UnlockVault() {
         <Lock aria-hidden />
       </span>
       <h1 className="mt-6 text-3xl font-semibold tracking-tight text-fg">{t("unlockTitle")}</h1>
-      <p className="mt-2 text-lg text-fg-muted">
-        {idleLocked ? t("lockedIdle") : t("unlockBody")}
-      </p>
+      <p className="mt-2 text-lg text-fg-muted">{idleLocked ? t("lockedIdle") : t("unlockBody")}</p>
       <form onSubmit={submit} className="mt-6 grid gap-4" noValidate>
         <Field label={t("passphrase")}>
           <PasswordInput

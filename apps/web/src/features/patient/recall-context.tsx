@@ -85,7 +85,13 @@ export function RecallProvider({ children }: { children: ReactNode }) {
   }, [client, refetch]);
 
   const value = useMemo<RecallCheck>(() => {
-    const state: CheckState = isError ? (feed ? "stale" : "none") : isPending ? "checking" : "fresh";
+    const state: CheckState = isError
+      ? feed
+        ? "stale"
+        : "none"
+      : isPending
+        ? "checking"
+        : "fresh";
     return {
       feed,
       state,

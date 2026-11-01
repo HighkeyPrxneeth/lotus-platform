@@ -92,9 +92,7 @@ export function Row({ icon, title, detail, trailing, to, onClick, className }: R
         {detail && <span className="mt-0.5 block text-sm text-fg-muted">{detail}</span>}
       </span>
       {trailing}
-      {(to || onClick) && (
-        <ChevronRight className="size-4 shrink-0 text-fg-subtle" aria-hidden />
-      )}
+      {(to || onClick) && <ChevronRight className="size-4 shrink-0 text-fg-subtle" aria-hidden />}
     </>
   );
   const classes = cn("flex min-h-14 w-full items-center gap-3 px-4 py-2.5 text-left", className);

@@ -1,6 +1,5 @@
 import { Button, Callout } from "@/design";
-import { errorMessage } from "@/lib/api/client";
-import { useT } from "../vault-context";
+import { useT, useErrorText } from "../vault-context";
 import type { SignalState } from "./use-signal";
 
 export function SignalFailure({
@@ -11,6 +10,7 @@ export function SignalFailure({
   onResend: () => void;
 }) {
   const t = useT();
+  const errorText = useErrorText();
   return (
     <Callout
       tone="danger"
@@ -22,7 +22,7 @@ export function SignalFailure({
         ) : undefined
       }
     >
-      {errorMessage(state.error)}
+      {errorText(state.error)}
     </Callout>
   );
 }

@@ -2,7 +2,6 @@ import { Archive, CircleCheck, Download, Upload } from "lucide-react";
 import { useRef, useState, type ChangeEvent } from "react";
 import { Link } from "react-router";
 import { Button, Callout, Card, toast } from "@/design";
-import { errorMessage } from "@/lib/api/client";
 import { dateIn } from "@/lib/i18n";
 import {
   backupStatus,
@@ -13,7 +12,7 @@ import {
   saveVault,
 } from "@/lib/vault";
 import { BigButton, ScreenHeader } from "../ui";
-import { useT, useVault, useWallet } from "../vault-context";
+import { useT, useVault, useWallet, useErrorText } from "../vault-context";
 import { StaleBackupNote } from "./StaleBackupNote";
 
 function download(name: string, text: string) {
@@ -27,6 +26,7 @@ function download(name: string, text: string) {
 
 export default function BackupScreen() {
   const t = useT();
+  const errorText = useErrorText();
   const wallet = useWallet();
   const { language, transact } = useVault();
   const file = useRef<HTMLInputElement>(null);
@@ -47,14 +47,17 @@ export default function BackupScreen() {
     try {
       await transact(async (current) => {
         const backup = await exportBackup(current);
-        download(`lotus-backup-${new Date(backup.at).toISOString().slice(0, 10)}.json`, JSON.stringify(backup));
+        download(
+          `lotus-backup-${new Date(backup.at).toISOString().slice(0, 10)}.json`,
+          JSON.stringify(backup),
+        );
         const next = markBackedUp(current, backup.at);
         await saveVault(next);
         return [next, undefined];
       });
       toast.success(t("backupSaved"));
     } catch (failure) {
-      setError(errorMessage(failure));
+      setError(errorText(failure));
     } finally {
       setBusy(false);
     }
@@ -75,7 +78,7 @@ export default function BackupScreen() {
       });
       toast.success(t("backupImported"));
     } catch (failure) {
-      setError(errorMessage(failure));
+      setError(errorText(failure));
     } finally {
       setBusy(false);
     }

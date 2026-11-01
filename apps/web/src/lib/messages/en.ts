@@ -337,6 +337,31 @@ export const en = {
   aboutLimitsTitle: "Good to know",
   aboutLimitsBody:
     "Checks run only while the app is open and unlocked, so keep your pharmacy's and doctor's recall channels too. Your prescriber and pharmacist see you in person.",
+
+  // Errors
+  errLinkDamaged: "This prescription link is damaged or incomplete.",
+  errNotCredential: "This isn't a LOTUS prescription or pharmacy receipt.",
+  errPermitDamaged: "This prescription code is damaged or incomplete.",
+  errPermitNetwork: "This prescription belongs to a different LOTUS network.",
+  errReceiptNetwork: "This receipt is unsigned or belongs to a different LOTUS network.",
+  errReceiptSignature:
+    "This receipt failed its signature check, so it may have been altered. Ask the pharmacy for a fresh copy.",
+  errShareGone: "This share is no longer on this device.",
+  errNotShare: "This isn't a LOTUS guardian share.",
+  errSameShare: "Both shares are the same. Ask a second guardian.",
+  errShareSets:
+    "These shares come from different guardian arrangements. Use two from the same one.",
+  errLocked: "Your vault is locked. Unlock it and try again.",
+  errUnavailable: "Your vault is unavailable on this browser.",
+  errNoVault: "There is no vault on this browser.",
+  errWrongPassphrase: "That passphrase doesn't unlock this vault.",
+  errNotBackup: "This file isn't a LOTUS backup.",
+  errTwoShares: "Use shares from two different guardians.",
+  errCombine: "These shares couldn't be combined. Ask your guardians to release them again.",
+  errShareMismatch: "These shares don't match this backup.",
+  errOtherVault: "This backup belongs to a different vault.",
+  errNoRecall: "This recall is no longer in the public feed.",
+  errProofFailed: "This device couldn't generate the proof. Try again.",
 } as const;
 
 export type MessageKey = keyof typeof en;

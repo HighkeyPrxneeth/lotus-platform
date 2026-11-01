@@ -12,6 +12,7 @@ import { base64ToBytes, bytesToBase64 } from "./encoding";
 import type { Language } from "./i18n";
 import { keyValueStore } from "./idb";
 import { MIN_PASSPHRASE_LENGTH, deriveKey, newSalt, seal, unseal, type Sealed } from "./sealed";
+import { TextError } from "./i18n";
 
 /** Indices skipped after a restore, because codes shown after the backup left no local trace. */
 export const RESTORE_INDEX_SKIP = 20;
@@ -116,10 +117,10 @@ export const vaultUnlocked = () => Boolean(sessionKey);
 /** Encrypts and stores the wallet. Writes are serialized so concurrent saves cannot interleave. */
 export function saveVault(wallet: Wallet): Promise<Wallet> {
   const key = sessionKey;
-  if (!key) return Promise.reject(new Error("Your vault is locked. Unlock it and try again."));
+  if (!key) return Promise.reject(new TextError("errLocked"));
   const task = queue.then(async () => {
     const current = await store.read<StoredVault>("vault");
-    if (!current) throw new Error("Your vault is unavailable on this browser.");
+    if (!current) throw new TextError("errUnavailable");
     await store.write("vault", { salt: current.salt, ...(await seal(key, wallet)) });
     return wallet;
   });
@@ -147,7 +148,7 @@ export const newWallet = (language: Language = "en"): Wallet => ({
 /** Salt and ciphertext land in one write, so a failure can never leave a half-made vault. */
 export async function createVault(passphrase: string, wallet = newWallet()): Promise<Wallet> {
   if (typeof passphrase !== "string" || passphrase.length < MIN_PASSPHRASE_LENGTH)
-    throw new Error(`Use a passphrase with at least ${MIN_PASSPHRASE_LENGTH} characters.`);
+    throw new TextError("passphraseShort");
   const salt = newSalt();
   const key = await deriveKey(passphrase, salt);
   await store.write("vault", { salt, ...(await seal(key, wallet)) });
@@ -157,14 +158,14 @@ export async function createVault(passphrase: string, wallet = newWallet()): Pro
 
 export async function unlockVault(passphrase: string): Promise<Wallet> {
   const raw = await store.read<StoredVault>("vault");
-  if (!raw) throw new Error("There is no vault on this browser.");
+  if (!raw) throw new TextError("errNoVault");
   const key = await deriveKey(passphrase, raw.salt);
   try {
     const wallet = await unseal<Wallet>(key, raw);
     sessionKey = key;
     return wallet;
   } catch {
-    throw new Error("That passphrase doesn't unlock this vault.");
+    throw new TextError("errWrongPassphrase");
   }
 }
 
@@ -296,7 +297,7 @@ export function parseBackup(text: string): EncryptedBackup {
   } catch {
     // Falls through to the plain-language message.
   }
-  throw new Error("This file isn't a LOTUS backup.");
+  throw new TextError("errNotBackup");
 }
 
 async function openBackup(secret: string, backup: EncryptedBackup): Promise<Wallet | null> {
@@ -315,11 +316,11 @@ async function openBackup(secret: string, backup: EncryptedBackup): Promise<Wall
 }
 
 async function combineShares(shares: string[]): Promise<string> {
-  if (new Set(shares).size < 2) throw new Error("Use shares from two different guardians.");
+  if (new Set(shares).size < 2) throw new TextError("errTwoShares");
   try {
     return (await recoverSecret(shares)).toString();
   } catch {
-    throw new Error("These shares couldn't be combined. Ask your guardians to release them again.");
+    throw new TextError("errCombine");
   }
 }
 
@@ -330,7 +331,7 @@ export async function restoreBackup(
   passphrase: string,
 ): Promise<Wallet> {
   const wallet = await openBackup(await combineShares(shares), backup);
-  if (!wallet) throw new Error("These shares don't match this backup.");
+  if (!wallet) throw new TextError("errShareMismatch");
   return createVault(passphrase, {
     ...wallet,
     nextIndex: wallet.nextIndex + RESTORE_INDEX_SKIP,
@@ -341,7 +342,7 @@ export async function restoreBackup(
 /** Brings records from an older backup of the same vault back into the open wallet. */
 export async function importBackup(wallet: Wallet, backup: EncryptedBackup): Promise<Wallet> {
   const restored = await openBackup(wallet.secret, backup);
-  if (!restored) throw new Error("This backup belongs to a different vault.");
+  if (!restored) throw new TextError("errOtherVault");
   const unique = <T extends { id: string }>(items: T[]) => [
     ...new Map(items.map((item) => [item.id, item])).values(),
   ];

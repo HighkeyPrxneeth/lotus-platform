@@ -63,11 +63,7 @@ export default function SettingsScreen() {
           }
           to="/patient/settings/backup"
         />
-        <Row
-          icon={<RotateCcw aria-hidden />}
-          title={t("settingsRecover")}
-          to="/patient/recovery"
-        />
+        <Row icon={<RotateCcw aria-hidden />} title={t("settingsRecover")} to="/patient/recovery" />
       </RowGroup>
       <RowGroup title={t("settingsSecurity")}>
         <Row
@@ -78,11 +74,7 @@ export default function SettingsScreen() {
         />
       </RowGroup>
       <RowGroup>
-        <Row
-          icon={<Info aria-hidden />}
-          title={t("settingsAbout")}
-          to="/patient/settings/about"
-        />
+        <Row icon={<Info aria-hidden />} title={t("settingsAbout")} to="/patient/settings/about" />
       </RowGroup>
     </>
   );

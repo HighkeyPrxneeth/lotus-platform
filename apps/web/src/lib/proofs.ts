@@ -11,6 +11,7 @@ import type { AnonymousUpload, PublicFeed } from "./api/types";
 import { bytesToBase64 } from "./encoding";
 import type { MatchedLeaf } from "./recalls";
 import type { Wallet } from "./vault";
+import { TextError } from "./i18n";
 
 export type ProofKind = "ack" | "report";
 
@@ -36,8 +37,10 @@ export function membershipInput(
     .map((leaf) => leaf.commitment);
   const path = new LotMerkleTree(leaves).path(record.leafIndex);
   const scope =
-    kind === "ack" ? feed.recalls.find((recall) => recall.lotId === record.lotId)?.id : record.lotId;
-  if (!scope) throw new Error("This recall is no longer in the public feed.");
+    kind === "ack"
+      ? feed.recalls.find((recall) => recall.lotId === record.lotId)?.id
+      : record.lotId;
+  if (!scope) throw new TextError("errNoRecall");
   const external = topic(feed.network, kind, scope);
   const nullifier = nullifierHash(wallet.secret, external).toString();
   return {
@@ -66,13 +69,8 @@ function prove(input: Record<string, string | string[]>): Promise<Record<string,
       settle();
     };
     worker.onmessage = ({ data }: MessageEvent<{ proof?: Record<string, unknown> }>) =>
-      finish(() =>
-        data.proof
-          ? resolve(data.proof)
-          : reject(new Error("This device couldn't generate the proof. Try again.")),
-      );
-    worker.onerror = () =>
-      finish(() => reject(new Error("This device couldn't generate the proof. Try again.")));
+      finish(() => (data.proof ? resolve(data.proof) : reject(new TextError("errProofFailed"))));
+    worker.onerror = () => finish(() => reject(new TextError("errProofFailed")));
     worker.postMessage({
       input,
       wasm: `${location.origin}/zk/lotus_membership.wasm`,
@@ -132,8 +130,7 @@ export async function encryptedReport(text: string): Promise<AnonymousUpload> {
 }
 
 export type SubmitResult =
-  | { status: "accepted"; result: Record<string, unknown> }
-  | { status: "duplicate" };
+  { status: "accepted"; result: Record<string, unknown> } | { status: "duplicate" };
 
 /** The nullifier check is the ledger's: an earlier signal from this secret comes back as a 409. */
 export async function submitSignal(

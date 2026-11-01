@@ -2,7 +2,6 @@ import { CircleCheck, FileUp } from "lucide-react";
 import { useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router";
 import { Button, Callout, Card, Field, PasswordInput } from "@/design";
-import { errorMessage } from "@/lib/api/client";
 import { checkSharePair, type GuardianHandover } from "@/lib/credentials";
 import { dateIn } from "@/lib/i18n";
 import { MIN_PASSPHRASE_LENGTH } from "@/lib/sealed";
@@ -10,11 +9,12 @@ import { parseBackup, restoreBackup, type EncryptedBackup } from "@/lib/vault";
 import { StaleBackupNote } from "../backup/StaleBackupNote";
 import { PassphraseMeter } from "../gate/PassphraseMeter";
 import { BigButton, ScreenHeader } from "../ui";
-import { useT, useVault } from "../vault-context";
+import { useT, useVault, useErrorText } from "../vault-context";
 import { ShareSlot } from "./ShareSlot";
 
 export default function RecoveryScreen() {
   const t = useT();
+  const errorText = useErrorText();
   const navigate = useNavigate();
   const { adopt, language, status } = useVault();
   const [first, setFirst] = useState<GuardianHandover | null>(null);
@@ -33,7 +33,7 @@ export default function RecoveryScreen() {
       setBackup(parseBackup(await chosen.text()));
       setError(null);
     } catch (failure) {
-      setError(errorMessage(failure));
+      setError(errorText(failure));
     }
   };
 
@@ -51,7 +51,7 @@ export default function RecoveryScreen() {
       adopt(wallet);
       navigate("/patient/recovered", { replace: true, state: { backupAt: backup.at } });
     } catch (failure) {
-      setError(errorMessage(failure));
+      setError(errorText(failure));
       setBusy(false);
     }
   };

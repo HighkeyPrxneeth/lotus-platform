@@ -98,7 +98,9 @@ export function StatusHero() {
         >
           {style.icon}
         </span>
-        <h1 className={cn("mt-4 text-[26px] leading-[1.2] font-semibold tracking-tight", style.title)}>
+        <h1
+          className={cn("mt-4 text-[26px] leading-[1.2] font-semibold tracking-tight", style.title)}
+        >
           {title}
         </h1>
         <p className="mt-2 text-lg leading-snug text-fg-muted">{body}</p>

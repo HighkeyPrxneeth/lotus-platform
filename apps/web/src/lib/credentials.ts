@@ -8,6 +8,7 @@ import type { PublicFeed, SignedReceipt } from "./api/types";
 import { base64ToBytes, bytesToBase64 } from "./encoding";
 import { unwrapPermitLink } from "./permit-credential";
 import type { GuardianArrangement, VaultPermit, VaultReceipt } from "./vault";
+import { TextError } from "./i18n";
 
 const encoder = new TextEncoder();
 
@@ -21,8 +22,7 @@ function parseObject(text: string): Record<string, unknown> | null {
 }
 
 export type Credential =
-  | { kind: "permit"; permit: VaultPermit }
-  | { kind: "receipt"; receipt: SignedReceipt };
+  { kind: "permit"; permit: VaultPermit } | { kind: "receipt"; receipt: SignedReceipt };
 
 /** Tells a prescription from a pharmacy receipt, so patients needn't say which one they hold. */
 export function readCredential(text: string, network?: string): Credential {
@@ -30,11 +30,12 @@ export function readCredential(text: string, network?: string): Credential {
   try {
     value = parseObject(unwrapPermitLink(text));
   } catch {
-    throw new Error("This prescription link is damaged or incomplete.");
+    throw new TextError("errLinkDamaged");
   }
-  if (value?.type === "receipt") return { kind: "receipt", receipt: value as unknown as SignedReceipt };
+  if (value?.type === "receipt")
+    return { kind: "receipt", receipt: value as unknown as SignedReceipt };
   if (value?.permitSecret) return { kind: "permit", permit: parsePermit(value, network) };
-  throw new Error("This isn't a LOTUS prescription or pharmacy receipt.");
+  throw new TextError("errNotCredential");
 }
 
 function parsePermit(value: Record<string, unknown>, network?: string): VaultPermit {
@@ -51,9 +52,8 @@ function parsePermit(value: Record<string, unknown>, network?: string): VaultPer
     typeof value.network === "string" &&
     typeof holderCommit === "string" &&
     keccak256(permitSecret) === holderCommit.toLowerCase();
-  if (!valid) throw new Error("This prescription code is damaged or incomplete.");
-  if (network && value.network !== network)
-    throw new Error("This prescription belongs to a different LOTUS network.");
+  if (!valid) throw new TextError("errPermitDamaged");
+  if (network && value.network !== network) throw new TextError("errPermitNetwork");
   return {
     id,
     code,
@@ -69,7 +69,7 @@ function parsePermit(value: Record<string, unknown>, network?: string): VaultPer
 /** Checks a pharmacy receipt's ECDSA signature against the network's published receipt key. */
 export async function verifyReceipt(record: SignedReceipt, feed: PublicFeed): Promise<void> {
   if (!record.signature || record.network !== feed.network || !feed.receiptKey)
-    throw new Error("This receipt is unsigned or belongs to a different LOTUS network.");
+    throw new TextError("errReceiptNetwork");
   const { signature, ...content } = record;
   let valid = false;
   try {
@@ -89,10 +89,7 @@ export async function verifyReceipt(record: SignedReceipt, feed: PublicFeed): Pr
   } catch {
     // A malformed signature is simply not a valid one.
   }
-  if (!valid)
-    throw new Error(
-      "This receipt failed its signature check, so it may have been altered. Ask the pharmacy for a fresh copy.",
-    );
+  if (!valid) throw new TextError("errReceiptSignature");
 }
 
 /** Reduces a verified receipt to what the patient needs. The pharmacy stays out of the vault. */
@@ -119,7 +116,7 @@ export interface GuardianHandover {
 
 export function handoverFor(arrangement: GuardianArrangement, position: number): GuardianHandover {
   const guardian = arrangement.guardians[position];
-  if (!guardian?.share) throw new Error("This share is no longer on this device.");
+  if (!guardian?.share) throw new TextError("errShareGone");
   return {
     v: 2,
     type: "guardian",
@@ -131,10 +128,7 @@ export function handoverFor(arrangement: GuardianArrangement, position: number):
 }
 
 const toBase64Url = (text: string) =>
-  bytesToBase64(encoder.encode(text))
-    .replaceAll("+", "-")
-    .replaceAll("/", "_")
-    .replaceAll("=", "");
+  bytesToBase64(encoder.encode(text)).replaceAll("+", "-").replaceAll("/", "_").replaceAll("=", "");
 
 const fromBase64Url = (text: string) =>
   new TextDecoder().decode(base64ToBytes(text.replaceAll("-", "+").replaceAll("_", "/")));
@@ -158,7 +152,7 @@ export function parseHandover(text: string): GuardianHandover {
     typeof value.share !== "string" ||
     !/^0x[0-9a-f]+$/i.test(value.share)
   )
-    throw new Error("This isn't a LOTUS guardian share.");
+    throw new TextError("errNotShare");
   return {
     v: 2,
     type: "guardian",
@@ -171,10 +165,6 @@ export function parseHandover(text: string): GuardianHandover {
 
 /** Two shares of different arrangements combine into garbage, so say so before trying. */
 export function checkSharePair(first: GuardianHandover, second: GuardianHandover) {
-  if (first.share === second.share)
-    throw new Error("Both shares are the same. Ask a second guardian.");
-  if (first.set && second.set && first.set !== second.set)
-    throw new Error(
-      "These shares come from different guardian arrangements. Use two from the same one.",
-    );
+  if (first.share === second.share) throw new TextError("errSameShare");
+  if (first.set && second.set && first.set !== second.set) throw new TextError("errShareSets");
 }

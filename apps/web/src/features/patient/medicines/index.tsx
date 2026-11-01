@@ -110,7 +110,9 @@ function MedicineCard({
             )}
           </div>
           <p className="mt-0.5 text-base text-fg-muted">
-            <span className="font-mono text-sm">{t("lotLabel", { lot: lot?.lotNumber ?? "" })}</span>
+            <span className="font-mono text-sm">
+              {t("lotLabel", { lot: lot?.lotNumber ?? "" })}
+            </span>
             {lot && ` · ${lot.namespace} ${lot.code}`}
           </p>
           <p className="mt-0.5 text-sm text-fg-subtle">

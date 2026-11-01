@@ -15,7 +15,9 @@ export default function AlertsScreen() {
   const { language } = useVault();
   const { affected, medicines, state, checkedAt } = useRecallCheck();
   const [reporting, setReporting] = useState<Medicine | null>(null);
-  const lots = [...new Map(medicines.map((medicine) => [medicine.record.lotId, medicine])).values()];
+  const lots = [
+    ...new Map(medicines.map((medicine) => [medicine.record.lotId, medicine])).values(),
+  ];
 
   return (
     <>

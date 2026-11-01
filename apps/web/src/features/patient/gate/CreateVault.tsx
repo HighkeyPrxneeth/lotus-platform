@@ -1,13 +1,13 @@
 import { useState, type FormEvent } from "react";
 import { Callout, Field, PasswordInput } from "@/design";
-import { errorMessage } from "@/lib/api/client";
 import { MIN_PASSPHRASE_LENGTH } from "@/lib/sealed";
 import { BigButton, ScreenHeader } from "../ui";
-import { useT, useVault } from "../vault-context";
+import { useT, useVault, useErrorText } from "../vault-context";
 import { PassphraseMeter } from "./PassphraseMeter";
 
 export function CreateVault({ onBack }: { onBack: () => void }) {
   const t = useT();
+  const errorText = useErrorText();
   const { create } = useVault();
   const [passphrase, setPassphrase] = useState("");
   const [repeat, setRepeat] = useState("");
@@ -27,7 +27,7 @@ export function CreateVault({ onBack }: { onBack: () => void }) {
     try {
       await create(passphrase);
     } catch (failure) {
-      setError(errorMessage(failure));
+      setError(errorText(failure));
       setBusy(false);
     }
   };

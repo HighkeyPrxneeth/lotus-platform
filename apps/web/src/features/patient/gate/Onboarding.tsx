@@ -44,9 +44,7 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
         <p className="mt-8 text-sm font-medium text-fg-subtle">
           {t("onboardStep", { step: step + 1 })}
         </p>
-        <h1 className="mt-1.5 text-3xl font-semibold tracking-tight text-fg">
-          {t(current.title)}
-        </h1>
+        <h1 className="mt-1.5 text-3xl font-semibold tracking-tight text-fg">{t(current.title)}</h1>
         <p className="mt-3 text-lg leading-relaxed text-fg-muted">{t(current.body)}</p>
       </div>
       <div className="grid gap-5 pb-2">

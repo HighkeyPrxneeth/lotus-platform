@@ -8,7 +8,8 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { isLanguage, t, type Language, type MessageKey } from "@/lib/i18n";
+import { errorMessage } from "@/lib/api/client";
+import { isLanguage, t, TextError, type Language, type MessageKey } from "@/lib/i18n";
 import { readStored, writeStored } from "@/lib/storage";
 import {
   createVault,
@@ -100,7 +101,7 @@ export function VaultProvider({ children }: { children: ReactNode }) {
   const transact = useCallback(
     <T,>(step: (current: Wallet) => Promise<[Wallet, T]>): Promise<T> => {
       const task = line.current.then(async () => {
-        if (!latest.current) throw new Error("Your vault is locked. Unlock it and try again.");
+        if (!latest.current) throw new TextError("errLocked");
         const [next, value] = await step(latest.current);
         if (latest.current) {
           latest.current = next;
@@ -242,4 +243,11 @@ export function useT() {
     (key: MessageKey, values?: Record<string, string | number>) => t(key, language, values),
     [language],
   );
+}
+
+/** Failure text in the patient's language. API errors arrive in English and stay that way. */
+export function useErrorText() {
+  const translate = useT();
+  return (failure: unknown) =>
+    failure instanceof TextError ? translate(failure.key) : errorMessage(failure);
 }

@@ -1,12 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { Callout, QrScanner, Sheet, Spinner, toast } from "@/design";
-import { errorMessage } from "@/lib/api/client";
 import { keptReceipt, readCredential, verifyReceipt } from "@/lib/credentials";
 import { matching } from "@/lib/recalls";
 import { saveVault } from "@/lib/vault";
 import { useRecallCheck } from "../recall-context";
 import { PhoneSheet } from "../ui";
-import { useT, useVault } from "../vault-context";
+import { useT, useVault, useErrorText } from "../vault-context";
 
 interface ImportSheetProps {
   open: boolean;
@@ -18,6 +17,7 @@ interface ImportSheetProps {
 /** One door for both credentials: the code itself says whether it's a permit or a receipt. */
 export function ImportSheet({ open, onOpenChange, linked }: ImportSheetProps) {
   const t = useT();
+  const errorText = useErrorText();
   const { transact } = useVault();
   const { feed, refresh, state } = useRecallCheck();
   const [busy, setBusy] = useState(false);
@@ -56,7 +56,7 @@ export function ImportSheet({ open, onOpenChange, linked }: ImportSheetProps) {
       }
       onOpenChange(false);
     } catch (failure) {
-      setError(errorMessage(failure));
+      setError(errorText(failure));
     } finally {
       setBusy(false);
     }

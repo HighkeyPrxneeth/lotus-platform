@@ -24,6 +24,16 @@ export function t(
   return template.replace(/\{(\w+)\}/g, (match, name: string) => String(values[name] ?? match));
 }
 
+/** A failure the patient app can show in the patient's language. Its message stays in English. */
+export class TextError extends Error {
+  readonly key: MessageKey;
+
+  constructor(key: MessageKey) {
+    super(en[key]);
+    this.key = key;
+  }
+}
+
 /** "3 minutes ago" in the patient's language. */
 export function relativeTime(ms: number, language: Language, now = Date.now()): string {
   const format = new Intl.RelativeTimeFormat(language, { numeric: "auto" });

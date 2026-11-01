@@ -12,14 +12,14 @@ import {
   StatusPill,
   toast,
 } from "@/design";
-import { errorMessage } from "@/lib/api/client";
 import { saveVault, withGuardians } from "@/lib/vault";
 import { BigButton, ScreenHeader } from "../ui";
-import { useT, useVault, useWallet } from "../vault-context";
+import { useT, useVault, useWallet, useErrorText } from "../vault-context";
 import { HandoverSheet } from "./HandoverSheet";
 
 export default function GuardiansScreen() {
   const t = useT();
+  const errorText = useErrorText();
   const wallet = useWallet();
   const { transact, update } = useVault();
   const arrangement = wallet.guardians;
@@ -38,7 +38,7 @@ export default function GuardiansScreen() {
       if (arrangement) toast.success(t("replaced"));
       setConfirming(false);
     } catch (error) {
-      toast.error(errorMessage(error));
+      toast.error(errorText(error));
     } finally {
       setBusy(false);
     }
@@ -57,7 +57,7 @@ export default function GuardiansScreen() {
             },
           }
         : current,
-    ).catch((error: unknown) => toast.error(errorMessage(error)));
+    ).catch((error: unknown) => toast.error(errorText(error)));
 
   return (
     <>

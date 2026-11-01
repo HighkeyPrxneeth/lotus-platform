@@ -21,7 +21,10 @@ export function RecallCard({
   return (
     <Card tone="danger" data-testid="recall">
       <div className="border-b border-border p-4">
-        <Badge tone={recall.classification === 3 ? "warning" : "danger"} icon={<CircleAlert aria-hidden />}>
+        <Badge
+          tone={recall.classification === 3 ? "warning" : "danger"}
+          icon={<CircleAlert aria-hidden />}
+        >
           {t(classes[recall.classification])}
         </Badge>
         <h2 className="mt-2 text-xl font-semibold tracking-tight text-fg">
