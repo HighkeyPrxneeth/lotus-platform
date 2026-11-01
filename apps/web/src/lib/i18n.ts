@@ -1,13 +1,14 @@
 /** Patient-facing text in English and three regional languages. */
 import { en, type MessageKey } from "./messages/en";
+import { hi } from "./messages/hi";
+import { kn } from "./messages/kn";
+import { te } from "./messages/te";
 
 export const LANGUAGES = { en: "English", hi: "हिन्दी", kn: "ಕನ್ನಡ", te: "తెలుగు" } as const;
 export type Language = keyof typeof LANGUAGES;
 export type { MessageKey };
 
-export type Catalog = Partial<Record<MessageKey, string>>;
-
-const catalogs: Partial<Record<Language, Catalog>> = { en };
+export const catalogs: Record<Language, Record<MessageKey, string>> = { en, hi, kn, te };
 
 export const isLanguage = (value: string | null): value is Language =>
   value !== null && Object.hasOwn(LANGUAGES, value);
@@ -18,11 +19,9 @@ export function t(
   language: Language = "en",
   values?: Record<string, string | number>,
 ): string {
-  const template = catalogs[language]?.[key] ?? en[key];
+  const template = catalogs[language][key];
   if (!values) return template;
-  return template.replace(/\{(\w+)\}/g, (match, name: string) =>
-    String(values[name] ?? match),
-  );
+  return template.replace(/\{(\w+)\}/g, (match, name: string) => String(values[name] ?? match));
 }
 
 /** "3 minutes ago" in the patient's language. */
