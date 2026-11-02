@@ -16,6 +16,8 @@ __pycache__/
 .venv/
 research/evaluation/data/raw/
 research/evaluation/data/out/
+research/real-world-reports/*/*
+!research/real-world-reports/findings/*
 
 # local runtime state (ledgers, identities, databases)
 .lotus-data/

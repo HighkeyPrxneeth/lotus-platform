@@ -1,0 +1,72 @@
+{
+  "fda-drug-recall-reports/fda-drug-recall-reports-export-2026-10-27.json.zip": {
+    "url": "https://download.open.fda.gov/drug/enforcement/drug-enforcement-0001-of-0001.json.zip",
+    "retrieved": "2026-11-01",
+    "sha256": "c9695cc98c274ba5ae919c92249fa1e1291fec5598dafa6d421095905b3b132d"
+  },
+  "mhra-uk-medicine-recalls/mhra-medicine-recalls-2026-11-01.jsonl": {
+    "url": "https://www.gov.uk/api/search.json?filter_format=medical_safety_alert",
+    "retrieved": "2026-11-01",
+    "sha256": "5ac08d4147f6fa280f36e69d2358d826717d57d9af4fa89cbae8f9307a54f4fd"
+  },
+  "nhs-england-pharmacy-dispensing/nhs-pharmacy-dispensing-2025-08.csv": {
+    "url": "https://opendata.nhsbsa.net/dataset/25230765-9494-4fde-b3fc-af9c00037dfb/resource/a67827a5-3c8e-474f-86af-8f20a63c068a/download/dispensing_data_202508.csv",
+    "retrieved": "2026-11-01",
+    "sha256": "196a34d94bb460f39345391e6eea325f1b121882bfc4a1ba3b1d8933059dbc49"
+  },
+  "nhs-england-pharmacy-dispensing/nhs-pharmacy-dispensing-2025-09.csv": {
+    "url": "https://opendata.nhsbsa.net/dataset/25230765-9494-4fde-b3fc-af9c00037dfb/resource/6b374a23-d1b5-4e2b-9314-cdbb4581a94f/download/dispensing_data_202509.csv",
+    "retrieved": "2026-11-01",
+    "sha256": "adb797e017bad49668c91bc202fcbdeebaf8c48a8fd37c6fe8718e69c8155dbe"
+  },
+  "nhs-england-pharmacy-dispensing/nhs-pharmacy-dispensing-2025-10.csv": {
+    "url": "https://opendata.nhsbsa.net/dataset/25230765-9494-4fde-b3fc-af9c00037dfb/resource/897a1ccf-268b-403c-b44c-3f8f28e7e7ca/download/dispensing_data_202510.csv",
+    "retrieved": "2026-11-01",
+    "sha256": "1038931c91b1fccec20effedf68be3bf92bd82ee98e00623d1c3205c4a183a1b"
+  },
+  "nhs-england-pharmacy-dispensing/nhs-pharmacy-dispensing-2025-11.csv": {
+    "url": "https://opendata.nhsbsa.net/dataset/25230765-9494-4fde-b3fc-af9c00037dfb/resource/2b1da9ce-f5bf-4788-bc01-3121fc8099a9/download/dispensing_data_202511.csv",
+    "retrieved": "2026-11-01",
+    "sha256": "027501c54523585bc47133a78272c888ed2fb7006cec19c76b9e29c5f28123f3"
+  },
+  "nhs-england-pharmacy-dispensing/nhs-pharmacy-dispensing-2025-12.csv": {
+    "url": "https://opendata.nhsbsa.net/dataset/25230765-9494-4fde-b3fc-af9c00037dfb/resource/a6f2ef38-3607-4d20-8d20-547079c07080/download/dispensing_data_202512.csv",
+    "retrieved": "2026-11-01",
+    "sha256": "512237761c357be6b684dd66b7719fbdbe27976d06639d4b40a93a9affe2fb71"
+  },
+  "nhs-england-pharmacy-dispensing/nhs-pharmacy-dispensing-2026-01.csv": {
+    "url": "https://opendata.nhsbsa.net/dataset/25230765-9494-4fde-b3fc-af9c00037dfb/resource/7c2cb5f8-6926-428a-995b-8013dbdd3436/download/dispensing_data_202601.csv",
+    "retrieved": "2026-11-01",
+    "sha256": "78c50da8acefd2dfcead72dfc1f5312fe36337448389cbcbc114faeb73388e01"
+  },
+  "nhs-england-pharmacy-dispensing/nhs-pharmacy-dispensing-2026-02.csv": {
+    "url": "https://opendata.nhsbsa.net/dataset/25230765-9494-4fde-b3fc-af9c00037dfb/resource/e2af3f6f-a88f-46c3-8377-2e580897d12e/download/dispensing_data_202602.csv",
+    "retrieved": "2026-11-01",
+    "sha256": "fecdaaf1f6050088e1a1d4841871b1860efc68cfcbf9d837e62c6e3d8e376cf9"
+  },
+  "nhs-england-pharmacy-dispensing/nhs-pharmacy-dispensing-2026-03.csv": {
+    "url": "https://opendata.nhsbsa.net/dataset/25230765-9494-4fde-b3fc-af9c00037dfb/resource/d384a1f5-5bb8-4697-b4df-0c67b3de870e/download/dispensing_data_202603.csv",
+    "retrieved": "2026-11-01",
+    "sha256": "15d321578ee2a1f7aaeff1c4b29183e600911accefd6d6dd7a6a0c4a3056a62d"
+  },
+  "nhs-england-pharmacy-dispensing/nhs-pharmacy-dispensing-2026-04.csv": {
+    "url": "https://opendata.nhsbsa.net/dataset/25230765-9494-4fde-b3fc-af9c00037dfb/resource/8b5e0bb3-3c40-4bbe-b5c8-eb6fb2cc2556/download/dispensing_data_202604.csv",
+    "retrieved": "2026-11-01",
+    "sha256": "34dcba849da44a8cbbed6aa65a1ec19aa6575c1f18bd9552c90a245eca7dba8c"
+  },
+  "nhs-england-pharmacy-dispensing/nhs-pharmacy-dispensing-2026-05.csv": {
+    "url": "https://opendata.nhsbsa.net/dataset/25230765-9494-4fde-b3fc-af9c00037dfb/resource/f9355440-341e-4311-85e4-7ba67ba4f72b/download/dispensing_data_202605.csv",
+    "retrieved": "2026-11-01",
+    "sha256": "95ce497bfa790afe2aee0dead7ca49bf64a2c647661603203dadcf4bc9b886d4"
+  },
+  "nhs-england-pharmacy-dispensing/nhs-pharmacy-dispensing-2026-06.csv": {
+    "url": "https://opendata.nhsbsa.net/dataset/25230765-9494-4fde-b3fc-af9c00037dfb/resource/9ce852ed-0cba-47ee-b503-0117123ca3a8/download/dispensing_data_202606.csv",
+    "retrieved": "2026-11-01",
+    "sha256": "7739297132bee21af9178f62216edb02e2e2e13e5ada27aba7344adda528dc96"
+  },
+  "nhs-england-pharmacy-dispensing/nhs-pharmacy-dispensing-2026-07.csv": {
+    "url": "https://opendata.nhsbsa.net/dataset/25230765-9494-4fde-b3fc-af9c00037dfb/resource/fd2c4ebe-413a-4174-9cff-7cfe81854534/download/dispensing_data_202607.csv",
+    "retrieved": "2026-11-01",
+    "sha256": "8b37ec8168d5549cef35dfda3b789b9efce0e3d033e1f6b3807c0158604714e3"
+  }
+}

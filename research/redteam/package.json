@@ -6,6 +6,7 @@
   "type": "module",
   "scripts": {
     "start": "node src/run.ts",
+    "replay": "node src/recall-replay.ts",
     "typecheck": "tsc -p ."
   },
   "dependencies": {

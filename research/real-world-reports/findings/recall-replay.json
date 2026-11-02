@@ -1,0 +1,287 @@
+{
+  "recalls": 200,
+  "everyLot": 2,
+  "patientsPerRecall": 150,
+  "results": [
+    {
+      "name": "No failures",
+      "lotsPerProduct": 12,
+      "lostPhones": 0,
+      "misrecordedLots": 0,
+      "methods": {
+        "productCode": {
+          "counts": {
+            "tp": 14153,
+            "fp": 14971,
+            "fn": 271,
+            "tn": 605
+          },
+          "precision": 0.48595659936821867,
+          "sensitivity": 0.9812118691070438,
+          "accuracy": 0.49193333333333333,
+          "intervals": {
+            "precision": [0.4466595751981608, 0.5268577312510726],
+            "sensitivity": [0.9787694671415602, 0.9836231771036419],
+            "accuracy": [0.4552, 0.5306666666666666]
+          }
+        },
+        "lotus": {
+          "counts": {
+            "tp": 14424,
+            "fp": 0,
+            "fn": 0,
+            "tn": 15576
+          },
+          "precision": 1,
+          "sensitivity": 1,
+          "accuracy": 1,
+          "intervals": {
+            "precision": [1, 1],
+            "sensitivity": [1, 1],
+            "accuracy": [1, 1]
+          }
+        },
+        "lotusPlusChannels": {
+          "counts": {
+            "tp": 14424,
+            "fp": 0,
+            "fn": 0,
+            "tn": 15576
+          },
+          "precision": 1,
+          "sensitivity": 1,
+          "accuracy": 1,
+          "intervals": {
+            "precision": [1, 1],
+            "sensitivity": [1, 1],
+            "accuracy": [1, 1]
+          }
+        }
+      }
+    },
+    {
+      "name": "Expected",
+      "lotsPerProduct": 12,
+      "lostPhones": 0.05,
+      "misrecordedLots": 0.005,
+      "methods": {
+        "productCode": {
+          "counts": {
+            "tp": 14125,
+            "fp": 14961,
+            "fn": 299,
+            "tn": 615
+          },
+          "precision": 0.48562882486419584,
+          "sensitivity": 0.9792706600110926,
+          "accuracy": 0.49133333333333334,
+          "intervals": {
+            "precision": [0.447167868177137, 0.5239536403342848],
+            "sensitivity": [0.9765354909893343, 0.9820703903194865],
+            "accuracy": [0.4552333333333333, 0.5268666666666667]
+          }
+        },
+        "lotus": {
+          "counts": {
+            "tp": 14243,
+            "fp": 26,
+            "fn": 181,
+            "tn": 15550
+          },
+          "precision": 0.9981778681056837,
+          "sensitivity": 0.9874514697726012,
+          "accuracy": 0.9931,
+          "intervals": {
+            "precision": [0.9973490005015404, 0.998858040111341],
+            "sensitivity": [0.9855407368282054, 0.9892705266601243],
+            "accuracy": [0.9921, 0.9940666666666667]
+          }
+        },
+        "lotusPlusChannels": {
+          "counts": {
+            "tp": 14423,
+            "fp": 26,
+            "fn": 1,
+            "tn": 15550
+          },
+          "precision": 0.9982005675133228,
+          "sensitivity": 0.999930671103716,
+          "accuracy": 0.9991,
+          "intervals": {
+            "precision": [0.9974020190023754, 0.9988656504785537],
+            "sensitivity": [0.9997858978018841, 1],
+            "accuracy": [0.9987333333333334, 0.9994333333333333]
+          }
+        }
+      }
+    },
+    {
+      "name": "Worst case",
+      "lotsPerProduct": 12,
+      "lostPhones": 0.2,
+      "misrecordedLots": 0.02,
+      "methods": {
+        "productCode": {
+          "counts": {
+            "tp": 14115,
+            "fp": 15042,
+            "fn": 275,
+            "tn": 568
+          },
+          "precision": 0.48410330280893094,
+          "sensitivity": 0.9808895066018068,
+          "accuracy": 0.48943333333333333,
+          "intervals": {
+            "precision": [0.44619395561044217, 0.5234519646163341],
+            "sensitivity": [0.9783587606693999, 0.9835771658060815],
+            "accuracy": [0.45366666666666666, 0.5270666666666667]
+          }
+        },
+        "lotus": {
+          "counts": {
+            "tp": 13743,
+            "fp": 111,
+            "fn": 647,
+            "tn": 15499
+          },
+          "precision": 0.9919878735383283,
+          "sensitivity": 0.9550382209867964,
+          "accuracy": 0.9747333333333333,
+          "intervals": {
+            "precision": [0.990027742370848, 0.9938417811463761],
+            "sensitivity": [0.9516796409285364, 0.9582693853687057],
+            "accuracy": [0.9728, 0.9767666666666667]
+          }
+        },
+        "lotusPlusChannels": {
+          "counts": {
+            "tp": 14382,
+            "fp": 111,
+            "fn": 8,
+            "tn": 15499
+          },
+          "precision": 0.9923411302007866,
+          "sensitivity": 0.9994440583738707,
+          "accuracy": 0.9960333333333333,
+          "intervals": {
+            "precision": [0.9904422253922968, 0.9940460081190798],
+            "sensitivity": [0.999077752553916, 0.999786992331724],
+            "accuracy": [0.9952666666666666, 0.9968]
+          }
+        }
+      }
+    },
+    {
+      "name": "Expected, 6 lots",
+      "lotsPerProduct": 6,
+      "lostPhones": 0.05,
+      "misrecordedLots": 0.005,
+      "methods": {
+        "productCode": {
+          "counts": {
+            "tp": 19225,
+            "fp": 9912,
+            "fn": 384,
+            "tn": 479
+          },
+          "precision": 0.6598139822219171,
+          "sensitivity": 0.9804171553878321,
+          "accuracy": 0.6568,
+          "intervals": {
+            "precision": [0.6271302678050955, 0.6914275897612094],
+            "sensitivity": [0.9782554486060545, 0.9826592623637888],
+            "accuracy": [0.6266666666666667, 0.6865666666666667]
+          }
+        },
+        "lotus": {
+          "counts": {
+            "tp": 19371,
+            "fp": 30,
+            "fn": 238,
+            "tn": 10361
+          },
+          "precision": 0.9984536879542292,
+          "sensitivity": 0.9878627160997501,
+          "accuracy": 0.9910666666666667,
+          "intervals": {
+            "precision": [0.9979018044481746, 0.9989512061129701],
+            "sensitivity": [0.9863165680473372, 0.9894199009083402],
+            "accuracy": [0.9899666666666667, 0.9921666666666666]
+          }
+        },
+        "lotusPlusChannels": {
+          "counts": {
+            "tp": 19606,
+            "fp": 30,
+            "fn": 3,
+            "tn": 10361
+          },
+          "precision": 0.9984721939295172,
+          "sensitivity": 0.9998470090264674,
+          "accuracy": 0.9989,
+          "intervals": {
+            "precision": [0.9979099760411888, 0.9989882931059402],
+            "sensitivity": [0.9996565934065934, 1],
+            "accuracy": [0.9985333333333334, 0.9992333333333333]
+          }
+        }
+      }
+    },
+    {
+      "name": "Expected, 24 lots",
+      "lotsPerProduct": 24,
+      "lostPhones": 0.05,
+      "misrecordedLots": 0.005,
+      "methods": {
+        "productCode": {
+          "counts": {
+            "tp": 9830,
+            "fp": 19286,
+            "fn": 163,
+            "tn": 721
+          },
+          "precision": 0.337615057013326,
+          "sensitivity": 0.9836885820074052,
+          "accuracy": 0.3517,
+          "intervals": {
+            "precision": [0.29810828440965426, 0.38055803724829906],
+            "sensitivity": [0.9808268424206111, 0.9869978653211722],
+            "accuracy": [0.3145, 0.3919666666666667]
+          }
+        },
+        "lotus": {
+          "counts": {
+            "tp": 9852,
+            "fp": 19,
+            "fn": 141,
+            "tn": 19988
+          },
+          "precision": 0.9980751696889879,
+          "sensitivity": 0.9858901230861603,
+          "accuracy": 0.9946666666666667,
+          "intervals": {
+            "precision": [0.9970689835653721, 0.9989626556016598],
+            "sensitivity": [0.9834606828513396, 0.9880820399113082],
+            "accuracy": [0.9937333333333334, 0.9955]
+          }
+        },
+        "lotusPlusChannels": {
+          "counts": {
+            "tp": 9990,
+            "fp": 19,
+            "fn": 3,
+            "tn": 19988
+          },
+          "precision": 0.9981017084623839,
+          "sensitivity": 0.999699789852897,
+          "accuracy": 0.9992666666666666,
+          "intervals": {
+            "precision": [0.9970900020785699, 0.9989478114478114],
+            "sensitivity": [0.9993631925281257, 1],
+            "accuracy": [0.9989333333333333, 0.9995666666666667]
+          }
+        }
+      }
+    }
+  ]
+}
