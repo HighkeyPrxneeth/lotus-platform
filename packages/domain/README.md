@@ -39,7 +39,7 @@ interface Repository {
 In Fabric, `list(prefix)` is `getStateByRange(prefix, prefix + "\uffff")`.
 
 Key prefixes: `org: actor: lot: stock: shipment: permit: recall: receipt: report: document:
-command: tree: root: leaf: used: nullifier: adjustment:`.
+command: tree: root: leaf: pending: used: nullifier: adjustment:`.
 
 ## How it works
 
@@ -60,17 +60,20 @@ command: tree: root: leaf: used: nullifier: adjustment:`.
  patient device                      ledger (per lot)                     anonymous signal
  ──────────────                      ────────────────                     ────────────────
  secret ─┬─ nonce_i = P(secret, i)
-         └─ commitment_i ──────────▶ dispense: leaf i of tree segment
-            = P(secret, nonce_i)        frontier update → root_k
-                                        writes leaf:…  root:…  used:<commitment>
-                                                │
-             public feed (leaves, roots) ◀──────┘
+         └─ commitment_i ──────────▶ dispense: writes pending:…  used:<commitment>
+            = P(secret, nonce_i)                    │
+                                     seal (named fills, in commitment order):
+                                        frontier update → root_k
+                                        writes leaf:…  root:…  deletes pending:…
+                                                    │
+             public feed (leaves, roots) ◀──────────┘
                      │
  recompute tree, path to leaf i ────────────────────────────────────▶ Groth16 proof
  nullifier = P(secret, topic(network, kind, scope))                    public: root, nullifier,
                                                                        topic, signal(kind, value)
                                         report / acknowledge ◀────────────────┘
-                                        checks root:… exists, nullifier:… unused,
+                                        checks root:… exists and holds at least the
+                                        anonymity floor, nullifier:… unused,
                                         snarkjs verify → writes nullifier:…
  P = Poseidon over BN254
 ```
@@ -80,6 +83,8 @@ command: tree: root: leaf: used: nullifier: adjustment:`.
 - A **tree segment** holds up to 2^16 leaves per lot. The ledger stores only the frontier
   (`tree:`) and records every root it produces (`root:lot:segment:root`). Patients recompute the
   full tree from the public leaves with `LotMerkleTree` from `@lotus/zk`.
+- A **pending fill** (`pending:`) has a key of its own, so fills of one lot write nothing shared.
+  `seal` folds named fills into the tree. It runs as the relay and can only add real fills.
 - A **nullifier** is `Poseidon(secret, topic)`. The topic is fixed per recall (for
   acknowledgements) or per lot (for reports), so each patient can signal once per topic.
   Acknowledgements must use a root committed no later than the recall.

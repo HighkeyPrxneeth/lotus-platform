@@ -51,7 +51,22 @@ can't. What it prevents is that knowledge becoming a queryable, shared registry.
 
 A proof hides the patient among the recipients of that lot, and no further. If a lot reached four
 patients, a report hides its author among four people. Combined with a pharmacy's own knowledge, a
-small lot can be close to identifying. **The system doesn't warn about this yet.**
+small lot can be close to identifying.
+
+The chaincode therefore refuses a proof against a root holding fewer than five records, the same
+floor the regional release uses. A modified app can't skip the rule, and the patient app explains
+it before spending time on a proof. Alerts are unaffected, because matching stays on the device.
+
+The floor has limits:
+
+- **It counts records, not people.** One patient with five fills looks like five records, so the
+  real crowd can be smaller than the floor.
+- **A dishonest pharmacy could pad a lot** with fake fills to reach the floor. It would have to spend
+  valid permits and stock to do so, but the ledger can't tell a padded fill from a real one.
+- **A recalled lot can't grow.** Dispensing stops, so a small recalled lot stays under the floor and
+  its recipients can't respond anonymously. The app sends them to their pharmacist.
+- **A serious side effect shouldn't wait.** On a small lot the app says nothing was sent, and points
+  the patient to their pharmacist or doctor and to emergency services.
 
 ### Dispense timing
 

@@ -11,13 +11,13 @@ Traditional traceability has to choose: record who received a lot and build a se
 or record nothing and lose the patient at the pharmacy counter. LOTUS records something in between:
 an opaque commitment that only the patient's device can recognize.
 
-| Step      | What happens                                                                                                | Who learns what                                                       |
-| --------- | ----------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
-| Prescribe | A prescriber issues a permit for a product, quantity and expiry                                             | The ledger stores `keccak256(permitSecret)` and no patient identifier |
-| Dispense  | The patient's device derives a fresh commitment; the pharmacy records it as a leaf in the lot's Merkle tree | The ledger learns that a lot unit was dispensed, not to whom          |
-| Recall    | A regulator recalls a lot on the ledger                                                                     | Everyone, publicly                                                    |
-| Match     | The patient's device downloads all commitments and recomputes its own                                       | Nobody: nothing is sent                                               |
-| Respond   | The device proves membership in the lot's tree with a Groth16 proof, through a relay                        | The regulator learns that some recipient responded, not which         |
+| Step      | What happens                                                                                                          | Who learns what                                                       |
+| --------- | --------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| Prescribe | A prescriber issues a permit for a product, quantity and expiry                                                       | The ledger stores `keccak256(permitSecret)` and no patient identifier |
+| Dispense  | The patient's device derives a fresh commitment; the pharmacy records it, and a seal adds it to the lot's Merkle tree | The ledger learns that a lot unit was dispensed, not to whom          |
+| Recall    | A regulator recalls a lot on the ledger                                                                               | Everyone, publicly                                                    |
+| Match     | The patient's device downloads all commitments and recomputes its own                                                 | Nobody: nothing is sent                                               |
+| Respond   | The device proves membership in the lot's tree with a Groth16 proof, through a relay                                  | The regulator learns that some recipient responded, not which         |
 
 ## Components
 
@@ -58,8 +58,15 @@ falls back to SQLite.
   a retry after a lost connection returns the first result instead of recording twice.
 - **Read conflicts.** Fabric invalidates a transaction whose read set changed before it was
   committed. The API resubmits these commands with jitter, because an invalidated transaction wrote
-  nothing. A lot's Merkle tree is a single key, so fills of one lot are effectively serialized; the
-  [benchmarks](benchmarks/README.md) quantify that limit.
+  nothing. Fills of one lot share no key, so they can't conflict across pharmacies; the
+  [benchmarks](benchmarks/README.md) measure this.
+- **Two-phase accumulation.** A lot's tree is a single key, so updating it on every fill would limit
+  a lot to about one fill per block. A fill writes only its own `pending:` record instead, and the
+  API's sealer folds pending fills into the tree every 2 seconds. The seal names its fills and reads
+  them by key, because a range scan is repeated at validation and would fail whenever a fill arrived
+  meanwhile. Sealing a fill twice is harmless, and fills enter in commitment order, so a leaf's
+  position doesn't reveal when it was dispensed. A phone can match a pending fill straight away, but
+  can't prove against it until it is sealed.
 
 ### Keys
 
@@ -68,6 +75,7 @@ falls back to SQLite.
 | `org:`, `actor:`              | Organizations and staff actors                        | Restricted, public fields by projection         |
 | `lot:`, `stock:`, `shipment:` | Lots, per-organization stock buckets, custody         | Lots public, the rest restricted to the parties |
 | `permit:`                     | Permit balance and a keccak-256 hash of its secret    | The prescriber and pharmacies                   |
+| `pending:`                    | Fills waiting to be sealed                            | Public                                          |
 | `tree:`, `root:`, `leaf:`     | A lot's Merkle frontier, committed roots, commitments | Roots and leaves public                         |
 | `used:`                       | Spent one-time commitments                            | Internal                                        |
 | `recall:`, `report:`          | Recalls, and side-effect signals                      | Recalls public, reports restricted              |
@@ -96,8 +104,13 @@ Public inputs are `[root, nullifierHash, externalNullifier, signalHash]`. The ex
 `topic(network, kind, recall id or lot id)`. Trees are lean incremental Merkle trees with up to 2^16
 leaves per segment. The chaincode verifies each proof with `snarkjs` and stores the nullifier.
 
-An acknowledgement must use a root committed before the recall was issued, so nobody can join a lot's
-tree after the fact and pose as a recipient.
+A recall blocks further dispensing, so nobody can join a lot's tree afterwards and pose as a
+recipient. A fill racing the recall read the lot before it changed, so it fails validation. Seals
+that land after a recall only add fills it already covers.
+
+The chaincode refuses any proof against a root holding fewer than five records, so a proof always
+hides its sender among at least that many records. See the
+[threat model](THREAT_MODEL.md#small-lots-give-small-anonymity-sets) for what the floor doesn't cover.
 
 ### The anonymous relay
 

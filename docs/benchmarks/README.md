@@ -67,11 +67,9 @@ one transaction committed after its client gave up. The ledger's count is the co
 
 ## Interpretation
 
-- **A lot takes about one fill per block.** With four pharmacies sharing one lot, 214 of 240 fills
-  failed with read conflicts, because each fill writes the lot's `lot:` counters and `tree:` frontier.
-  Separate stock and permits don't help. The API resubmits these, so they eventually succeed, but
-  the rate stays near one fill per block. Most fills in practice are spread across many lots: with
-  many lots there were no conflicts up to 100 TPS.
+- **In the tables above, a lot takes about one fill per block.** With four pharmacies sharing one lot,
+  214 of 240 fills failed with read conflicts, because each fill wrote the lot's `lot:` counters and
+  `tree:` frontier. Two-phase accumulation removes this limit; see below.
 - **Overload is not graceful.** At 200 TPS on separate lots, throughput fell to 33 TPS, with failures
   split between read conflicts, the peer's Gateway concurrency limit of 500, and endorsement failures.
   The usable ceiling on this machine sits between 100 and 200 TPS.
@@ -86,3 +84,39 @@ one transaction committed after its client gave up. The ledger's count is the co
 
 This is one laptop running every component, so it isn't a production consortium measurement. There
 is no network latency, and all organizations share the same CPU and disk.
+
+## Two-phase accumulation
+
+The tables above were measured when each fill updated its lot's tree. Fills now write only their own
+pending record, and a separate `seal` transaction folds named fills into the tree. These rounds repeat
+the shared-lot workload with a sealer running every 2 seconds alongside the fills.
+
+| Pharmacies on one lot | Send rate | Throughput before | Throughput after | Failed fills after |
+| --------------------- | --------- | ----------------- | ---------------- | ------------------ |
+| 4                     | 4 TPS     | 0.5 TPS           | 2.59 TPS         | 28 of 80           |
+| 4                     | 8 TPS     | 0.82 TPS          | 3.19 TPS         | 96 of 160          |
+| 4                     | 16 TPS    | Not measured      | 3.7 TPS          | 244 of 320         |
+| 10                    | 4 TPS     | Not measured      | 4.31 TPS         | 0 of 80            |
+| 10                    | 8 TPS     | Not measured      | 8.07 TPS         | 0 of 160           |
+| 10                    | 16 TPS    | Not measured      | 9.58 TPS         | 130 of 320         |
+
+Across the 10-pharmacy run, 24 seals folded all 430 committed fills with no failed seal, at a p50 of
+494 ms. Caliper's counts matched the ledger.
+
+- **The limit moved from the lot to the pharmacy.** Throughput levels off near one fill per pharmacy
+  per block, because each fill still updates that pharmacy's own stock and permit records. In these
+  rounds every fill from a worker shares one permit. Adding pharmacies raises throughput on the same
+  lot, which the earlier design could not do.
+- **That limit is far above real traffic.** The median English pharmacy handles 17.6 prescription
+  forms per open hour, about one every 3.4 minutes, against one fill per second here.
+- **A seal never conflicted with a fill.** A seal names its fills and reads them by key, so a fill
+  arriving meanwhile is not in its read set. A range scan would be re-run at validation and fail.
+
+The "before" rows are from the full run above, with the same send rates, on the same machine. The
+10-pharmacy rows have no "before" row, because that run used four pharmacies. Repeat these with:
+
+```sh
+LOTUS_BENCH_WORKERS=10 npm run bench -- --rounds dispense-shared
+```
+
+`LOTUS_BENCH_WORKERS` can go up to 10, the number of spare Org1 certificates.

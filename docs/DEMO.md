@@ -73,8 +73,7 @@ browsers never send to a server.
    the patient app press **Go to Medicines**, paste the code and press **Use code**. The app verifies
    the pharmacy's signature.
 
-**Point to make:** the receipt shows the commitment and Merkle root the ledger stored. Neither names
-a person.
+**Point to make:** the receipt shows the commitment the ledger stored. It names nobody.
 
 ### 3. The regulator recalls the lot
 

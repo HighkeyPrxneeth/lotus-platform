@@ -12,6 +12,8 @@ project, not a workspace, because Caliper's dependency tree is large. The versio
 npm run network:up     # if the network is not already running
 npm run bench          # about 15 minutes
 npm run bench -- --seconds 5   # shorter rounds, for checking the setup
+npm run bench -- --rounds dispense-shared   # only rounds whose label starts with this
+LOTUS_BENCH_WORKERS=10 npm run bench -- --rounds dispense-shared   # up to 10 pharmacies
 ```
 
 `npm run bench` checks the network, installs Caliper on first use, prepares fixtures, runs every
@@ -59,7 +61,7 @@ more state. Each run records the ledger size it started from. `npm run network:r
 | `snapshot-*`        | `Snapshot` evaluate, as a pharmacy                                           |
 | `recall-check-*`    | `PublicObject` of a lot, checking the answer against its known recall status |
 | `register-lot-*`    | `registerLot` submit                                                         |
-| `dispense-shared-*` | `dispense` on one lot, from four pharmacies with separate stock and permits  |
+| `dispense-shared-*` | `dispense` on one lot, from each worker's pharmacy with its own stock        |
 | `dispense-single-*` | `dispense` with one lot per worker                                           |
 | `dispense-pool-*`   | `dispense` with 20 lots per worker, cycled round robin                       |
 | `dispense-batch-*`  | `dispenseBatch` of 25 fills in a transaction, with one lot per worker        |

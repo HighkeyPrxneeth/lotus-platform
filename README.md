@@ -9,7 +9,7 @@ LOTUS follows every medicine lot from manufacturer to pharmacy on a shared Hyper
 ```
 Manufacturer ──▶ Distributor ──▶ Pharmacy ──▶ Patient
      │ two-sided custody on Fabric    │ dispense records a Poseidon commitment
-     ▼                                ▼ in the lot's Merkle tree
+     ▼                                ▼ sealed into the lot's Merkle tree
   Regulator issues a lot recall ──▶ public bulletin
                                       ▼
               Patient's browser matches commitments locally
