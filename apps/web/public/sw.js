@@ -6,8 +6,8 @@
  * Recall matching needs the decrypted secret, so it runs in the page (on open and every 30 s),
  * never in the worker; the worker only shows the notification.
  */
-const CACHE = "lotus-web-v3";
-const PRECACHE = ["/", "/patient", "/verify", "/guardian", "/manifest.webmanifest", "/theme-init.js", "/icon-192.png", "/icon-512.png", "/zk/lotus_membership.wasm", "/zk/lotus_final.zkey", ...__ASSET_LIST__];
+const CACHE = "lotus-web-v4";
+const PRECACHE = ["/", "/patient", "/verify", "/guardian", "/manifest.webmanifest", "/theme-init.js", "/favicon.svg", "/icon-192.png", "/icon-512.png", "/icon-maskable-512.png", "/apple-touch-icon.png", "/zk/lotus_membership.wasm", "/zk/lotus_final.zkey", ...__ASSET_LIST__];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(PRECACHE)).then(() => self.skipWaiting()));

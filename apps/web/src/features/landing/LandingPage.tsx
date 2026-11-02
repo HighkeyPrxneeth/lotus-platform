@@ -1,6 +1,6 @@
 import { ArrowRight, ScanLine } from "lucide-react";
 import { Link } from "react-router";
-import { Button } from "@/design";
+import { Button, LogoMark } from "@/design";
 import { PublicLayout } from "@/app/public/PublicLayout";
 import { BuiltOn } from "./BuiltOn";
 import { EntryCards } from "./EntryCards";
@@ -16,8 +16,13 @@ export default function LandingPage() {
           aria-hidden
           className="pointer-events-none absolute inset-0 -z-10 bg-[linear-gradient(var(--grid-line)_1px,transparent_1px),linear-gradient(90deg,var(--grid-line)_1px,transparent_1px)] bg-[size:40px_40px] [mask-image:radial-gradient(ellipse_70%_60%_at_50%_0%,black,transparent)]"
         />
+        <div
+          aria-hidden
+          className="pointer-events-none absolute top-[-18rem] left-1/2 -z-10 h-[36rem] w-[64rem] -translate-x-1/2 rounded-full bg-[radial-gradient(closest-side,var(--accent-soft),transparent)] opacity-90"
+        />
         <div className="mx-auto max-w-6xl px-4 pt-16 pb-32 sm:px-6 sm:pt-24 sm:pb-36">
           <div className="mx-auto max-w-4xl text-center">
+            <LogoMark className="mx-auto mb-6 flex size-16 shadow-sm" />
             <p className="inline-flex items-center gap-2 rounded-full border border-border bg-surface px-3 py-1 text-sm text-fg-muted shadow-xs">
               <span className="size-1.5 rounded-full bg-accent" aria-hidden />
               Lot-level traceability with private recalls
