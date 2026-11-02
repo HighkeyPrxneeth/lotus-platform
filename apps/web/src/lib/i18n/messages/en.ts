@@ -370,6 +370,14 @@ export const en = {
   errCombine: "These shares couldn't be combined. Ask your guardians to release them again.",
   errShareMismatch: "These shares don't match this backup.",
   errOtherVault: "This backup belongs to a different vault.",
+  responseSealingTitle: "Still being recorded",
+  responseSealingBody:
+    "Your medicine is being added to the lot's record. This takes a few seconds.",
+  responseSmallTitle: "Too few people received this lot",
+  ackSmallBody:
+    "A response could point to you, because this lot has fewer than {floor} records. Nothing was sent. Follow the instructions above and speak to your pharmacist.",
+  reportSmallBody:
+    "A report could point to you, because this lot has fewer than {floor} records. Nothing was sent. Your pharmacist or doctor can report this side effect for you.",
   errNoRecall: "This recall is no longer in the public feed.",
   errProofFailed: "This device couldn't generate the proof. Try again.",
 } as const;

@@ -6,6 +6,7 @@ import {
   randomBytes,
   randomUUID,
 } from "node:crypto";
+import { setTimeout as delay } from "node:timers/promises";
 import * as snarkjs from "snarkjs";
 import { signal, topic } from "@lotus/domain/crypto";
 import { commitmentAt, proveMembership } from "@lotus/zk";
@@ -22,9 +23,20 @@ interface ProofRequest {
   digest?: string;
 }
 
+/** The feed once the API's sealer has folded this patient's lot into its tree. */
+async function sealedFeed(relay: ApiClient, lotId: string) {
+  const deadline = Date.now() + 30_000;
+  for (;;) {
+    const feed = await relay.call("/public/feed");
+    if (!(feed.pending as { lotId: string }[]).some((leaf) => leaf.lotId === lotId)) return feed;
+    if (Date.now() > deadline) throw new Error(`Lot ${lotId} was not sealed in time.`);
+    await delay(500);
+  }
+}
+
 /** A real Groth16 membership proof, built from the public feed the way a patient's browser does. */
 async function prove({ relay, patient, kind, subject, value, digest = "" }: ProofRequest) {
-  const feed = await relay.call("/public/feed");
+  const feed = await sealedFeed(relay, patient.lotId);
   const leaves = (feed.leaves as { lotId: string; commitment: string; leafIndex: number }[])
     .filter((leaf) => leaf.lotId === patient.lotId)
     .sort((a, b) => a.leafIndex - b.leafIndex)

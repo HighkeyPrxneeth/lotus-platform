@@ -172,8 +172,10 @@ test("custody, dispensing and permits through the local ledger", async (t) => {
       assert.equal(view.stocks[0].available, "170");
       assert.equal(view.permits[0].balance, "30");
       assert.equal((await staff.Authority.call("/workspace")).receipts.length, 0);
+      await service.sealer.flush();
       const feed = await anonymous.call("/public/feed");
       assert.ok(feed.leaves.length);
+      assert.equal(feed.pending.length, 0);
       assert.equal(feed.leaves[0].region, undefined);
       assert.equal(feed.leaves[0].orgId, undefined);
       assert.equal(feed.leaves[0].quantity, undefined);

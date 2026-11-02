@@ -98,8 +98,6 @@ export const keptReceipt = (record: SignedReceipt): VaultReceipt => ({
   lotId: record.lotId,
   quantity: record.quantity,
   commitment: record.commitment,
-  leafIndex: record.leafIndex,
-  segment: record.segment,
   at: record.at,
 });
 

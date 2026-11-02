@@ -4,6 +4,7 @@ import type { Stock, StockBucket } from "./model.ts";
 export const blankStock = (lotId: string, orgId: string | null): Stock => ({
   lotId,
   orgId,
+  fills: 0,
   available: "0",
   quarantine: "0",
   inTransit: "0",

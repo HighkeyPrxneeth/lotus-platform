@@ -21,6 +21,10 @@ export class FabricRepository implements Repository {
     await this.#stub.putState(key, Buffer.from(JSON.stringify(value)));
   }
 
+  async delete(key: string): Promise<void> {
+    await this.#stub.deleteState(key);
+  }
+
   /** Every entity whose key starts with `prefix`, keyed by full key. Never scans the whole state. */
   async list<T>(prefix: string): Promise<Record<string, T>> {
     if (!prefix) throw new Error("A key prefix is required; use a specific prefix such as 'lot:'.");

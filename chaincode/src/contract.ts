@@ -1,5 +1,6 @@
 import { Contract, type Context } from "fabric-contract-api";
 import {
+  ANONYMITY_FLOOR,
   execute,
   publicFeed,
   publicLot,
@@ -10,6 +11,7 @@ import {
   type LedgerDocument,
   type Lot,
   type Organization,
+  type PendingLeaf,
 } from "@lotus/domain";
 import type { DomainError } from "@lotus/domain";
 import { loadVerificationKey } from "@lotus/zk/artifacts";
@@ -25,6 +27,7 @@ const verificationKey = loadVerificationKey();
 interface Configuration {
   network: string;
   signalThreshold: number;
+  anonymityFloor: number;
 }
 
 const identityKey = (ctx: Context) =>
@@ -45,7 +48,7 @@ async function callerActor(ctx: Context, repo: FabricRepository): Promise<Actor>
 async function configuration(repo: FabricRepository): Promise<Configuration> {
   const config = await repo.get<Configuration>("configuration");
   if (!config) throw new Error("Network is not bootstrapped.");
-  return config;
+  return { ...config, anonymityFloor: config.anonymityFloor ?? ANONYMITY_FLOOR };
 }
 
 /** Moves permit secrets from transient data into the payload so they never reach the ledger. */
@@ -77,7 +80,11 @@ export class Lotus extends Contract {
       !ctx.clientIdentity.getID().includes(BOOTSTRAP_ADMIN_CN)
     )
       throw new Error("Bootstrap requires the designated Org1 administrator.");
-    await repo.put("configuration", { network, signalThreshold: 3 } satisfies Configuration);
+    await repo.put("configuration", {
+      network,
+      signalThreshold: 3,
+      anonymityFloor: ANONYMITY_FLOOR,
+    } satisfies Configuration);
     await repo.put(identityKey(ctx), { actorId: operatorId });
     await repo.put(`actor:${operatorId}`, {
       id: operatorId,
@@ -158,8 +165,15 @@ export class Lotus extends Contract {
     const config = await configuration(repo);
     return publicFeed(repo, {
       network: config.network,
+      anonymityFloor: config.anonymityFloor,
       checkedAt: txSeconds(ctx) * 1000,
     });
+  }
+
+  async PendingFills(ctx: Context) {
+    const repo = new FabricRepository(ctx.stub);
+    await callerActor(ctx, repo);
+    return Object.values(await repo.list<PendingLeaf>("pending:"));
   }
 
   async PublicObject(ctx: Context, key: string) {

@@ -8,10 +8,12 @@ import {
   type ExecuteOptions,
   type Lot,
   type Organization,
+  type PendingLeaf,
   type Permit,
   type Recall,
   type Shipment,
   type Stock,
+  type TreeSegment,
 } from "../../src/index.ts";
 import { MemoryRepository } from "./memory-repository.ts";
 
@@ -53,7 +55,14 @@ export class World {
   }
 
   options(overrides: Partial<ExecuteOptions> = {}): ExecuteOptions {
-    return { now: this.clock, network: NETWORK, signalThreshold: 2, verificationKey, ...overrides };
+    return {
+      now: this.clock,
+      network: NETWORK,
+      signalThreshold: 2,
+      anonymityFloor: 1,
+      verificationKey,
+      ...overrides,
+    };
   }
 
   nextRequestId(): string {
@@ -154,6 +163,14 @@ export class World {
       holderCommit,
     });
     return { permit, permitSecret };
+  }
+
+  /** Folds every pending fill of a lot into its tree and returns the new root. */
+  async seal(lotId: string): Promise<string | undefined> {
+    const pending = await this.repo.list<PendingLeaf>(`pending:${lotId}:`);
+    const commitments = Object.values(pending).map((leaf) => leaf.commitment);
+    if (commitments.length) await this.run(RELAY, "seal", { lotId, commitments });
+    return (await this.repo.get<TreeSegment>(`tree:${lotId}:0`))?.root;
   }
 
   async dispense(

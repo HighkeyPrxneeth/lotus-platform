@@ -15,6 +15,11 @@ export class MemoryRepository implements Repository {
     this.entries.set(key, structuredClone(value));
   }
 
+  async delete(key: string): Promise<void> {
+    this.writes++;
+    this.entries.delete(key);
+  }
+
   async list<T>(prefix: string): Promise<Record<string, T>> {
     this.listed.push(prefix);
     return Object.fromEntries(

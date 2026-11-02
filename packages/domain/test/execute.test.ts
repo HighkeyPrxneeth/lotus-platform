@@ -18,6 +18,7 @@ test("exports the command set and roles clients rely on", () => {
     "registerLot",
     "report",
     "revokeActor",
+    "seal",
     "ship",
     "shrinkage",
     "transferPermit",
@@ -121,6 +122,7 @@ test("works with a synchronous store that stages writes", async () => {
   const store = {
     get: (key: string) => entries.get(key) ?? null,
     put: (key: string, value: unknown) => staged.set(key, value),
+    delete: (key: string) => staged.delete(key),
   };
   const receipt = await execute(
     store,
@@ -128,7 +130,7 @@ test("works with a synchronous store that stages writes", async () => {
     "createOrganization",
     { type: "regulator", name: "Drug Safety Authority" },
     "staged-request",
-    { now: 1, network: "n", signalThreshold: 3, verificationKey: null },
+    { now: 1, network: "n", signalThreshold: 3, anonymityFloor: 5, verificationKey: null },
   );
   assert.equal(receipt.committedAt, 1);
   assert.deepEqual([...staged.keys()], ["org:staged-request", "command:staged-request"]);

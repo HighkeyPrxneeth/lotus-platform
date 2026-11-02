@@ -64,8 +64,6 @@ export interface Lot {
   manufacturerId: string | null;
   documentId: string | null;
   registeredAt: number;
-  dispensedUnits: string;
-  dispenseRecords: number;
   reportCount: number;
   severitySum: number;
   safetySignal: boolean;
@@ -86,7 +84,10 @@ export const STOCK_BUCKETS = [
 export type StockBucket = (typeof STOCK_BUCKETS)[number];
 
 /** One organization's position in one lot. `inbound` counts everything a pharmacy ever accepted. */
-export type Stock = { lotId: string; orgId: string | null } & Record<StockBucket, string>;
+export type Stock = { lotId: string; orgId: string | null; fills: number } & Record<
+  StockBucket,
+  string
+>;
 
 export interface Shipment {
   id: string;
@@ -136,9 +137,6 @@ export interface DispenseReceipt {
   region: number;
   quantity: string;
   commitment: string;
-  leafIndex: number;
-  segment: number;
-  root: string;
   at: number;
 }
 
@@ -154,7 +152,6 @@ export interface Recall {
   documentId: string | null;
   regulatorId: string | null;
   issuedAt: number;
-  cutoffRecords: number;
   acks: number;
   actions: Record<SignalAction, number>;
 }
@@ -179,6 +176,12 @@ export interface TreeSegment {
 export interface RootRecord {
   at: number;
   size: number;
+}
+
+/** A fill's commitment that is public but not yet in the lot's tree. */
+export interface PendingLeaf {
+  lotId: string;
+  commitment: string;
 }
 
 export interface Leaf {
@@ -222,6 +225,7 @@ export const KEY_PREFIXES = [
   "tree:",
   "root:",
   "leaf:",
+  "pending:",
   "used:",
   "nullifier:",
   "adjustment:",

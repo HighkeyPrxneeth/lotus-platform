@@ -26,14 +26,8 @@ before(async () => {
   const issued = await world.issuePermit(chain.prescriber, "30");
   await world.dispense(chain.pharmacy, lot.id, issued, "1", commitmentAt(newPatientSecret(), 0));
   await world.dispense(chain.pharmacy, lot.id, issued, "1", commitmentAt(patient, 0));
-  const last = await world.dispense(
-    chain.pharmacy,
-    lot.id,
-    issued,
-    "1",
-    commitmentAt(newPatientSecret(), 0),
-  );
-  root = last.root;
+  await world.dispense(chain.pharmacy, lot.id, issued, "1", commitmentAt(newPatientSecret(), 0));
+  root = (await world.seal(lot.id))!;
   world.clock += 60;
   recall = await world.recall(chain.regulator, lot.id);
 });
@@ -52,14 +46,15 @@ async function leaves(): Promise<string[]> {
 
 async function prove(kind: "ack" | "report", value: number, secret = patient, digest = "") {
   const scope = kind === "ack" ? recall.id : lot.id;
+  const sealed = await leaves();
   const proved = await proveMembership({
     snarkjs,
     wasm: artifacts.wasm,
     zkey: artifacts.zkey,
     secret,
     index: 0,
-    leaves: await leaves(),
-    leafIndex: 1,
+    leaves: sealed,
+    leafIndex: sealed.indexOf(commitmentAt(secret, 0).toString()),
     externalNullifier: topic(NETWORK, kind, scope),
     signalHash: signal(kind, value, digest),
   });
@@ -152,19 +147,4 @@ test("only the anonymous relay submits signals, with well-formed fields", async 
   await assert.rejects(world.run(RELAY, "report", { ...base, severity: 6, nullifierHash: "7" }), {
     code: "INVALID_SIGNAL",
   });
-});
-
-test("acknowledgements must prove against a root committed before the recall", async () => {
-  await world.repo.put(`root:${lot.id}:0:999`, { at: recall.issuedAt + 1, size: 4 });
-  await assert.rejects(
-    world.run(RELAY, "acknowledge", {
-      recallId: recall.id,
-      segment: 0,
-      root: "999",
-      action: 1,
-      nullifierHash: "7",
-      proof: {},
-    }),
-    { code: "POST_RECALL_ROOT" },
-  );
 });

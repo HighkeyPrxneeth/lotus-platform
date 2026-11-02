@@ -5,9 +5,8 @@ import { requireRole, text, wholeNumber } from "../validation.ts";
 import type { CommandContext, CommandResult } from "./context.ts";
 
 /**
- * A regulator's recall is immutable and blocks further dispensing of the lot. `cutoffRecords`
- * freezes how many dispenses it covers; acknowledgements must prove against a root committed
- * no later than `issuedAt`.
+ * A regulator's recall is immutable and blocks further dispensing of the lot. A fill racing it
+ * read the lot before the recall and fails validation, so the fills it covers are final.
  */
 export async function recall({
   tx,
@@ -35,7 +34,6 @@ export async function recall({
     documentId: notice?.id || null,
     regulatorId: actor.orgId,
     issuedAt: now,
-    cutoffRecords: lot.dispenseRecords,
     acks: 0,
     actions: { 1: 0, 2: 0, 3: 0 },
   };

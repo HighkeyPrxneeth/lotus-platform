@@ -21,6 +21,7 @@ import { sandboxRoutes } from "./routes/sandbox.ts";
 import { sessionRoutes } from "./routes/session.ts";
 import { webRoutes } from "./routes/web.ts";
 import { workspaceRoutes } from "./routes/workspace.ts";
+import { Sealer } from "./services/sealer.ts";
 import { createStatusReader } from "./services/status.ts";
 import { LedgerStream } from "./services/stream.ts";
 import { openDatabase } from "./storage/database.ts";
@@ -34,6 +35,7 @@ export interface LotusApp {
   db: DatabaseSync;
   ledger: Ledger;
   stream: LedgerStream;
+  sealer: Sealer;
   /** Ends live streams, waits for in-flight commands and closes ledger connections and the database. */
   close(): Promise<void>;
 }
@@ -41,7 +43,7 @@ export interface LotusApp {
 function openLedger(config: Config, db: DatabaseSync): Ledger {
   if (config.mode === "local") {
     claimLedgerProfile(config.dataDir, { mode: "local", network: localNetwork(config.sandbox) });
-    return new LocalLedger(db, { sandbox: config.sandbox });
+    return new LocalLedger(db, { sandbox: config.sandbox, anonymityFloor: config.anonymityFloor });
   }
   // Fabric is selected explicitly and has no fallback: without its connection file
   // the API refuses to start rather than quietly committing to SQLite.
@@ -87,6 +89,9 @@ export function createApp(input: Partial<Config> = {}): LotusApp {
     readStatus,
   };
 
+  const sealer = new Sealer(ledger, config.sealIntervalMs);
+  sealer.start();
+
   const app = express();
   app.disable("x-powered-by");
   app.use(securityHeaders);
@@ -116,8 +121,10 @@ export function createApp(input: Partial<Config> = {}): LotusApp {
     db,
     ledger,
     stream: context.stream,
+    sealer,
     async close() {
       context.stream.closeAll();
+      await sealer.stop();
       await ledger.close();
       db.close();
     },

@@ -8,6 +8,9 @@ export const contentHash = (value: unknown): string =>
     .digest("hex");
 
 export const stockKey = (lotId: string, orgId: string | null): string => `stock:${lotId}:${orgId}`;
+/** One fill's commitment, waiting to be sealed. Unique per fill, so fills never collide. */
+export const pendingKey = (lotId: string, commitment: unknown): string =>
+  `pending:${lotId}:${commitment}`;
 export const treeKey = (lotId: string, segment: number): string => `tree:${lotId}:${segment}`;
 export const rootKey = (lotId: string, segment: number, root: unknown): string =>
   `root:${lotId}:${segment}:${root}`;

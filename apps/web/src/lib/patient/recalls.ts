@@ -1,21 +1,49 @@
 /** Recall matching: everything here runs on the device, against the public feed. */
 import { commitmentAt } from "@lotus/zk";
-import type { PublicFeed, PublicLeaf, PublicLot, PublicRecall } from "@/lib/api/types";
+import type { PublicFeed, PublicLot, PublicRecall } from "@/lib/api/types";
 import type { VaultReceipt, Wallet } from "./vault";
 
 /** Consecutive unknown indices to try past the last one known, like wallet address discovery. */
 const DISCOVERY_GAP = 20;
 
-export interface MatchedLeaf extends PublicLeaf {
+/** One of the patient's fills. `leafIndex` and `segment` appear once the fill has been sealed. */
+export interface MatchedLeaf {
+  lotId: string;
+  commitment: string;
   index: number;
+  leafIndex?: number;
+  segment?: number;
 }
 
+/** Whether a proof can be sent for a fill yet, and why not if it can't. */
+export type Readiness =
+  { state: "ready" } | { state: "sealing" } | { state: "small"; records: number; floor: number };
+
+/** Mirrors the ledger's rule, so the patient hears why before spending time on a proof. */
+export function readiness(
+  record: MatchedLeaf,
+  feed: Pick<PublicFeed, "leaves" | "anonymityFloor">,
+): Readiness {
+  if (record.leafIndex === undefined) return { state: "sealing" };
+  const records = feed.leaves.filter(
+    (leaf) => leaf.lotId === record.lotId && leaf.segment === record.segment,
+  ).length;
+  return records < feed.anonymityFloor
+    ? { state: "small", records, floor: feed.anonymityFloor }
+    : { state: "ready" };
+}
+
+/** A feed saved for offline use may carry no pending list. */
+type FillFeed = Pick<PublicFeed, "leaves"> & Partial<Pick<PublicFeed, "pending">>;
+
+const everyFill = ({ leaves, pending = [] }: FillFeed) => [...leaves, ...pending];
+
 /** Finds this patient's dispense records in the public feed, entirely on-device. */
-export function matching(wallet: Wallet, feed: Pick<PublicFeed, "leaves">): MatchedLeaf[] {
+export function matching(wallet: Wallet, feed: FillFeed): MatchedLeaf[] {
   const commitments = new Map<string, number>();
   for (const index of wallet.issuedIndices)
     commitments.set(commitmentAt(wallet.secret, index).toString(), index);
-  return feed.leaves
+  return everyFill(feed)
     .filter((leaf) => commitments.has(leaf.commitment))
     .map((leaf) => ({ ...leaf, index: commitments.get(leaf.commitment)! }));
 }
@@ -24,9 +52,9 @@ export function matching(wallet: Wallet, feed: Pick<PublicFeed, "leaves">): Matc
  * Commitments derive from the secret, so fills that a stale backup never heard of can be found
  * again by trying indices. Returns the same wallet object when there is nothing new.
  */
-export function discover(wallet: Wallet, feed: Pick<PublicFeed, "leaves">): Wallet {
+export function discover(wallet: Wallet, feed: FillFeed): Wallet {
   const known = new Set(wallet.issuedIndices);
-  const recorded = new Set(feed.leaves.map((leaf) => leaf.commitment));
+  const recorded = new Set(everyFill(feed).map((leaf) => leaf.commitment));
   const found: number[] = [];
   let end = wallet.nextIndex + DISCOVERY_GAP;
   for (let index = 0; index < end; index++) {

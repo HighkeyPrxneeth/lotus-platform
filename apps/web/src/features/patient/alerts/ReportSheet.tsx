@@ -1,9 +1,9 @@
-import { CircleCheck, TriangleAlert } from "lucide-react";
+import { CircleCheck, Hourglass, ShieldAlert, TriangleAlert } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { Callout, cn, Field, Sheet, Textarea } from "@/design";
 import { dateIn, type MessageKey } from "@/lib/i18n";
 import { encryptedReport, membership, type SubmitResult } from "@/lib/patient/proofs";
-import type { Medicine } from "@/lib/patient/recalls";
+import { readiness, type Medicine } from "@/lib/patient/recalls";
 import { useRecallCheck } from "../recall-context";
 import { BigButton, PhoneSheet } from "../ui";
 import { useT, useVault, useWallet } from "../vault-context";
@@ -41,7 +41,7 @@ function ReportForm({ medicine }: { medicine: Medicine }) {
   const t = useT();
   const wallet = useWallet();
   const { language, update } = useVault();
-  const { refresh } = useRecallCheck();
+  const { feed, refresh } = useRecallCheck();
   const [severity, setSeverity] = useState(2);
   const [text, setText] = useState("");
   const [submitted, setSubmitted] = useState(false);
@@ -85,20 +85,39 @@ function ReportForm({ medicine }: { medicine: Medicine }) {
       </div>
     );
 
+  const status = feed ? readiness(medicine.record, feed) : null;
+  if (status?.state === "sealing")
+    return (
+      <div className="p-4">
+        <Callout tone="neutral" icon={<Hourglass aria-hidden />} title={t("responseSealingTitle")}>
+          {t("responseSealingBody")}
+        </Callout>
+      </div>
+    );
+  if (status?.state === "small")
+    return (
+      <div className="grid gap-4 p-4">
+        <Callout tone="neutral" icon={<ShieldAlert aria-hidden />} title={t("responseSmallTitle")}>
+          {t("reportSmallBody", { floor: status.floor })}
+        </Callout>
+        <p className="text-sm text-fg-subtle">{t("reportEmergency")}</p>
+      </div>
+    );
+
   const submit = () => {
     setSubmitted(true);
     const narrative = text.trim();
     if (!narrative) return;
     void run(async (setStage) => {
-      const feed = await refresh();
-      if (!feed) throw new Error(t("noCheckBody"));
+      const latest = await refresh();
+      if (!latest) throw new Error(t("noCheckBody"));
       setStage("encrypting");
       const upload = await encryptedReport(narrative);
       setStage("proving");
       const proof = await membership(
         wallet,
         medicine.record,
-        feed,
+        latest,
         "report",
         severity,
         upload.digest,

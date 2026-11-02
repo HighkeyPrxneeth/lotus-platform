@@ -9,7 +9,13 @@ import { setTimeout as delay } from "node:timers/promises";
 import type { Contract } from "@hyperledger/fabric-gateway";
 import * as snarkjs from "snarkjs";
 import { signal, topic } from "@lotus/domain/crypto";
-import { commitmentAt, newPatientSecret, newPermit, proveMembership } from "@lotus/zk";
+import {
+  commitmentAt,
+  LotMerkleTree,
+  newPatientSecret,
+  newPermit,
+  proveMembership,
+} from "@lotus/zk";
 import { artifacts } from "@lotus/zk/artifacts";
 import type { GatewayConfig, GatewayIdentity } from "../lib/identities.ts";
 import { identityId } from "../lib/identities.ts";
@@ -185,6 +191,50 @@ describe("LOTUS Fabric network", { skip }, () => {
     assert.equal(view.stocks.find((s: { lotId: string }) => s.lotId === lot.id).available, "40");
     assert.equal(view.permits.find((p: { id: string }) => p.id === permit.id).balance, "10");
 
+    const relay = gateways.contract(
+      config.identities["anonymous-relay"]!,
+      SMOKE_CHANNEL,
+      config.chaincode,
+    );
+    const fillAsStranger = () =>
+      run(pharmacy.contract, "dispense", {
+        lotId: lot.id,
+        permitId: permit.id,
+        permitSecret: credential.permitSecret,
+        quantity: "1",
+        commitment: commitmentAt(newPatientSecret(), 0).toString(),
+      });
+    const seal = async () => {
+      const pending = decode(await operatorSmoke.evaluateTransaction("PendingFills"));
+      const commitments = pending
+        .filter((leaf: { lotId: string }) => leaf.lotId === lot.id)
+        .map((leaf: { commitment: string }) => leaf.commitment);
+      await run(relay, "seal", { lotId: lot.id, commitments });
+      const { leaves } = decode(await operatorSmoke.evaluateTransaction("PublicFeed"));
+      return (leaves as { lotId: string; commitment: string; leafIndex: number }[])
+        .filter((leaf) => leaf.lotId === lot.id)
+        .sort((a, b) => a.leafIndex - b.leafIndex)
+        .map((leaf) => leaf.commitment);
+    };
+
+    for (let fill = 0; fill < 3; fill++) await fillAsStranger();
+    const small = await seal();
+    assert.equal(small.length, 4);
+    await assert.rejects(
+      run(relay, "report", {
+        lotId: lot.id,
+        segment: 0,
+        root: new LotMerkleTree(small).root.toString(),
+        severity: 2,
+        nullifierHash: "7",
+        reportDigest: "a".repeat(64),
+        documentId: "floor-check",
+        proof: {},
+      }),
+      domainError("ANONYMITY_FLOOR"),
+    );
+    await fillAsStranger();
+
     const { recall } = await run(regulator.contract, "recall", {
       lotId: lot.id,
       classification: 2,
@@ -202,26 +252,22 @@ describe("LOTUS Fabric network", { skip }, () => {
       domainError("LOT_RECALLED"),
     );
 
+    // The last fill is sealed after the recall, which must not stop it responding.
+    const leaves = await seal();
+    assert.equal(leaves.length, 5);
     const feed = decode(await operatorSmoke.evaluateTransaction("PublicFeed"));
-    const leaves = feed.leaves
-      .filter((l: { lotId: string }) => l.lotId === lot.id)
-      .sort((a: { leafIndex: number }, b: { leafIndex: number }) => a.leafIndex - b.leafIndex);
+    assert.equal(feed.anonymityFloor, 5);
     const proved = await proveMembership({
       snarkjs,
       wasm: artifacts.wasm,
       zkey: artifacts.zkey,
       secret: patient,
       index: 0,
-      leaves: leaves.map((l: { commitment: string }) => l.commitment),
-      leafIndex: 0,
+      leaves,
+      leafIndex: leaves.indexOf(commitmentAt(patient, 0).toString()),
       externalNullifier: topic(feed.network, "ack", recall.id),
       signalHash: signal("ack", 2),
     });
-    const relay = gateways.contract(
-      config.identities["anonymous-relay"]!,
-      SMOKE_CHANNEL,
-      config.chaincode,
-    );
     const acknowledgement = {
       recallId: recall.id,
       lotId: lot.id,

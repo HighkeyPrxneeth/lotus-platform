@@ -47,6 +47,14 @@ export class SqliteRepository implements Repository {
     this.write(key, value);
   }
 
+  remove(key: string): void {
+    this.db.prepare("DELETE FROM entities WHERE key=?").run(key);
+  }
+
+  async delete(key: string): Promise<void> {
+    this.remove(key);
+  }
+
   async list<T>(prefix: string): Promise<Record<string, T>> {
     const upper = prefixUpperBound(prefix);
     const rows = (

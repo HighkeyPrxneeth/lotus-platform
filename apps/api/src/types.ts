@@ -15,6 +15,7 @@ export type {
   LedgerDocument,
   Lot,
   Organization,
+  PendingLeaf,
   PublicFeed,
   Recall,
   Repository,

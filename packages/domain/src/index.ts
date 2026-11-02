@@ -1,5 +1,5 @@
 export { execute } from "./execute.ts";
-export { COMMANDS } from "./commands/index.ts";
+export { ANONYMITY_FLOOR, COMMANDS } from "./commands/index.ts";
 export type {
   CommandContext,
   CommandHandler,
@@ -18,6 +18,7 @@ export {
   snapshotPrefixes,
   PUBLIC_FEED_PREFIXES,
   type Entities,
+  type LotView,
   type PublicFeed,
   type PublicFeedOptions,
   type PublicLot,

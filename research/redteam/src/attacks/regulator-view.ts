@@ -34,7 +34,11 @@ export async function regulatorView(world: RecalledLotWorld): Promise<AttackResu
   const { ledger, regulator } = world;
   const views = {
     regulatorSnapshot: await snapshot(ledger.repo, regulator.actor),
-    publicFeed: await publicFeed(ledger.repo, { network: NETWORK, checkedAt: ledger.clock }),
+    publicFeed: await publicFeed(ledger.repo, {
+      network: NETWORK,
+      checkedAt: ledger.clock,
+      anonymityFloor: 5,
+    }),
   };
   const occurrences = flatten(views, "", []);
 
@@ -66,7 +70,8 @@ export async function regulatorView(world: RecalledLotWorld): Promise<AttackResu
     ),
   ];
   const commitmentsOnlyInLeaves = commitmentPaths.every(
-    (path) => path === ".publicFeed.leaves[].commitment",
+    (path) =>
+      path === ".publicFeed.leaves[].commitment" || path === ".publicFeed.pending[].commitment",
   );
   if (!commitmentsOnlyInLeaves)
     leaks.push(`commitments exposed outside the public leaves: ${commitmentPaths.join(", ")}`);

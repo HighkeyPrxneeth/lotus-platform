@@ -153,9 +153,6 @@ export interface Receipt {
   region: number;
   quantity: string;
   commitment: string;
-  leafIndex: number;
-  segment: number;
-  root: string;
   at: number;
 }
 
@@ -311,13 +308,21 @@ export interface PublicLeaf {
   segment: number;
 }
 
+/** A fill that is public but not yet in its lot's tree. */
+export interface PendingLeaf {
+  lotId: string;
+  commitment: string;
+}
+
 export interface PublicFeed {
   lots: PublicLot[];
   recalls: PublicRecall[];
   leaves: PublicLeaf[];
+  pending: PendingLeaf[];
   roots: { key: string }[];
   network: string;
   checkedAt: number;
+  anonymityFloor: number;
   receiptKey: JsonWebKey;
 }
 

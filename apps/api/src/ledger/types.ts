@@ -3,6 +3,7 @@ import type {
   Actor,
   CommandResult,
   DomainOptions,
+  PendingLeaf,
   PublicFeed,
   RegisteredActor,
   Snapshot,
@@ -55,6 +56,8 @@ export interface Ledger {
   ): Promise<CommandResult>;
   snapshot(actor: Actor): Promise<Snapshot>;
   publicFeed(): Promise<PublicFeed>;
+  /** Fills waiting to be sealed, read directly so the sealer needn't load the whole feed. */
+  pendingFills(): Promise<PendingLeaf[]>;
   /** Reads one entity. Fabric serves only the public projection of lots, orgs and documents. */
   get<T>(key: string, actor?: Actor): Promise<T | null>;
   /** The scope /api/public/verify reads custody through. */

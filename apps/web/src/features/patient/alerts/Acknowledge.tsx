@@ -1,9 +1,9 @@
-import { CircleCheck, Info } from "lucide-react";
+import { CircleCheck, Hourglass, Info, ShieldAlert } from "lucide-react";
 import { useCallback, useState } from "react";
 import { Callout, cn } from "@/design";
 import type { MessageKey } from "@/lib/i18n";
 import { membership } from "@/lib/patient/proofs";
-import type { AffectedRecall } from "@/lib/patient/recalls";
+import { readiness, type AffectedRecall } from "@/lib/patient/recalls";
 import { useRecallCheck } from "../recall-context";
 import { BigButton } from "../ui";
 import { useT, useVault, useWallet } from "../vault-context";
@@ -22,7 +22,7 @@ export function Acknowledge({ recall, records }: AffectedRecall) {
   const t = useT();
   const wallet = useWallet();
   const { update } = useVault();
-  const { refresh } = useRecallCheck();
+  const { feed, refresh } = useRecallCheck();
   const [action, setAction] = useState<1 | 2 | 3 | null>(null);
   const [missing, setMissing] = useState(false);
 
@@ -54,13 +54,29 @@ export function Acknowledge({ recall, records }: AffectedRecall) {
     );
   }
 
+  // Any one fill can back the proof, so a sealed one is preferred over a pending one.
+  const record = records.find((entry) => entry.leafIndex !== undefined) ?? records[0]!;
+  const status = feed ? readiness(record, feed) : null;
+  if (status?.state === "sealing")
+    return (
+      <Callout tone="neutral" icon={<Hourglass aria-hidden />} title={t("responseSealingTitle")}>
+        {t("responseSealingBody")}
+      </Callout>
+    );
+  if (status?.state === "small")
+    return (
+      <Callout tone="neutral" icon={<ShieldAlert aria-hidden />} title={t("responseSmallTitle")}>
+        {t("ackSmallBody", { floor: status.floor })}
+      </Callout>
+    );
+
   const submit = () => {
     if (!action) return setMissing(true);
     void run(async (setStage) => {
-      const feed = await refresh();
-      if (!feed) throw new Error(t("noCheckBody"));
+      const latest = await refresh();
+      if (!latest) throw new Error(t("noCheckBody"));
       setStage("proving");
-      return membership(wallet, records[0]!, feed, "ack", action);
+      return membership(wallet, record, latest, "ack", action);
     });
   };
 

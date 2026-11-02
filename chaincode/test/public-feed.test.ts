@@ -25,8 +25,6 @@ const entities: Record<string, object> = {
     recallId: "recall-1",
     manufacturerId: "maker",
     quantity: "1000",
-    dispensedUnits: "20",
-    dispenseRecords: 2,
     reportCount: 1,
     severitySum: 3,
     safetySignal: true,
@@ -42,7 +40,6 @@ const entities: Record<string, object> = {
     documentId: null,
     issuedAt: 20,
     regulatorId: "authority",
-    cutoffRecords: 2,
     acks: 1,
     actions: { 1: 1 },
     fromSignal: true,
@@ -57,8 +54,9 @@ const entities: Record<string, object> = {
     region: 1,
     orgId: "pharmacy",
   },
+  "pending:lot-1:456": { lotId: "lot-1", commitment: "456", unexpectedPrivateField: "hidden" },
   "root:lot-1:0:123": { at: 11, size: 1, unexpectedPrivateField: "hidden" },
-  configuration: { network: "test-network" },
+  configuration: { network: "test-network", anonymityFloor: 5 },
   "identity:Org1MSP:test-identity": { actorId: "operator" },
   "actor:operator": { id: "operator", role: "operator", active: true, orgId: null },
 };
@@ -90,9 +88,11 @@ const expected = {
     },
   ],
   leaves: [{ lotId: "lot-1", commitment: "123", leafIndex: 0, segment: 0 }],
+  pending: [{ lotId: "lot-1", commitment: "456" }],
   roots: [{ key: "root:lot-1:0:123" }],
   network: "test-network",
   checkedAt: 200000,
+  anonymityFloor: 5,
 };
 
 const bytes = (value: object) => Buffer.from(JSON.stringify(value));
@@ -110,7 +110,7 @@ const ctx = {
 
 it("Fabric PublicFeed uses the same allow-list and manufacturer resolution as the local feed", async () => {
   assert.deepEqual(
-    projectPublicFeed(entities, { network: "test-network", checkedAt: 200000 }),
+    projectPublicFeed(entities, { network: "test-network", checkedAt: 200000, anonymityFloor: 5 }),
     expected,
   );
   assert.deepEqual(await new Lotus().PublicFeed(ctx), expected);

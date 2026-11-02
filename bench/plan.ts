@@ -6,7 +6,7 @@
  * earlier run's state, so fixed rates would mean something different on every run. Their rates
  * are shares of the capacity probed just before the rounds start.
  */
-export const WORKERS = 4;
+export const WORKERS = Number(process.env.LOTUS_BENCH_WORKERS ?? 4);
 export const DEFAULT_SECONDS = 20;
 
 /** Lots each worker cycles through in the pooled dispense rounds. */
@@ -74,12 +74,12 @@ const WRITES: Spec[] = [
     name: tpsName(rate),
     description: "registerLot submit",
   })),
-  ...[fixed(4), fixed(8)].map((rate) => ({
+  ...[fixed(4), fixed(8), fixed(16)].map((rate) => ({
     kind: "dispense" as const,
     slots: "shared" as const,
     rate,
     name: tpsName(rate),
-    description: "dispense on one lot shared by four pharmacies",
+    description: "dispense on one lot shared by every worker's pharmacy",
   })),
   ...[fixed(4), fixed(8)].map((rate) => ({
     kind: "dispense" as const,

@@ -19,7 +19,14 @@ export async function startService(
   options: Partial<Config> = {},
 ): Promise<Running> {
   const dataDir = mkdtempSync(join(tmpdir(), "lotus-api-test-"));
-  const service = createApp({ dataDir, webDist: null, ...options });
+  // Tests seal explicitly and set their own floor, so a run never races the background sealer.
+  const service = createApp({
+    dataDir,
+    webDist: null,
+    sealIntervalMs: 0,
+    anonymityFloor: 1,
+    ...options,
+  });
   const server = await new Promise<import("node:http").Server>((done) => {
     const listening = service.app.listen(0, "127.0.0.1", () => done(listening));
   });

@@ -27,6 +27,7 @@ test("registering a lot credits the manufacturer's available stock", async () =>
     dispensed: "0",
     returned: "0",
     shrinkage: "0",
+    fills: 0,
   });
 });
 

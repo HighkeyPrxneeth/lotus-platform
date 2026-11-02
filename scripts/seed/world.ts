@@ -3,7 +3,7 @@ import { resolve } from "node:path";
 import { commitmentAt, newPatientSecret, newPermit } from "@lotus/zk";
 import { apiClient, type ApiClient } from "./client.ts";
 
-export const PASSWORD = "Lotus-demo-passphrase-2026";
+export const PASSWORD = process.env.LOTUS_DEMO_PASSWORD ?? "Lotus-demo-passphrase-2026";
 export const operatorEmail = "operator@lotus.test";
 export const staffEmail = (name: string) => `${name.toLowerCase()}@lotus.test`;
 export const demoDataDir = resolve(".lotus-demo-data");
@@ -233,7 +233,7 @@ export async function seedWorld(base: string): Promise<World> {
     ["Summit", 9],
   ] as const)
     await dispense(world, pharmacy, lots.recalled, records);
-  await dispense(world, "Northside", lots.underReview, 4);
+  await dispense(world, "Northside", lots.underReview, 5);
   for (const [pharmacy, records] of [
     ["Northside", 6],
     ["Harbour", 2],

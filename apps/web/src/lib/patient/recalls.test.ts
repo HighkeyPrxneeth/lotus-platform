@@ -1,7 +1,14 @@
 import { commitmentAt } from "@lotus/zk";
 import { describe, expect, it } from "vitest";
 import type { PublicFeed, PublicLot, PublicRecall } from "@/lib/api/types";
-import { affectedRecalls, discover, matching, medicines, publicNotices } from "./recalls";
+import {
+  affectedRecalls,
+  discover,
+  matching,
+  medicines,
+  publicNotices,
+  readiness,
+} from "./recalls";
 import { newWallet, type Wallet } from "./vault";
 
 const wallet: Wallet = { ...newWallet(), secret: "123456789", nextIndex: 3, issuedIndices: [0, 2] };
@@ -27,6 +34,51 @@ const recall = (id: string, lotId: string): PublicRecall => ({
   reason: "Particulate matter",
   instructions: "Contact your pharmacy.",
   issuedAt: 0,
+});
+
+describe("fills waiting to be sealed", () => {
+  const pending = [{ lotId: "a", commitment: commitment(0) }];
+  const leaf = (leafIndex: number) => ({
+    lotId: "a",
+    commitment: `${leafIndex}`,
+    leafIndex,
+    segment: 0,
+  });
+
+  it("matches a pending fill, so a recall still reaches the patient before it is sealed", () => {
+    const feed = { leaves: [], pending, recalls: [recall("r1", "a")], lots: [lot("a", "r1")] };
+    const mine = matching(wallet, feed);
+    expect(mine).toEqual([{ ...pending[0], index: 0 }]);
+    expect(affectedRecalls(mine, feed)).toHaveLength(1);
+  });
+
+  it("finds a restored patient's pending fill", () => {
+    const restored = { ...wallet, nextIndex: 0, issuedIndices: [] };
+    expect(discover(restored, { leaves: [], pending }).issuedIndices).toEqual([0]);
+  });
+
+  it("tolerates a saved feed with no pending list", () => {
+    expect(matching(wallet, { leaves: [] })).toEqual([]);
+  });
+
+  it("holds a proof until the fill is sealed", () => {
+    const record = { ...pending[0]!, index: 0 };
+    expect(readiness(record, { leaves: [], anonymityFloor: 5 })).toEqual({ state: "sealing" });
+  });
+
+  it("holds a proof while the segment is below the floor, and counts only that lot", () => {
+    const record = { lotId: "a", commitment: "0", index: 0, leafIndex: 0, segment: 0 };
+    const four = [0, 1, 2, 3].map(leaf);
+    const other = { lotId: "b", commitment: "9", leafIndex: 0, segment: 0 };
+    expect(readiness(record, { leaves: [...four, other], anonymityFloor: 5 })).toEqual({
+      state: "small",
+      records: 4,
+      floor: 5,
+    });
+    expect(readiness(record, { leaves: [...four, leaf(4)], anonymityFloor: 5 })).toEqual({
+      state: "ready",
+    });
+  });
 });
 
 describe("recall matching", () => {

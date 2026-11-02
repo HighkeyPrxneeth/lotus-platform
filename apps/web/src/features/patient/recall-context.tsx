@@ -25,6 +25,8 @@ import { cacheFeed, cachedFeed } from "@/lib/patient/vault";
 import { useVault, useWallet } from "./vault-context";
 
 const POLL_MS = 30_000;
+/** Only while one of this patient's own fills waits to be sealed, which takes seconds. */
+const SEALING_POLL_MS = 3_000;
 
 export type CheckState = "checking" | "fresh" | "stale" | "none";
 
@@ -88,6 +90,13 @@ export function RecallProvider({ children }: { children: ReactNode }) {
     const result = await refetch();
     return result.data ?? client.getQueryData<PublicFeed>(queryKeys.publicFeed) ?? null;
   }, [client, refetch]);
+
+  const sealing = mine.some((record) => record.leafIndex === undefined);
+  useEffect(() => {
+    if (!sealing) return;
+    const timer = setInterval(() => void refetch(), SEALING_POLL_MS);
+    return () => clearInterval(timer);
+  }, [refetch, sealing]);
 
   const value = useMemo<RecallCheck>(() => {
     const state: CheckState = isError

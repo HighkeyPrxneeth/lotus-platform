@@ -4,6 +4,7 @@ import type { DomainEvent } from "./model.ts";
 export interface Repository {
   get<T>(key: string): Promise<T | null>;
   put(key: string, value: unknown): Promise<void>;
+  delete(key: string): Promise<void>;
   /** All entities whose key starts with `prefix` (for example "lot:"), keyed by full key. */
   list<T>(prefix: string): Promise<Record<string, T>>;
 }
@@ -15,6 +16,7 @@ export interface Repository {
 export interface CommandStore {
   get(key: string): unknown;
   put(key: string, value: unknown): unknown;
+  delete(key: string): unknown;
 }
 
 /**
@@ -42,11 +44,18 @@ export class WorkingState {
     this.writes.set(key, structuredClone(value));
   }
 
+  /** Staged like a write: a deleted key reads as absent until `flush` removes it. */
+  delete(key: string): void {
+    this.cache.set(key, null);
+    this.writes.set(key, undefined);
+  }
+
   event(type: string, data: Record<string, unknown>): void {
     this.events.push({ type, ...data });
   }
 
   async flush(): Promise<void> {
-    for (const [key, value] of this.writes) await this.repo.put(key, value);
+    for (const [key, value] of this.writes)
+      await (value === undefined ? this.repo.delete(key) : this.repo.put(key, value));
   }
 }

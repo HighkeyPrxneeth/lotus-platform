@@ -4,10 +4,10 @@ import {
   execute,
   type ActorIdentity,
   type CommandReceipt,
-  type DispenseReceipt,
   type Leaf,
   type Lot,
   type Organization,
+  type PendingLeaf,
   type Permit,
   type Recall,
   type Repository,
@@ -35,6 +35,10 @@ class MemoryRepository implements Repository {
 
   async put(key: string, value: unknown): Promise<void> {
     this.#entries.set(key, structuredClone(value));
+  }
+
+  async delete(key: string): Promise<void> {
+    this.#entries.delete(key);
   }
 
   async list<T>(prefix: string): Promise<Record<string, T>> {
@@ -71,7 +75,13 @@ export class Ledger {
     payload: Record<string, unknown>,
   ): Promise<CommandReceipt & T> {
     const requestId = `redteam-${String(++this.#sequence).padStart(6, "0")}`;
-    const options = { now: this.clock, network: NETWORK, signalThreshold: 2, verificationKey };
+    const options = {
+      now: this.clock,
+      network: NETWORK,
+      signalThreshold: 2,
+      anonymityFloor: 1,
+      verificationKey,
+    };
     return execute(this.repo, actor, command, payload, requestId, options) as Promise<
       CommandReceipt & T
     >;
@@ -104,6 +114,13 @@ export class Ledger {
       quantity,
     });
     await this.run(to.actor, "receive", { shipmentId: shipment.id, action: "accept" });
+  }
+
+  /** Folds a lot's pending fills into its tree, as the API's sealer does. */
+  async seal(lotId: string): Promise<void> {
+    const pending = await this.repo.list<PendingLeaf>(`pending:${lotId}:`);
+    const commitments = Object.values(pending).map((leaf) => leaf.commitment);
+    if (commitments.length) await this.run(RELAY, "seal", { lotId, commitments });
   }
 
   /** Public leaves of one lot segment, ordered by leaf index, as patients download them. */
@@ -156,7 +173,7 @@ export async function recalledLot(
   await ledger.deliver(maker, distributor, lot.id, "500");
   await ledger.deliver(distributor, pharmacy, lot.id, "200");
 
-  const dispenses: PatientDispense[] = [];
+  const filled: Omit<PatientDispense, "leafIndex">[] = [];
   for (const { secret, count } of doses) {
     for (let index = 0; index < count; index++) {
       const { permitSecret, holderCommit } = newPermit();
@@ -167,20 +184,22 @@ export async function recalledLot(
         holderCommit,
       });
       ledger.clock += 600;
-      const { receipt } = await ledger.run<{ receipt: DispenseReceipt }>(
-        pharmacy.actor,
-        "dispense",
-        {
-          lotId: lot.id,
-          permitId: permit.id,
-          permitSecret,
-          quantity: "1",
-          commitment: commitmentAt(secret, index).toString(),
-        },
-      );
-      dispenses.push({ secret, index, leafIndex: receipt.leafIndex, permitSecret });
+      await ledger.run(pharmacy.actor, "dispense", {
+        lotId: lot.id,
+        permitId: permit.id,
+        permitSecret,
+        quantity: "1",
+        commitment: commitmentAt(secret, index).toString(),
+      });
+      filled.push({ secret, index, permitSecret });
     }
   }
+  await ledger.seal(lot.id);
+  const leaves = await ledger.leaves(lot.id);
+  const dispenses = filled.map((fill) => ({
+    ...fill,
+    leafIndex: leaves.indexOf(commitmentAt(fill.secret, fill.index).toString()),
+  }));
 
   ledger.clock += DAY;
   const { recall } = await ledger.run<{ recall: Recall }>(regulator.actor, "recall", {

@@ -239,7 +239,7 @@ test(
     for (const { result } of shipped)
       await pharmacy.staff.command("receive", { shipmentId: result.shipment.id, action: "accept" });
 
-    // Fills carry permit secrets, so these collide on the lot's tree through the Fabric Gateway.
+    // Fills carry permit secrets, so these go through the Fabric Gateway, and write no shared key.
     const secrets = Array.from({ length: 4 }, () => hexlify(randomBytes(32)));
     const permits: string[] = [];
     for (const secret of secrets) {
@@ -268,10 +268,8 @@ test(
       [200, 200, 200, 200],
       JSON.stringify(filled.map((reply) => reply.error)),
     );
-    assert.deepEqual(
-      filled.map((reply) => reply.result.receipt.leafIndex).sort(),
-      [0, 1, 2, 3],
-      "each fill took its own leaf",
-    );
+    await running.service.sealer.flush();
+    const feed = await (running.service.ledger as FabricLedger).pendingFills();
+    assert.equal(feed.filter((leaf) => leaf.lotId === lotId).length, 0, "every fill was sealed");
   },
 );

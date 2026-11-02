@@ -1,16 +1,8 @@
 import { FIELD } from "../crypto.ts";
 import { fail } from "../errors.ts";
-import { leafKey, rootKey, stockKey, treeKey } from "../keys.ts";
+import { pendingKey, stockKey } from "../keys.ts";
 import { liveLot, loadStock } from "../lookups.ts";
-import type {
-  DispenseReceipt,
-  Leaf,
-  Organization,
-  Permit,
-  RootRecord,
-  TreeSegment,
-} from "../model.ts";
-import { appendLeaf, emptySegment, SEGMENT_CAPACITY } from "../segments.ts";
+import type { DispenseReceipt, Organization, PendingLeaf, Permit } from "../model.ts";
 import { adjust } from "../stock.ts";
 import { FIELD_DECIMAL, quantity, requireRole, type Payload } from "../validation.ts";
 import type { CommandContext, CommandResult } from "./context.ts";
@@ -51,8 +43,9 @@ const asPayload = (item: unknown): Payload =>
   item !== null && typeof item === "object" ? (item as Payload) : {};
 
 /**
- * One fill against a permit. The patient's one-time code is a Poseidon commitment that becomes
- * the next leaf of the lot's Merkle tree; it is recorded once (`used:`) and carries no identity.
+ * One fill against a permit. The patient's one-time code is a Poseidon commitment, recorded once
+ * (`used:`) with no identity. It waits under its own key until `seal` folds it into the lot's tree,
+ * so fills write nothing shared and concurrent fills on one lot can't conflict.
  */
 async function dispenseOne(
   { tx, actor, now }: CommandContext,
@@ -102,6 +95,7 @@ async function dispenseOne(
   fail(BigInt(stock.inbound) > 0n, "LOT_NOT_RECEIVED", "Your pharmacy has not accepted this lot.");
   adjust(stock, "available", -units);
   adjust(stock, "dispensed", units);
+  stock.fills++;
   // Closure: a pharmacy can never account for more units than it ever accepted.
   fail(
     BigInt(stock.dispensed) + BigInt(stock.returned) + BigInt(stock.shrinkage) <=
@@ -112,16 +106,6 @@ async function dispenseOne(
   permit.balance = (BigInt(permit.balance) - units).toString();
   permit.boundOrgId = actor.orgId;
 
-  let segment = lot.currentSegment;
-  let tree = (await tx.get<TreeSegment>(treeKey(lot.id, segment))) || emptySegment();
-  if (tree.size >= SEGMENT_CAPACITY) {
-    segment++;
-    lot.currentSegment = segment;
-    tree = emptySegment();
-  }
-  const leafIndex = appendLeaf(tree, BigInt(commitmentText));
-  const root = tree.root!;
-
   const organization = (await tx.get<Organization>(`org:${actor.orgId}`))!;
   const receipt: DispenseReceipt = {
     id,
@@ -131,23 +115,14 @@ async function dispenseOne(
     region: organization.region,
     quantity: units.toString(),
     commitment: commitmentText,
-    leafIndex,
-    segment,
-    root,
     at: now,
   };
-  lot.dispensedUnits = (BigInt(lot.dispensedUnits) + units).toString();
-  lot.dispenseRecords++;
-  const rootRecord: RootRecord = { at: now, size: tree.size };
-  const leaf: Leaf = { lotId: lot.id, commitment: commitmentText, leafIndex, segment };
+  const pending: PendingLeaf = { lotId: lot.id, commitment: commitmentText };
   tx.put(`permit:${permit.id}`, permit);
   tx.put(stockKey(lot.id, actor.orgId), stock);
-  tx.put(`lot:${lot.id}`, lot);
-  tx.put(treeKey(lot.id, segment), tree);
-  tx.put(rootKey(lot.id, segment, root), rootRecord);
   tx.put(`used:${commitmentText}`, { receiptId: id });
   tx.put(`receipt:${id}`, receipt);
-  tx.put(leafKey(lot.id, segment, leafIndex), leaf);
+  tx.put(pendingKey(lot.id, commitmentText), pending);
   tx.event("Dispensed", { receiptId: id, lotId: lot.id });
   return receipt;
 }

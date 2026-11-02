@@ -1,5 +1,6 @@
 // `npm run bench`: checks the network, prepares fixtures on lotus-smoke, runs Caliper and writes
-// the results to test-results/caliper/<run-id>/. Options: --seconds <n> per round (default 20).
+// the results to test-results/caliper/<run-id>/. Options: --seconds <n> per round (default 20),
+// --rounds <prefix> to run only the rounds whose label starts with it.
 import { execFileSync, spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { createWriteStream, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -16,6 +17,7 @@ import { probeReads } from "./probe.ts";
 import { reconcile } from "./reconcile.ts";
 import { failureCauses, resultsTable, roundResult } from "./report.ts";
 import { startCpuSampler } from "./sampler.ts";
+import { startSealer } from "./sealer.ts";
 
 const BENCH_DIR = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(BENCH_DIR, "..");
@@ -84,7 +86,9 @@ function launchCaliper(dir: string, network: string, benchmark: string) {
 }
 
 async function main() {
-  const { values } = parseArgs({ options: { seconds: { type: "string" } } });
+  const { values } = parseArgs({
+    options: { seconds: { type: "string" }, rounds: { type: "string" } },
+  });
   const seconds = Number(values.seconds ?? DEFAULT_SECONDS);
   if (!Number.isInteger(seconds) || seconds < 1) throw new Error("--seconds is a whole number.");
 
@@ -108,12 +112,17 @@ async function main() {
     `Probed ${capacity.feedTps.toFixed(1)} feeds/s and ${capacity.snapshotTps.toFixed(1)} ` +
       `snapshots/s on ${capacity.lots} lots, ${capacity.leaves} leaves`,
   );
-  const plan = buildPlan(seconds, capacity);
+  const plan = buildPlan(seconds, capacity).filter((round) =>
+    round.label.startsWith(values.rounds ?? ""),
+  );
+  if (!plan.length) throw new Error(`No round starts with "${values.rounds}".`);
   const { network, benchmark } = writeCaliperConfig(config, plan, fixture, staff, dir, BENCH_DIR);
 
   step(`Fixtures ready; running ${plan.length} rounds of about ${seconds}s`);
   const sampler = startCpuSampler(WATCHED_CONTAINERS);
+  const sealer = startSealer(config);
   await launchCaliper(dir, network, benchmark);
+  const sealing = await sealer.stop();
   const samples = await sampler.stop();
 
   const causes = failureCauses(dir);
@@ -128,6 +137,7 @@ async function main() {
     capacity,
     ledgerAfter: after,
     reconciliation,
+    sealing,
     results,
   };
   const table = resultsTable(results);
@@ -136,6 +146,7 @@ async function main() {
   console.log(`\n${table}\n`);
   console.log(`Ledger after the run: ${after.lots} lots, ${after.leaves} leaves`);
   console.log(`Reconciliation: ${JSON.stringify(reconciliation)}`);
+  console.log(`Sealing: ${JSON.stringify(sealing)}`);
   step(`Done. Report: ${join(dir, "report.html")}`);
   const wrong = results.reduce((sum, result) => sum + result.wrongAnswers, 0);
   if (!reconciliation.matches || wrong)
@@ -145,8 +156,8 @@ async function main() {
 main().then(
   // snarkjs, pulled in through @lotus/zk, keeps a worker-backed curve alive.
   () => process.exit(0),
-  (error: Error) => {
-    console.error(error.message);
+  (error: Error & { details?: { message: string }[] }) => {
+    console.error([error.message, ...(error.details ?? []).map((d) => d.message)].join("\n"));
     process.exit(1);
   },
 );

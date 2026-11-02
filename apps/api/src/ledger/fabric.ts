@@ -1,12 +1,14 @@
 import { createHash } from "node:crypto";
 import type { DatabaseSync } from "node:sqlite";
 import { setTimeout as delay } from "node:timers/promises";
+import { ANONYMITY_FLOOR } from "@lotus/domain";
 import { canonical } from "@lotus/domain/crypto";
 import type {
   Actor,
   CommandResult,
   DomainOptions,
   Organization,
+  PendingLeaf,
   PublicFeed,
   Snapshot,
 } from "../types.ts";
@@ -122,6 +124,7 @@ export class FabricLedger implements Ledger {
     this.options = {
       network: this.connection.config.network,
       signalThreshold: 3,
+      anonymityFloor: ANONYMITY_FLOOR,
       verificationKey: loadVerificationKey(),
     };
     this.source = new FabricActivitySource({
@@ -257,6 +260,10 @@ export class FabricLedger implements Ledger {
       });
     }
     return this.cachedFeed.value;
+  }
+
+  pendingFills() {
+    return this.evaluate<PendingLeaf[]>(this.config.publicReader, "PendingFills");
   }
 
   get<T>(key: string, actor: Actor = this.config.publicReader) {

@@ -297,7 +297,7 @@ async function sandboxJourney(browser: Browser) {
   await page.getByRole("button", { name: "Replay exact lots" }).click();
   await expectText(page, "Product code vs exact lot");
   const summary = await page.getByText(/Lot-level scope left/).innerText();
-  assert.match(summary, /left 4 dispense records/);
+  assert.match(summary, /left 5 dispense records/);
   await context.close();
   console.log(`  ${summary}`);
 }

@@ -34,8 +34,6 @@ export interface VaultReceipt {
   lotId: string;
   quantity: string;
   commitment: string;
-  leafIndex: number;
-  segment: number;
   at: number;
 }
 

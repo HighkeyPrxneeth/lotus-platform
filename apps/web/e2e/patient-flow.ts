@@ -119,7 +119,10 @@ function watch(page: Page, label: string) {
   page.on("pageerror", (error) => problems.push(`${label}: page error: ${error.message}`));
 }
 
-async function newApp(browser: Browser, label: string): Promise<{ context: BrowserContext; page: Page }> {
+async function newApp(
+  browser: Browser,
+  label: string,
+): Promise<{ context: BrowserContext; page: Page }> {
   const context = await browser.newContext({
     viewport: { width: 390, height: 844 },
     deviceScaleFactor: 2,
@@ -181,7 +184,7 @@ async function lockAndUnlock(page: Page) {
   await tab(page, "Settings").click();
   await page.getByRole("heading", { name: "Settings" }).waitFor();
   await capture(page, "09-settings");
-  await button(page, "Lock", ).first().click();
+  await button(page, "Lock").first().click();
   await page.getByRole("heading", { name: "Welcome back" }).waitFor();
   await page.getByLabel("Passphrase", { exact: true }).fill("not the passphrase");
   await button(page, "Unlock").click();
@@ -259,7 +262,11 @@ async function arrangeGuardians(page: Page) {
     const input = page.getByLabel(`Guardian ${position + 1}`);
     await input.fill(name);
     await input.blur();
-    await page.getByTestId("guardian").nth(position).getByRole("button", { name: "Hand over" }).click();
+    await page
+      .getByTestId("guardian")
+      .nth(position)
+      .getByRole("button", { name: "Hand over" })
+      .click();
     await page.getByText(`Share for ${name}`).waitFor();
     if (position === 0) await capture(page, "20-guardian-handover");
     await button(page, "Copy link").click();
@@ -378,7 +385,10 @@ async function guardianAccepts(browser: Browser, link: string, label: string, fi
     await page.goto(`${web}/guardian`);
     await page.getByText("You aren't holding a share").waitFor();
     await capture(page, "33-guardian-empty");
-    await page.getByRole("navigation", { name: "Guardian" }).getByRole("link", { name: "Accept" }).click();
+    await page
+      .getByRole("navigation", { name: "Guardian" })
+      .getByRole("link", { name: "Accept" })
+      .click();
     await page.getByRole("heading", { name: "Accept a share" }).waitFor();
     await capture(page, "34-guardian-accept");
   }
@@ -409,7 +419,10 @@ async function recover(browser: Browser, shares: string[], backupPath: string, l
   const { context, page } = await newApp(browser, "recovery");
   await page.goto(`${web}/patient/recovery`);
   await page.getByRole("heading", { name: "Recover your vault" }).waitFor();
-  await page.getByText("Your records stay on this device").waitFor({ state: "detached" }).catch(() => undefined);
+  await page
+    .getByText("Your records stay on this device")
+    .waitFor({ state: "detached" })
+    .catch(() => undefined);
   await capture(page, "39-recovery");
   await pasteInto(page, "Paste the share 1", shares[0]!);
   await page.getByTestId("share-accepted").waitFor();
@@ -448,7 +461,7 @@ async function journey(browser: Browser, network: Network) {
   const lotA = await stockLot(network, "A24117");
   const lotB = await stockLot(network, "B24118");
 
-  // Another patient's fill, so the proof runs over a tree that isn't only ours.
+  // Other patients' fills, so the lot reaches the anonymity floor with ours.
   const stranger = newPermit();
   const strangerPermit = await network.prescriber.command("issuePermit", {
     code: lotA.code,
@@ -457,13 +470,14 @@ async function journey(browser: Browser, network: Network) {
     expiry: Math.floor(Date.now() / 1000) + 30 * 86_400,
     holderCommit: stranger.holderCommit,
   });
-  await network.pharmacy.command("dispense", {
-    lotId: lotA.id,
-    permitId: strangerPermit.result.permit.id,
-    permitSecret: stranger.permitSecret,
-    commitment: "1234567890123456789",
-    quantity: "10",
-  });
+  for (let fill = 0; fill < 4; fill++)
+    await network.pharmacy.command("dispense", {
+      lotId: lotA.id,
+      permitId: strangerPermit.result.permit.id,
+      permitSecret: stranger.permitSecret,
+      commitment: `123456789012345678${fill}`,
+      quantity: "5",
+    });
 
   const credential = newPermit();
   const issued = await network.prescriber.command("issuePermit", {
@@ -525,7 +539,10 @@ async function journey(browser: Browser, network: Network) {
   step("Lose the connection, then recover it");
   await offlineHome(page);
 
-  await page.getByRole("link", { name: /Settings/ }).first().click();
+  await page
+    .getByRole("link", { name: /Settings/ })
+    .first()
+    .click();
   await page.getByRole("link", { name: "How your privacy works" }).click();
   await page.getByRole("heading", { name: "How your privacy works" }).waitFor();
   await capture(page, "31-about");

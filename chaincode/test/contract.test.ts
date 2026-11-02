@@ -187,6 +187,7 @@ describe("Lotus contract", () => {
       "CommandResult",
       "EnrollIdentity",
       "Execute",
+      "PendingFills",
       "PublicFeed",
       "PublicObject",
       "Snapshot",

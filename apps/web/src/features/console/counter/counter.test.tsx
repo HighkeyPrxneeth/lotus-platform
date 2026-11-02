@@ -30,9 +30,6 @@ const receipt: SignedReceipt = {
   region: 1,
   quantity: "30",
   commitment: "987654321",
-  leafIndex: 0,
-  segment: 0,
-  root: "1234567890",
   at: 1_760_000_000,
 };
 

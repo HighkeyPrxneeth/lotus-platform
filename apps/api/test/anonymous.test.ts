@@ -25,6 +25,82 @@ const ACTIVITY_FIELDS = new Set([
   "status",
 ]);
 
+test("a real proof is refused below the anonymity floor and accepted at it", async (t) => {
+  t.after(() =>
+    (globalThis as { curve_bn128?: { terminate(): Promise<void> } }).curve_bn128?.terminate(),
+  );
+  const { base, service } = await startService(t, { anonymityFloor: 3 });
+  const workspace = await staffWorkspace(base);
+  const { staff } = workspace;
+  const anonymous = client(base);
+  const lot = await stockedLot(workspace);
+  const credential = newPermit();
+  const { permit } = (
+    await staff.Clinic.command("issuePermit", {
+      code: lot.code,
+      namespace: "NDC",
+      quantity: "60",
+      expiry: Math.floor(Date.now() / 1000) + 3600,
+      holderCommit: credential.holderCommit,
+    })
+  ).result;
+  const fill = (commitment: bigint) =>
+    staff["Pharmacy A"].command("dispense", {
+      lotId: lot.id,
+      permitId: permit.id,
+      permitSecret: credential.permitSecret,
+      quantity: "1",
+      commitment: commitment.toString(),
+    });
+  const secret = newPatientSecret();
+  await fill(commitmentAt(secret, 0));
+  await fill(commitmentAt(newPatientSecret(), 0));
+
+  async function report() {
+    await service.sealer.flush();
+    const feed = await anonymous.call("/public/feed");
+    assert.equal(feed.anonymityFloor, 3);
+    assert.equal(feed.pending.length, 0, "the sealer drained every fill");
+    const leaves = feed.leaves
+      .filter((leaf: { lotId: string }) => leaf.lotId === lot.id)
+      .map((leaf: { commitment: string }) => leaf.commitment);
+    const uploaded = await anonymous.call("/anonymous/upload", {
+      envelope: { v: 1, key: "a", iv: "b", data: randomUUID() },
+    });
+    const proved = await proveMembership({
+      snarkjs,
+      wasm: artifacts.wasm,
+      zkey: artifacts.zkey,
+      secret,
+      index: 0,
+      leaves,
+      leafIndex: leaves.indexOf(commitmentAt(secret, 0).toString()),
+      externalNullifier: topic(feed.network, "report", lot.id),
+      signalHash: signal("report", 2, uploaded.digest),
+    });
+    return anonymous.call("/anonymous/report", {
+      requestId: randomUUID(),
+      lotId: lot.id,
+      segment: 0,
+      root: proved.root.toString(),
+      nullifierHash: proved.nullifierHash.toString(),
+      proof: proved.proof,
+      severity: 2,
+      reportDigest: uploaded.digest,
+      documentId: uploaded.id,
+    });
+  }
+
+  const refused = await report();
+  assert.equal(refused.status, 400);
+  assert.equal(refused.error.code, "ANONYMITY_FLOOR");
+
+  await fill(commitmentAt(newPatientSecret(), 0));
+  const accepted = await report();
+  assert.equal(accepted.status, 200, JSON.stringify(accepted.error));
+  assert.equal(accepted.result.accepted, true);
+});
+
 test("anonymous proofs: encrypted reports, safety signal, recall and acknowledgement", async (t) => {
   t.after(() =>
     (globalThis as { curve_bn128?: { terminate(): Promise<void> } }).curve_bn128?.terminate(),
@@ -65,12 +141,13 @@ test("anonymous proofs: encrypted reports, safety signal, recall and acknowledge
     value: number,
     reportDigest = "",
     proofSecret = secret,
-    leafIndex = 0,
   ) {
+    await service.sealer.flush();
     const feed = await anonymous.call("/public/feed");
     const leaves = feed.leaves
       .filter((l: { lotId: string }) => l.lotId === lot.id)
       .map((l: { commitment: string }) => l.commitment);
+    const leafIndex = leaves.indexOf(commitmentAt(proofSecret, 0).toString());
     const proved = await proveMembership({
       snarkjs,
       wasm: artifacts.wasm,
@@ -149,18 +226,18 @@ test("anonymous proofs: encrypted reports, safety signal, recall and acknowledge
   await t.test(
     "incremental lot roots accept compressed real proofs and raise a threshold event once",
     async () => {
-      for (let leafIndex = 1; leafIndex <= 2; leafIndex++) {
+      for (let round = 1; round <= 2; round++) {
         const recipient = newPatientSecret();
         assert.equal((await dispense(recipient, 0)).status, 200);
         const payload = {
-          ...(await proof("report", 3, reportObject.digest, recipient, leafIndex)),
+          ...(await proof("report", 3, reportObject.digest, recipient)),
           documentId: reportObject.id,
         };
         const report = await anonymous.call("/anonymous/report", payload);
         assert.equal(report.status, 200);
         assert.equal(
           report.result.events.some((e: { type: string }) => e.type === "SafetySignal"),
-          leafIndex === 2,
+          round === 2,
         );
       }
       const current = await (service.ledger as LocalLedger).repository.get<Record<string, unknown>>(

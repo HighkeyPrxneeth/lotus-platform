@@ -1,12 +1,13 @@
 import { randomUUID } from "node:crypto";
 import type { DatabaseSync } from "node:sqlite";
-import { execute, publicFeed, snapshot } from "@lotus/domain";
+import { ANONYMITY_FLOOR, execute, publicFeed, snapshot } from "@lotus/domain";
 import { loadVerificationKey } from "@lotus/zk/artifacts";
 import type {
   Actor,
   CommandResult,
   DomainOptions,
   Organization,
+  PendingLeaf,
   RegisteredActor,
 } from "../types.ts";
 import { sha256 } from "../http/validation.ts";
@@ -41,12 +42,13 @@ export class LocalLedger implements Ledger {
   private readonly db: DatabaseSync;
   private pending: Promise<unknown> = Promise.resolve();
 
-  constructor(db: DatabaseSync, { sandbox = false } = {}) {
+  constructor(db: DatabaseSync, { sandbox = false, anonymityFloor = ANONYMITY_FLOOR } = {}) {
     this.db = db;
     this.repository = new SqliteRepository(db);
     this.options = {
       network: localNetwork(sandbox),
       signalThreshold: 3,
+      anonymityFloor,
       verificationKey: loadVerificationKey(),
     };
     if (!this.repository.read(`actor:${RELAY_ACTOR.id}`))
@@ -77,6 +79,7 @@ export class LocalLedger implements Ledger {
     const staged = {
       get: (key: string) => this.repository.read(key),
       put: (key: string, value: unknown) => void writes.set(key, value),
+      delete: (key: string) => void writes.set(key, undefined),
     };
     const result = (await execute(staged, actor, command, payload, requestId, {
       ...this.options,
@@ -85,7 +88,8 @@ export class LocalLedger implements Ledger {
     let seq: number | null;
     this.db.exec("BEGIN IMMEDIATE");
     try {
-      for (const [key, value] of writes) this.repository.write(key, value);
+      for (const [key, value] of writes)
+        value === undefined ? this.repository.remove(key) : this.repository.write(key, value);
       seq = appendJournal(this.db, {
         requestId,
         actorId: actor.id,
@@ -134,8 +138,13 @@ export class LocalLedger implements Ledger {
     return snapshot(this.repository, actor);
   }
 
+  async pendingFills() {
+    return Object.values(await this.repository.list<PendingLeaf>("pending:"));
+  }
+
   publicFeed() {
-    return publicFeed(this.repository, { network: this.options.network, checkedAt: Date.now() });
+    const { network, anonymityFloor } = this.options;
+    return publicFeed(this.repository, { network, anonymityFloor, checkedAt: Date.now() });
   }
 
   async get<T>(key: string): Promise<T | null> {

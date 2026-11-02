@@ -45,12 +45,13 @@ async function consumeSignal(
   const segment = wholeNumber(p.segment || 0);
   const root = await tx.get<RootRecord>(rootKey(lot.id, segment, p.root));
   fail(root, "UNKNOWN_ROOT", "This proof references an uncommitted lot root.");
-  if (recall)
-    fail(
-      root.at <= recall.issuedAt,
-      "POST_RECALL_ROOT",
-      "Acknowledgement must use a root committed before the recall.",
-    );
+  // Enforced here rather than in the app, so a modified client can't send a weak proof. Seals that
+  // land after a recall are fine: dispensing stopped, so they only add fills the recall covers.
+  fail(
+    root.size >= options.anonymityFloor,
+    "ANONYMITY_FLOOR",
+    `This lot has too few records to respond anonymously (${options.anonymityFloor} needed).`,
+  );
   const value = wholeNumber(kind === "ack" ? p.action : p.severity);
   fail(
     kind === "ack" ? [1, 2, 3].includes(value) : value >= 1 && value <= 5,

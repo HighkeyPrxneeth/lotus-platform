@@ -35,7 +35,7 @@ export function membershipInput(
     .filter((leaf) => leaf.lotId === record.lotId && leaf.segment === record.segment)
     .sort((a, b) => a.leafIndex - b.leafIndex)
     .map((leaf) => leaf.commitment);
-  const path = new LotMerkleTree(leaves).path(record.leafIndex);
+  const path = new LotMerkleTree(leaves).path(record.leafIndex!);
   const scope =
     kind === "ack"
       ? feed.recalls.find((recall) => recall.lotId === record.lotId)?.id

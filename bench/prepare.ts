@@ -80,17 +80,32 @@ async function inParallel<T, R>(items: readonly T[], task: (item: T) => Promise<
   return results;
 }
 
+/**
+ * Both organizations endorse every transaction, and under setup load one peer can be a block behind
+ * the other, so a step can briefly fail on state its predecessor just committed.
+ */
+const STALE_PEER = /NOT_FOUND|INSUFFICIENT_STOCK/;
+
 const execute = async (
   contract: Contract,
   command: string,
   payload: Record<string, unknown>,
   requestId: string = randomUUID(),
-) =>
-  decode(
-    await contract.submit("Execute", {
-      arguments: [requestId, command, JSON.stringify(payload)],
-    }),
-  );
+) => {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return decode(
+        await contract.submit("Execute", {
+          arguments: [requestId, command, JSON.stringify(payload)],
+        }),
+      );
+    } catch (error) {
+      const { details = [] } = error as { details?: { message: string }[] };
+      if (attempt >= 20 || !details.some((detail) => STALE_PEER.test(detail.message))) throw error;
+      await new Promise((done) => setTimeout(done, 250));
+    }
+  }
+};
 
 /** Registers the staff once. Fixed request IDs make every step safe to repeat. */
 async function ensureStaff(config: GatewayConfig, gateways: Gateways): Promise<Staff[]> {

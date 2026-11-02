@@ -1,6 +1,7 @@
 import { existsSync } from "node:fs";
 import { isAbsolute, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { ANONYMITY_FLOOR } from "@lotus/domain";
 
 export type LedgerMode = "local" | "fabric";
 export type Profile = "dev" | "local" | "sandbox" | "fabric";
@@ -19,6 +20,10 @@ export interface Config {
   secureCookies: boolean;
   /** SSE comment interval; keeps proxies and browsers from dropping idle streams. */
   heartbeatMs: number;
+  /** How often pending fills are sealed into their lots' trees; 0 leaves them to `sealer.flush`. */
+  sealIntervalMs: number;
+  /** Fewest records a local lot needs before it accepts a proof. Fabric sets its own at bootstrap. */
+  anonymityFloor: number;
 }
 
 /** Thrown when the process cannot start; main prints the message as a single line. */
@@ -68,6 +73,8 @@ export function resolveConfig(input: Partial<Config> = {}): Config {
     webDist: webDist && existsSync(resolve(webDist, "index.html")) ? webDist : null,
     secureCookies: input.secureCookies ?? false,
     heartbeatMs: input.heartbeatMs ?? 15_000,
+    sealIntervalMs: input.sealIntervalMs ?? 2_000,
+    anonymityFloor: input.anonymityFloor ?? ANONYMITY_FLOOR,
   };
 }
 

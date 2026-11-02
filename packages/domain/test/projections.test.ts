@@ -46,6 +46,7 @@ async function populatedWorld() {
     quantity: "1",
     reason: "Dropped",
   });
+  await world.seal(chain.lot.id);
   const recall = await world.recall(chain.regulator, chain.lot.id);
   const untouched = await world.registerLot(chain.maker, { lotNumber: "AMX-9" });
   await world.repo.put("report:anonymous-1", {
@@ -164,7 +165,7 @@ test("snapshots are scoped to the viewer's role and organization", async () => {
 test("publicFeed(repo) equals projectPublicFeed(entities) and lists only public prefixes", async () => {
   const { world } = await populatedWorld();
   world.repo.listed.length = 0;
-  const options = { network: NETWORK, checkedAt: CHECKED_AT };
+  const options = { network: NETWORK, checkedAt: CHECKED_AT, anonymityFloor: 5 };
   const scoped = await publicFeed(world.repo, options);
   assert.deepEqual([...world.repo.listed].sort(), [...PUBLIC_FEED_PREFIXES].sort());
   assert.deepEqual(scoped, projectPublicFeed(world.repo.plainEntities(), options));
@@ -173,7 +174,11 @@ test("publicFeed(repo) equals projectPublicFeed(entities) and lists only public 
 
 test("the public feed releases only allow-listed fields", async () => {
   const state = await populatedWorld();
-  const feed = await publicFeed(state.world.repo, { network: NETWORK, checkedAt: CHECKED_AT });
+  const feed = await publicFeed(state.world.repo, {
+    network: NETWORK,
+    checkedAt: CHECKED_AT,
+    anonymityFloor: 5,
+  });
   const allowed = {
     lot: [
       "id",
@@ -197,10 +202,12 @@ test("the public feed releases only allow-listed fields", async () => {
     );
 
   assert.deepEqual(Object.keys(feed).sort(), [
+    "anonymityFloor",
     "checkedAt",
     "leaves",
     "lots",
     "network",
+    "pending",
     "recalls",
     "roots",
   ]);

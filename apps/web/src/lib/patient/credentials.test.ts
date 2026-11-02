@@ -78,9 +78,6 @@ describe("verifyReceipt", () => {
       region: 1,
       quantity: "30",
       commitment: "123",
-      leafIndex: 0,
-      segment: 0,
-      root: "456",
       at: 1000,
     };
     const signature = await crypto.subtle.sign(
@@ -93,9 +90,11 @@ describe("verifyReceipt", () => {
       lots: [],
       recalls: [],
       leaves: [],
+      pending: [],
       roots: [],
       network: "lotus-local",
       checkedAt: 0,
+      anonymityFloor: 5,
       receiptKey: await crypto.subtle.exportKey("jwk", pair.publicKey),
     };
   });

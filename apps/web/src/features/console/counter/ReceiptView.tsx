@@ -42,21 +42,9 @@ export function ReceiptView({ receipt, lot }: { receipt: SignedReceipt; lot?: Lo
             <dd className="font-medium text-fg tabular-nums">{formatQuantity(receipt.quantity)}</dd>
           </div>
           <div className={row}>
-            <dt className="text-fg-muted">Tree position</dt>
-            <dd className="text-fg tabular-nums">
-              {receipt.segment}:{receipt.leafIndex}
-            </dd>
-          </div>
-          <div className={row}>
             <dt className="text-fg-muted">Commitment</dt>
             <dd className="shrink-0">
               <Hash value={receipt.commitment} label="Commitment" />
-            </dd>
-          </div>
-          <div className={row}>
-            <dt className="text-fg-muted">Lot root</dt>
-            <dd className="shrink-0">
-              <Hash value={receipt.root} label="Merkle root" />
             </dd>
           </div>
           <div className={row}>

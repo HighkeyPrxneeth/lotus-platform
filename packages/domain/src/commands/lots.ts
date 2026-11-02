@@ -43,8 +43,6 @@ export async function registerLot({
     manufacturerId: actor.orgId,
     documentId: certificate?.id || null,
     registeredAt: now,
-    dispensedUnits: "0",
-    dispenseRecords: 0,
     reportCount: 0,
     severitySum: 0,
     safetySignal: false,

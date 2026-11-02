@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { commitmentAt, LotMerkleTree, newPatientSecret, newPermit } from "@lotus/zk";
-import type { DispenseReceipt, Leaf, Lot, Permit, RootRecord } from "../src/index.ts";
+import { commitmentAt, newPatientSecret, newPermit } from "@lotus/zk";
+import type { DispenseReceipt, Lot, Permit } from "../src/index.ts";
 import { FIELD } from "../src/crypto.ts";
 import { DAY, stockedPharmacy, World } from "./support/world.ts";
 
@@ -27,9 +27,7 @@ test("a permit can be filled in parts until its balance runs out", async () => {
   const stock = await world.stock(lot.id, pharmacy);
   assert.equal(stock?.available, "170");
   assert.equal(stock?.dispensed, "30");
-  const stored = await world.entity<Lot>(`lot:${lot.id}`);
-  assert.equal(stored?.dispensedUnits, "30");
-  assert.equal(stored?.dispenseRecords, 2);
+  assert.equal(stock?.fills, 2);
 });
 
 test("a fill needs the patient's credential, the right product and a fresh commitment", async () => {
@@ -165,11 +163,8 @@ test("a failing batch item rolls back every fill in the batch", async () => {
     { items: [fill("4"), fill("6")] },
   );
   assert.deepEqual(
-    receipts.map((receipt) => [receipt.id, receipt.leafIndex]),
-    [
-      [`${requestId}_0`, 0],
-      [`${requestId}_1`, 1],
-    ],
+    receipts.map((receipt) => receipt.id),
+    [`${requestId}_0`, `${requestId}_1`],
   );
   assert.equal((await world.entity<Permit>(`permit:${issued.permit.id}`))?.balance, "0");
 });
@@ -180,7 +175,6 @@ test("a recall blocks every further dispense of the lot", async () => {
   const issued = await world.issuePermit(prescriber, "10");
   await world.dispense(pharmacy, lot.id, issued, "2");
   const recall = await world.recall(regulator, lot.id);
-  assert.equal(recall.cutoffRecords, 1);
   assert.equal((await world.entity<Lot>(`lot:${lot.id}`))?.recallId, recall.id);
 
   await assert.rejects(world.dispense(pharmacy, lot.id, issued, "2"), {
@@ -198,29 +192,4 @@ test("a recall blocks every further dispense of the lot", async () => {
     }),
     { code: "LOT_NOT_FOUND", status: 404 },
   );
-});
-
-test("each fill appends its commitment to the lot tree and records the new root", async () => {
-  const world = await World.create();
-  const { pharmacy, prescriber, lot } = await stockedPharmacy(world);
-  const issued = await world.issuePermit(prescriber, "50");
-  const commitments = Array.from({ length: 5 }, (_, i) => commitmentAt(newPatientSecret(), i));
-  const tree = new LotMerkleTree();
-  for (const [index, commitment] of commitments.entries()) {
-    const receipt = await world.dispense(pharmacy, lot.id, issued, "1", commitment);
-    tree.insert(commitment);
-    assert.equal(receipt.leafIndex, index);
-    assert.equal(receipt.segment, 0);
-    assert.equal(receipt.root, tree.root.toString());
-    assert.equal(receipt.region, pharmacy.organization.region);
-    assert.deepEqual(await world.entity<RootRecord>(`root:${lot.id}:0:${receipt.root}`), {
-      at: world.clock,
-      size: index + 1,
-    });
-    assert.deepEqual(
-      await world.entity<Leaf>(`leaf:${lot.id}:0:${String(index).padStart(6, "0")}`),
-      { lotId: lot.id, commitment: commitment.toString(), leafIndex: index, segment: 0 },
-    );
-    assert.deepEqual(await world.entity(`used:${commitment}`), { receiptId: receipt.id });
-  }
 });

@@ -17,6 +17,7 @@ import type {
   LedgerDocument,
   Lot,
   Organization,
+  PendingLeaf,
   Permit,
   Recall,
   Shipment,
@@ -33,6 +34,7 @@ type PrefixReader = (prefix: KeyPrefix) => Entry[];
 export interface PublicFeedOptions {
   network: string;
   checkedAt: number;
+  anonymityFloor: number;
 }
 
 const LOT_PUBLIC_FIELDS = [
@@ -63,6 +65,7 @@ export const PUBLIC_FEED_PREFIXES: readonly KeyPrefix[] = [
   "lot:",
   "recall:",
   "leaf:",
+  "pending:",
   "root:",
 ];
 
@@ -74,9 +77,12 @@ export interface PublicFeed {
   lots: PublicLot[];
   recalls: Partial<Pick<Recall, (typeof RECALL_PUBLIC_FIELDS)[number]>>[];
   leaves: Partial<Leaf>[];
+  /** Fills not yet in a tree: a phone can see them, but can't prove against them yet. */
+  pending: PendingLeaf[];
   roots: { key: string }[];
   network: string;
   checkedAt: number;
+  anonymityFloor: number;
 }
 
 export interface RegionalRelease {
@@ -84,14 +90,21 @@ export interface RegionalRelease {
   cells: { region: number; records: number | null; suppressed: boolean }[];
 }
 
+/** A lot with its totals, which come from the pharmacies' own stock records. */
+export type LotView = Lot & {
+  manufacturer: string;
+  dispensedUnits: string;
+  dispenseRecords: number;
+};
+
 export interface Snapshot {
   organizations: Organization[];
-  lots: (Lot & { manufacturer: string })[];
+  lots: LotView[];
   stocks: Stock[];
   shipments: Shipment[];
   permits: Permit[];
   receipts: DispenseReceipt[];
-  recalls: Recall[];
+  recalls: (Recall & { cutoffRecords: number })[];
   reports: AdverseEventReport[];
   regions: RegionalRelease[];
   actors: Actor[];
@@ -131,7 +144,7 @@ const valuesOf = <T>(entries: Entry[]): T[] => entries.map(([, value]) => value 
  */
 function buildPublicFeed(
   read: PrefixReader,
-  { network, checkedAt }: PublicFeedOptions,
+  { network, checkedAt, anonymityFloor }: PublicFeedOptions,
 ): PublicFeed {
   const organizations = valuesOf<Organization>(read("org:"));
   return {
@@ -142,9 +155,14 @@ function buildPublicFeed(
     leaves: valuesOf<Leaf>(read("leaf:")).map(
       (leaf) => publicFields(leaf, LEAF_PUBLIC_FIELDS) as Partial<Leaf>,
     ),
+    pending: valuesOf<PendingLeaf>(read("pending:")).map(({ lotId, commitment }) => ({
+      lotId,
+      commitment,
+    })),
     roots: read("root:").map(([key]) => ({ key })),
     network,
     checkedAt,
+    anonymityFloor,
   };
 }
 
@@ -169,15 +187,23 @@ export function snapshotPrefixes(actor: ActorIdentity): KeyPrefix[] {
 /** Workspace view for one staff actor, scoped to what that role and organization may see. */
 function buildSnapshot(read: PrefixReader, actor: ActorIdentity): Snapshot {
   const organizations = valuesOf<Organization>(read("org:")).filter((o) => o.active);
-  const lots = valuesOf<Lot>(read("lot:")).map((lot) => ({
-    ...lot,
-    manufacturer: manufacturerName(lot, organizations),
+  const allStocks = valuesOf<Stock>(read("stock:"));
+  const lots = valuesOf<Lot>(read("lot:")).map((lot) => {
+    const held = allStocks.filter((stock) => stock.lotId === lot.id);
+    return {
+      ...lot,
+      manufacturer: manufacturerName(lot, organizations),
+      dispensedUnits: held.reduce((sum, stock) => sum + BigInt(stock.dispensed), 0n).toString(),
+      dispenseRecords: held.reduce((sum, stock) => sum + stock.fills, 0),
+    };
+  });
+  // Dispensing stops at a recall, so the lot's total is what the recall covers.
+  const recalls = valuesOf<Recall>(read("recall:")).map((recall) => ({
+    ...recall,
+    cutoffRecords: lots.find((lot) => lot.id === recall.lotId)?.dispenseRecords ?? 0,
   }));
-  const recalls = valuesOf<Recall>(read("recall:"));
   const oversight = actor.role === "operator" || actor.role === "auditor";
-  const stocks = valuesOf<Stock>(read("stock:")).filter(
-    (stock) => oversight || stock.orgId === actor.orgId,
-  );
+  const stocks = allStocks.filter((stock) => oversight || stock.orgId === actor.orgId);
   const shipments = valuesOf<Shipment>(read("shipment:")).filter(
     (shipment) =>
       oversight || shipment.fromOrgId === actor.orgId || shipment.toOrgId === actor.orgId,
