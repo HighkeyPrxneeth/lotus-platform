@@ -2,7 +2,7 @@
   "name": "@lotus/redteam",
   "private": true,
   "version": "0.2.0",
-  "description": "Adversary simulations for the LOTUS threat model, run against the domain engine and the Groth16 prover",
+  "description": "Adversary simulations for the LOTUS security analysis, run against the domain engine and the Groth16 prover",
   "type": "module",
   "scripts": {
     "start": "node src/run.ts",

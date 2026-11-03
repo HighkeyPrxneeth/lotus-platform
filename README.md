@@ -81,9 +81,9 @@ Browser journeys need Chromium: set `CHROMIUM_PATH` if Playwright can't find it.
 | `bench`           | Caliper workloads                                                                          |
 | `research`        | Adversary simulations and the recall evaluation pipeline                                   |
 | `scripts`         | The dev runner, the demo, test runners and the shared seed                                 |
-| `docs`            | Architecture, threat model, demo guide, project report, benchmarks and figures             |
+| `docs`            | The full report, demo guide, benchmark results and figures                                 |
 
-Each package has its own README. Start with [the architecture](docs/ARCHITECTURE.md) and the [threat model](docs/THREAT_MODEL.md).
+Each package has its own README. Start with [the report](docs/REPORT.md), which explains the whole system from the basics up.
 
 ## Security notes
 
@@ -92,4 +92,4 @@ Each package has its own README. Start with [the architecture](docs/ARCHITECTURE
 - Regional figures suppress cells under five to prevent small-group identification.
 - This is a single-host development network with `cryptogen` identities and a local proving ceremony. A production consortium needs independently run organizations, managed keys and a public trusted setup.
 
-Evaluation figures come from a synthetic cohort, not clinical data.
+Recall accuracy is measured on real FDA recalls with simulated patients, not clinical data. See section 9 of the report.

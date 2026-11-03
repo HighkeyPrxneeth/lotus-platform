@@ -3,7 +3,7 @@
  * - resisted: the attack fails outright
  * - mitigated: the attack works against a naive design and a LOTUS control removes it
  * - residual-risk: the attack partly works; the result quantifies by how much
- * - trust-boundary: the attack works only if parties the threat model trusts collude
+ * - trust-boundary: the attack works only if parties LOTUS trusts collude
  * - leak / investigate: the simulation found a problem
  */
 export type Outcome =

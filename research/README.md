@@ -1,6 +1,6 @@
 # Research
 
-Evidence for the LOTUS threat model and evaluation: adversary simulations that run against the
+Evidence for the LOTUS security analysis and evaluation: adversary simulations that run against the
 real domain engine and Groth16 prover (`redteam/`), and a reproducible synthetic evaluation of
 recall notification accuracy (`evaluation/`, Python).
 
@@ -49,8 +49,8 @@ Outputs, in `test-results/redteam/` (ignored by git):
 - `REPORT.md`: the same as a table plus each attack's metrics.
 
 Outcomes: `resisted` (the attack fails), `mitigated` (a LOTUS control removes it),
-`residual-risk` (it partly works; the metrics say how much), `trust-boundary` (it needs parties the
-threat model trusts to collude). `leak` or `investigate` make the run exit non-zero.
+`residual-risk` (it partly works; the metrics say how much), `trust-boundary` (it needs parties LOTUS
+trusts to collude). `leak` or `investigate` make the run exit non-zero.
 
 ## Evaluation (`evaluation/`)
 
