@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>LOTUS · Prescriber</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<!--KIT-->
+<style>
+a{color:inherit}a:hover{color:inherit}
+.stepper{display:flex;align-items:center;gap:6px}
+.stepper button{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);display:grid;place-items:center;cursor:pointer}
+.stepper b{min-width:44px;text-align:center;font-size:20px;font-variant-numeric:tabular-nums}
+</style>
+</helmet>
+<div class="lx r-prescriber" data-theme="{{theme}}" style="width: 390px; height: 844px;">
+<!--HX-->
+<div class="top">
+<div class="who"><span class="tile role">[[i:pen:20]]</span><div class="who-txt"><span class="who-org">Central Clinic</span><span class="who-role">Prescriber · Dr A. Rao</span></div></div>
+<span class="chip"><span class="live"></span>Ledger</span>
+</div>
+
+<sc-if value="{{isIssue}}" hint-placeholder-val="{{ true }}">
+<div class="scroll">
+<sc-if value="{{form}}" hint-placeholder-val="{{ true }}">
+<div><h1 class="t1">Issue a permit</h1><p class="small" style="margin-top: 4px;">Each permit uses a fresh single-use credential, so a patient's prescriptions can't be linked together.</p></div>
+<div class="field"><span class="lbl">Medicine</span>
+<sc-for list="{{medsList}}" as="m" hint-placeholder-count="3"><button class="opt {{m.cls}}" onClick="{{m.pick}}"><span class="dot"></span><span style="flex: 1;">{{m.name}}<br><span class="small">{{m.unit}}</span></span></button></sc-for></div>
+<div class="card pad" style="display: flex; align-items: center; justify-content: space-between;"><div><p class="t3">Quantity</p><p class="small">{{unitWord}}</p></div><div class="stepper"><button aria-label="Fewer" onClick="{{minus}}">[[i:minus:18]]</button><b>{{qty}}</b><button aria-label="More" onClick="{{plus}}">[[i:plus:18]]</button></div></div>
+<div class="field"><span class="lbl">Valid for</span><div class="seg"><sc-for list="{{days}}" as="d" hint-placeholder-count="3"><button class="{{d.cls}}" onClick="{{d.pick}}">{{d.label}}</button></sc-for></div></div>
+<div class="field"><span class="lbl">Where it can be filled</span><div class="seg"><sc-for list="{{binds}}" as="b" hint-placeholder-count="2"><button class="{{b.cls}}" onClick="{{b.pick}}">{{b.label}}</button></sc-for></div></div>
+<button class="btn block" onClick="{{issue}}">[[i:shieldcheck:20]]Issue permit</button>
+</sc-if>
+<sc-if value="{{busy}}" hint-placeholder-val="{{ false }}"><div style="display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 90px 0; text-align: center;"><div class="spin" style="width: 56px; height: 56px; border-width: 5px;"></div><h2 class="t2">Issuing…</h2><p class="small">Making a fresh credential. The secret never touches the ledger.</p></div></sc-if>
+<sc-if value="{{handover}}" hint-placeholder-val="{{ false }}">
+<div class="card pad pop" style="display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center;">
+<span class="chip ok">[[i:check:16]]Permit issued</span>
+<h1 class="t2">Let the patient scan this</h1>
+<p class="small">{{summary}}</p>
+<div class="qr"><svg viewBox="-1 -1 31 31" width="230" height="230" shape-rendering="crispEdges" aria-hidden="true"><path d="{{qr}}" fill="#0c0f11"></path></svg></div>
+<p class="small">They add it in their LOTUS app under Medicines. It works once.</p>
+</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px;">
+<button class="btn ghost" onClick="{{copy}}">[[i:copy:20]]{{copyLabel}}</button>
+<button class="btn" onClick="{{again}}">Next patient</button>
+</div>
+</sc-if>
+</div>
+</sc-if>
+
+<sc-if value="{{isPermits}}" hint-placeholder-val="{{ false }}">
+<div class="scroll">
+<div><h1 class="t1">Active permits</h1><p class="small">What's left on each, and where it's bound.</p></div>
+<sc-for list="{{permits}}" as="p" hint-placeholder-count="4">
+<div class="card pad" style="display: flex; flex-direction: column; gap: 10px;">
+<div style="display: flex; justify-content: space-between; gap: 10px;"><div style="min-width: 0;"><p class="t3">{{p.name}}</p><p class="small">{{p.meta}}</p></div><span class="chip {{p.chip}}">{{p.status}}</span></div>
+<div class="bar"><span style="{{p.bar}}"></span></div>
+<p class="small">{{p.left}}</p>
+</div>
+</sc-for>
+<p class="small" style="text-align: center;">Permits show no patient names. Only you can tell them apart.</p>
+</div>
+</sc-if>
+
+<sc-if value="{{isMore}}" hint-placeholder-val="{{ false }}">
+<div class="scroll">
+<h1 class="t1">More</h1>
+<p class="eyebrow">Theme</p>
+<div class="seg"><sc-for list="{{themes}}" as="t" hint-placeholder-count="3"><button class="{{t.cls}}" onClick="{{t.pick}}">{{t.label}}</button></sc-for></div>
+<div class="card" style="overflow: hidden;">
+<button class="row"><span class="tile">[[i:megaphone:20]]</span><span class="grow"><span class="ttl">Recall notices</span><span class="sub">1 affects a medicine you prescribe</span></span><span class="chip danger">1</span></button>
+<button class="row"><span class="tile">[[i:shield:20]]</span><span class="grow"><span class="ttl">How permits stay private</span><span class="sub">Unlinkable credentials, explained</span></span>[[i:chev:18]]</button>
+</div>
+<a class="btn ghost block" href="Main.dc.html">[[i:logout:20]]Sign out</a>
+</div>
+</sc-if>
+
+<nav class="tabbar t3" aria-label="Prescriber">
+<button class="tab {{tIssue}}" onClick="{{goIssue}}"><span class="pill">[[i:pen]]</span>Issue</button>
+<button class="tab {{tPermits}}" onClick="{{goPermits}}"><span class="pill">[[i:file]]</span>Permits</button>
+<button class="tab {{tMore}}" onClick="{{goMore}}"><span class="pill">[[i:more]]</span>More</button>
+</nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark","contrast"],"default":"light","section":"Look"},"showHaptics":{"editor":"boolean","default":true,"section":"Look"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { tab: 'issue', view: 'form', med: 0, qty: 90, days: 1, bind: 1, copied: false, issued: 0 }; }
+/*KIT_METHODS*/
+  renderVals() {
+    const st = this.state;
+    const go = (tab) => () => { this.haptic('select'); this.setState({ tab }); };
+    const theme = this.kitVals().theme;
+    const MEDS = [{ name: 'Metrolene 500 mg tablets', unit: 'Tablets', step: 10, max: 180 }, { name: 'Ambrosyl oral liquid 100 mL', unit: 'Bottles', step: 1, max: 4 }, { name: 'Dermacort ointment 15 g', unit: 'Tubes', step: 1, max: 3 }];
+    const m = MEDS[st.med];
+    const DAYS = [30, 60, 90];
+    const BINDS = ['Any pharmacy', 'Northside Pharmacy'];
+    return {
+      ...this.kitVals(),
+      isIssue: st.tab === 'issue', isPermits: st.tab === 'permits', isMore: st.tab === 'more',
+      tIssue: st.tab === 'issue' ? 'on' : '', tPermits: st.tab === 'permits' ? 'on' : '', tMore: st.tab === 'more' ? 'on' : '',
+      goIssue: go('issue'), goPermits: go('permits'), goMore: go('more'),
+      form: st.view === 'form', busy: st.view === 'busy', handover: st.view === 'handover',
+      medsList: MEDS.map((x, i) => ({ ...x, cls: st.med === i ? 'on' : '', pick: () => { this.haptic('select'); this.setState({ med: i, qty: x.step === 10 ? 90 : 1 }); } })),
+      qty: st.qty, unitWord: m.unit + ', up to ' + m.max,
+      minus: () => { if (st.qty - m.step >= m.step) { this.haptic('select'); this.setState({ qty: st.qty - m.step }); } else this.haptic('warning'); },
+      plus: () => { if (st.qty + m.step <= m.max) { this.haptic('select'); this.setState({ qty: st.qty + m.step }); } else this.haptic('warning'); },
+      days: DAYS.map((d, i) => ({ label: d + ' days', cls: st.days === i ? 'on' : '', pick: () => { this.haptic('select'); this.setState({ days: i }); } })),
+      binds: BINDS.map((b, i) => ({ label: b, cls: st.bind === i ? 'on' : '', pick: () => { this.haptic('select'); this.setState({ bind: i }); } })),
+      issue: () => { this.haptic('tap'); this.setState({ view: 'busy' }); this.later(() => { this.haptic('commit'); this.setState({ view: 'handover', issued: st.issued + 1, copied: false }); }, 1300); },
+      summary: st.qty + ' ' + m.unit.toLowerCase() + ' of ' + m.name + ' · ' + DAYS[st.days] + ' days · ' + BINDS[st.bind],
+      qr: this.qrPath('permit' + st.issued + st.med),
+      copyLabel: st.copied ? 'Copied' : 'Copy link',
+      copy: () => { this.haptic('success'); this.setState({ copied: true }); },
+      again: () => { this.haptic('tap'); this.setState({ view: 'form' }); },
+      permits: [
+        { name: 'Metrolene 500 mg tablets', meta: 'Issued 14 Nov · Northside Pharmacy', status: 'Active', chip: 'ok', bar: 'width:66%;background:var(--brand)', left: '60 of 90 tablets left · valid until 14 Feb 2027' },
+        { name: 'Ambrosyl oral liquid 100 mL', meta: 'Issued 2 Oct · any pharmacy', status: 'Used', chip: 'mute', bar: 'width:0%', left: '0 of 1 bottle left' },
+        { name: 'Metrolene 500 mg tablets', meta: 'Issued 21 Nov · Harbour Pharmacy', status: 'Active', chip: 'ok', bar: 'width:100%;background:var(--brand)', left: '90 of 90 tablets left · not filled yet' },
+        { name: 'Dermacort ointment 15 g', meta: 'Issued 2 Sep · any pharmacy', status: 'Expired', chip: 'warn', bar: 'width:100%;background:var(--warn)', left: '1 of 1 tube never filled' },
+      ],
+      themes: [['light', 'Light'], ['dark', 'Dark'], ['contrast', 'Contrast']].map(([k, label]) => ({ label, cls: theme === k ? 'on' : '', pick: () => { this.haptic('select'); this.setState({ theme: k }); } })),
+    };
+  }
+}
+</script>
+</body>
+</html>

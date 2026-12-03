@@ -29,3 +29,5 @@ network/.state/
 
 # generated reports
 test-results/
+mobile/design/preview/shots/
+mobile/design/preview/sheet-*.html

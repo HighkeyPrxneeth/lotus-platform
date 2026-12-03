@@ -1,0 +1,563 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>LOTUS · Patient app</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<!--KIT-->
+<style>
+a{color:inherit}a:hover{color:inherit}
+.hero{padding:18px;display:flex;flex-direction:column;gap:14px;border-radius:22px}
+.hero.danger{background:var(--danger-fill);color:var(--ink)}
+.hero.warn{background:var(--warn-fill)}
+.hero.ok{background:var(--ok-fill)}
+.lx[data-theme="contrast"] .hero{box-shadow:inset 0 0 0 2px #000}
+.sec{display:flex;align-items:center;justify-content:space-between;margin-top:4px}
+.linkbtn{appearance:none;background:none;border:0;color:var(--brand-text);font-weight:600;font-size:14px;cursor:pointer;min-height:44px;padding:0 4px}
+.kv{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--hair);font-size:14.5px}
+.kv:last-child{border-bottom:0}
+.kv span:first-child{color:var(--ink3)}
+.kv span:last-child{font-weight:600;text-align:right}
+.ring{width:140px;height:140px;border-radius:50%;display:grid;place-items:center;margin:0 auto}
+.ring > div{width:116px;height:116px;border-radius:50%;background:var(--bg);display:grid;place-items:center;font-weight:700;font-size:24px;font-variant-numeric:tabular-nums}
+.countdown{font-variant-numeric:tabular-nums;font-weight:700}
+.lockscreen{position:absolute;inset:0;z-index:30;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:32px;text-align:center;animation:fade .2s ease}
+</style>
+</helmet>
+<div class="lx r-patient {{bigCls}}" data-theme="{{theme}}" style="width: 390px; height: 844px;">
+<!--HX-->
+
+<!-- ============ HOME ============ -->
+<sc-if value="{{isHome}}" hint-placeholder-val="{{ true }}">
+<div class="top">
+<div class="brand"><span class="mark">[[i:lotus:20]]</span>LOTUS</div>
+<div style="display: flex; gap: 8px;">
+<button class="icon-btn" aria-label="Alerts" onClick="{{goAlerts}}">[[i:bell:20]]<sc-if value="{{alertBadge}}" hint-placeholder-val="{{ true }}"><span class="dotbadge">1</span></sc-if></button>
+<button class="icon-btn" aria-label="Lock vault" onClick="{{lock}}">[[i:lock:20]]</button>
+</div>
+</div>
+<div class="scroll">
+<sc-if value="{{needsAction}}" hint-placeholder-val="{{ true }}">
+<div class="hero danger" role="alert">
+<div style="display: flex; gap: 12px; align-items: flex-start;">
+<span class="tile danger" style="background: var(--danger); color: #fff;">[[i:alert:20]]</span>
+<div style="display: flex; flex-direction: column; gap: 4px;">
+<p class="eyebrow" style="color: var(--danger);">Class I recall</p>
+<h1 class="t2">{{L.action}}</h1>
+</div>
+</div>
+<p class="body">Metrolene 500 mg tablets, lot TB23K118. Don't stop taking it on your own. Contact your doctor or pharmacy today.</p>
+<button class="btn danger block" onClick="{{goAlerts}}">{{L.review}}</button>
+</div>
+</sc-if>
+<sc-if value="{{respondedHero}}" hint-placeholder-val="{{ false }}">
+<div class="hero warn">
+<div style="display: flex; gap: 12px; align-items: center;">
+<span class="tile warn">[[i:check:20]]</span>
+<h1 class="t2" style="font-size: 18px;">1 of your medicines was recalled</h1>
+</div>
+<p class="body">You've responded. Keep following the instructions in Alerts.</p>
+</div>
+</sc-if>
+
+<div class="card" style="padding: 14px 16px; display: flex; align-items: center; gap: 12px;">
+<sc-if value="{{checking}}" hint-placeholder-val="{{ false }}"><div class="spin"></div></sc-if>
+<sc-if value="{{notChecking}}" hint-placeholder-val="{{ true }}"><span class="tile brand">[[i:shieldcheck:20]]</span></sc-if>
+<div style="flex: 1; min-width: 0;">
+<p class="t3" style="font-size: 15px;">{{checkTitle}}</p>
+<p class="small">{{L.privacy}}</p>
+</div>
+<button class="btn tonal sm" onClick="{{checkNow}}" aria-label="Check for recalls now">[[i:refresh:18]]</button>
+</div>
+
+<div class="sec"><h2 class="t3">{{L.todo}}</h2></div>
+<div class="card" style="overflow: hidden;">
+<sc-if value="{{needsAction}}" hint-placeholder-val="{{ true }}">
+<button class="row" onClick="{{goAlerts}}"><span class="tile danger">[[i:megaphone:20]]</span><span class="grow"><span class="ttl">Respond to the recall of Metrolene</span><span class="sub">Takes under a minute and stays anonymous</span></span>[[i:chev:18]]</button>
+</sc-if>
+<sc-if value="{{noGuardians}}" hint-placeholder-val="{{ true }}">
+<button class="row" onClick="{{openGuardians}}"><span class="tile">[[i:users:20]]</span><span class="grow"><span class="ttl">Choose your guardians</span><span class="sub">So you can recover if this phone is lost</span></span>[[i:chev:18]]</button>
+</sc-if>
+<sc-if value="{{noBackup}}" hint-placeholder-val="{{ true }}">
+<button class="row" onClick="{{backup}}"><span class="tile">[[i:download:20]]</span><span class="grow"><span class="ttl">Back up your vault</span><span class="sub">So your records survive losing this phone</span></span>[[i:chev:18]]</button>
+</sc-if>
+<sc-if value="{{allDone}}" hint-placeholder-val="{{ false }}">
+<div class="row" style="cursor: default;"><span class="tile ok">[[i:check:20]]</span><span class="grow"><span class="ttl">You're all set</span><span class="sub">Nothing needs your attention</span></span></div>
+</sc-if>
+</div>
+
+<div class="sec"><h2 class="t3">Recent medicines</h2><button class="linkbtn" onClick="{{goMeds}}">See all</button></div>
+<div class="card" style="overflow: hidden;">
+<sc-for list="{{meds}}" as="m" hint-placeholder-count="3">
+<button class="row" onClick="{{m.open}}"><span class="tile {{m.tile}}">[[i:pill:20]]</span><span class="grow"><span class="ttl">{{m.name}}</span><span class="sub">Lot {{m.lot}} · {{m.when}}</span></span><span class="chip {{m.chip}}">{{m.status}}</span></button>
+</sc-for>
+</div>
+<button class="card" style="padding: 14px 16px; display: flex; gap: 12px; align-items: center; text-align: left; cursor: pointer; font: inherit; color: inherit; width: 100%;" onClick="{{goAlerts}}">
+<span class="tile">[[i:file:20]]</span>
+<span style="flex: 1;"><span class="t3" style="font-size: 15px; display: block;">2 public recall notices</span><span class="small">None match your other medicines.</span></span>
+[[i:chev:18]]
+</button>
+</div>
+</sc-if>
+
+<!-- ============ MEDICINES ============ -->
+<sc-if value="{{isMeds}}" hint-placeholder-val="{{ false }}">
+<div class="top">
+<div><h1 class="t1">{{L.meds}}</h1><p class="small">Kept encrypted on this phone</p></div>
+<button class="btn sm" onClick="{{openAdd}}">[[i:plus:18]]Add</button>
+</div>
+<div class="scroll">
+<div class="seg" role="tablist" aria-label="Medicines view">
+<button role="tab" class="{{segRx0}}" aria-selected="{{segRx0b}}" onClick="{{segReceived}}">Received</button>
+<button role="tab" class="{{segRx1}}" aria-selected="{{segRx1b}}" onClick="{{segRx}}">Prescriptions</button>
+</div>
+<sc-if value="{{showReceived}}" hint-placeholder-val="{{ true }}">
+<sc-for list="{{meds}}" as="m" hint-placeholder-count="3">
+<button class="card" style="padding: 16px; display: flex; flex-direction: column; gap: 12px; text-align: left; cursor: pointer; font: inherit; color: inherit; width: 100%;" onClick="{{m.open}}">
+<span style="display: flex; gap: 12px; align-items: center; width: 100%;">
+<span class="tile {{m.tile}}">[[i:pill:20]]</span>
+<span style="flex: 1; min-width: 0;"><span class="t3" style="display: block;">{{m.name}}</span><span class="small">{{m.pharmacy}}</span></span>
+<span class="chip {{m.chip}}">{{m.status}}</span>
+</span>
+<span style="display: flex; gap: 8px; flex-wrap: wrap;"><span class="chip mono">Lot {{m.lot}}</span><span class="chip">{{m.when}}</span><span class="chip">{{m.units}}</span></span>
+</button>
+</sc-for>
+</sc-if>
+<sc-if value="{{showRx}}" hint-placeholder-val="{{ false }}">
+<sc-for list="{{rx}}" as="r" hint-placeholder-count="2">
+<div class="card pad" style="display: flex; flex-direction: column; gap: 12px;">
+<div style="display: flex; gap: 12px; align-items: center;">
+<span class="tile brand">[[i:file:20]]</span>
+<div style="flex: 1; min-width: 0;"><p class="t3">{{r.name}}</p><p class="small">{{r.by}}</p></div>
+<span class="chip {{r.chip}}">{{r.status}}</span>
+</div>
+<div class="bar" aria-hidden="true"><span style="{{r.barStyle}}"></span></div>
+<div style="display: flex; justify-content: space-between;"><span class="small">{{r.left}}</span><span class="small">{{r.until}}</span></div>
+<sc-if value="{{r.active}}" hint-placeholder-val="{{ true }}"><button class="btn tonal block sm" onClick="{{goCode}}">[[i:qr:18]]Show code at pharmacy</button></sc-if>
+</div>
+</sc-for>
+</sc-if>
+</div>
+</sc-if>
+
+<!-- ============ CODE ============ -->
+<sc-if value="{{isCode}}" hint-placeholder-val="{{ false }}">
+<div class="top"><div><h1 class="t1">{{L.code}}</h1><p class="small">Show this at the pharmacy counter</p></div></div>
+<div class="scroll">
+<sc-if value="{{noCode}}" hint-placeholder-val="{{ true }}">
+<div class="card pad" style="display: flex; flex-direction: column; gap: 14px;">
+<p class="eyebrow">Prescription</p>
+<button class="opt on"><span class="dot"></span><span style="flex: 1;">Metrolene 500 mg tablets<br><span class="small">60 of 90 tablets left · Central Clinic</span></span></button>
+<button class="btn block" onClick="{{makeCode}}">[[i:qr:20]]Show my code</button>
+<p class="small" style="text-align: center;">A new code is made each time and works for one fill.</p>
+</div>
+<div class="flat pad" style="display: flex; gap: 12px;">
+<span class="tile brand">[[i:eye:20]]</span>
+<div><p class="t3" style="font-size: 15px;">This code reveals nothing about you</p><p class="small">No name, no history, and no link to your other codes. Only your prescription is checked.</p></div>
+</div>
+</sc-if>
+<sc-if value="{{hasCode}}" hint-placeholder-val="{{ false }}">
+<div class="card pad" style="display: flex; flex-direction: column; align-items: center; gap: 14px;">
+<div style="display: flex; justify-content: space-between; width: 100%; align-items: center;">
+<span class="chip ok">[[i:shieldcheck:16]]One-time code</span>
+<span class="chip {{cdChip}}">[[i:clock:16]]<span class="countdown">Hides in {{cdText}}</span></span>
+</div>
+<sc-if value="{{codeLive}}" hint-placeholder-val="{{ true }}">
+<div class="qr" role="img" aria-label="One-time pharmacy code">
+<svg viewBox="-1 -1 31 31" width="248" height="248" shape-rendering="crispEdges" aria-hidden="true"><path d="{{qr}}" fill="#0c0f11"></path></svg>
+</div>
+<sc-if value="{{showText}}" hint-placeholder-val="{{ false }}"><p class="mono" style="font-size: 15px; text-align: center; word-break: break-all;">{{codeText}}</p></sc-if>
+<p class="small" style="text-align: center;">Screen brightness raised while the code shows.</p>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; width: 100%;">
+<button class="btn ghost sm" onClick="{{toggleText}}">{{textLabel}}</button>
+<button class="btn tonal sm" onClick="{{makeCode}}">[[i:refresh:18]]New code</button>
+</div>
+</sc-if>
+<sc-if value="{{codeExpired}}" hint-placeholder-val="{{ false }}">
+<span class="tile warn" style="width: 64px; height: 64px; border-radius: 20px;">[[i:clock:28]]</span>
+<p class="t3">This code has expired</p>
+<p class="small" style="text-align: center;">For your privacy a code only stays on screen for 3 minutes.</p>
+<button class="btn block" onClick="{{makeCode}}">Show a new code</button>
+</sc-if>
+</div>
+<button class="btn ghost block" onClick="{{simulateFill}}">[[i:check:20]]The pharmacist scanned it</button>
+</sc-if>
+<sc-if value="{{filled}}" hint-placeholder-val="{{ false }}">
+<div class="card pad pop" style="display: flex; flex-direction: column; gap: 12px; align-items: center; text-align: center;">
+<span class="tile ok" style="width: 64px; height: 64px; border-radius: 20px;">[[i:check:28]]</span>
+<p class="t2">Your fill was recorded</p>
+<p class="body">Ask for your receipt code, then add it in Medicines.</p>
+<button class="btn block" onClick="{{openAdd}}">[[i:scan:20]]Scan receipt</button>
+</div>
+</sc-if>
+</div>
+</sc-if>
+
+<!-- ============ ALERTS ============ -->
+<sc-if value="{{isAlerts}}" hint-placeholder-val="{{ false }}">
+<div class="top"><div><h1 class="t1">{{L.alerts}}</h1><p class="small">Matched on this phone against the public list</p></div></div>
+<div class="scroll">
+<div class="card" style="overflow: hidden;">
+<div style="padding: 16px; display: flex; flex-direction: column; gap: 10px; background: var(--danger-fill);">
+<div style="display: flex; gap: 8px; flex-wrap: wrap;"><span class="chip danger" style="background: var(--danger); color: #fff;">Class I: serious risk</span><span class="chip">Issued 28 Nov 2026</span></div>
+<h2 class="t2">Metrolene 500 mg tablets</h2>
+<p class="mono" style="color: var(--ink2);">Lot TB23K118 · Drug Safety Authority</p>
+</div>
+<div style="padding: 16px; display: flex; flex-direction: column; gap: 14px;">
+<div><p class="eyebrow">Why it was recalled</p><p class="body" style="margin-top: 4px;">Testing found tablets in this lot release the medicine too slowly, so a dose may not work as expected.</p></div>
+<div><p class="eyebrow">What to do</p><p class="body" style="margin-top: 4px;">Don't stop taking it on your own. Contact your doctor or pharmacy today. They can swap it for a pack from another lot.</p></div>
+</div>
+</div>
+
+<sc-if value="{{needsAction}}" hint-placeholder-val="{{ true }}">
+<div class="card pad" style="display: flex; flex-direction: column; gap: 12px;">
+<div><h2 class="t3">Tell the regulator what you did</h2><p class="small" style="margin-top: 2px;">Your answer is anonymous. It only shows that someone who received this lot responded.</p></div>
+<div role="radiogroup" aria-label="What you did" style="display: flex; flex-direction: column; gap: 8px;">
+<sc-for list="{{acks}}" as="a" hint-placeholder-count="3">
+<button class="opt {{a.cls}}" role="radio" aria-checked="{{a.on}}" onClick="{{a.pick}}"><span class="dot"></span>{{a.label}}</button>
+</sc-for>
+</div>
+<button class="btn block" disabled="{{ackDisabled}}" onClick="{{sendAck}}">[[i:shield:20]]Send anonymously</button>
+</div>
+</sc-if>
+<sc-if value="{{responded}}" hint-placeholder-val="{{ false }}">
+<div class="card pad" style="display: flex; gap: 12px; align-items: center;">
+<span class="tile ok">[[i:check:20]]</span>
+<div><p class="t3">Response recorded</p><p class="small">You told the regulator: {{ackLabel}}.</p></div>
+</div>
+</sc-if>
+<button class="btn ghost block" onClick="{{openReport}}">[[i:heart:20]]Report a side effect</button>
+
+<div class="sec"><h2 class="t3">Official recall notices</h2></div>
+<p class="small" style="margin-top: -10px;">Public notices from the regulator. A notice here doesn't mean you have this medicine.</p>
+<div class="card" style="overflow: hidden;">
+<div class="row" style="cursor: default;"><span class="tile">[[i:file:20]]</span><span class="grow"><span class="ttl">Cardiozen 10 mg tablets</span><span class="sub">Lot CZ2409 · 19 Nov 2026</span></span><span class="chip warn">Class II</span></div>
+<div class="row" style="cursor: default;"><span class="tile">[[i:file:20]]</span><span class="grow"><span class="ttl">Lumiderm cream 30 g</span><span class="sub">Lot LD24B7 · 6 Nov 2026</span></span><span class="chip">Class III</span></div>
+</div>
+</div>
+</sc-if>
+
+<!-- ============ SETTINGS ============ -->
+<sc-if value="{{isSettings}}" hint-placeholder-val="{{ false }}">
+<div class="top"><h1 class="t1">{{L.settings}}</h1></div>
+<div class="scroll">
+<p class="eyebrow">Display</p>
+<div class="card pad" style="display: flex; flex-direction: column; gap: 14px;">
+<div class="field"><span class="lbl">Theme</span>
+<div class="seg"><sc-for list="{{themes}}" as="t" hint-placeholder-count="3"><button class="{{t.cls}}" aria-pressed="{{t.on}}" onClick="{{t.pick}}">{{t.label}}</button></sc-for></div></div>
+<div class="field"><span class="lbl">Text size</span>
+<div class="seg"><button class="{{sizeA}}" onClick="{{sizeNormal}}">Default</button><button class="{{sizeB}}" onClick="{{sizeBig}}" style="font-size: 17px;">Larger</button></div></div>
+<div class="field"><span class="lbl">Language</span>
+<div class="seg"><sc-for list="{{langs}}" as="l" hint-placeholder-count="4"><button class="{{l.cls}}" aria-pressed="{{l.on}}" onClick="{{l.pick}}">{{l.label}}</button></sc-for></div></div>
+</div>
+<p class="eyebrow">Feel</p>
+<div class="card" style="overflow: hidden;">
+<div class="row" style="cursor: default;"><span class="tile">[[i:vibrate:20]]</span><span class="grow"><span class="ttl">Haptics</span><span class="sub">Gentle taps confirm actions and warn on errors</span></span><button class="switch {{hapCls}}" role="switch" aria-checked="{{hapOn}}" aria-label="Haptics" onClick="{{toggleHaptics}}"></button></div>
+<div class="row" style="cursor: default;"><span class="tile">[[i:bell:20]]</span><span class="grow"><span class="ttl">Notifications</span><span class="sub">A plain "open LOTUS" notice, never medicine names</span></span><button class="switch on" role="switch" aria-checked="true" aria-label="Notifications"></button></div>
+</div>
+<p class="eyebrow">Recovery</p>
+<div class="card" style="overflow: hidden;">
+<button class="row" onClick="{{openGuardians}}"><span class="tile">[[i:users:20]]</span><span class="grow"><span class="ttl">Guardians</span><span class="sub">{{guardianStatus}}</span></span>[[i:chev:18]]</button>
+<button class="row" onClick="{{backup}}"><span class="tile">[[i:download:20]]</span><span class="grow"><span class="ttl">Encrypted backup</span><span class="sub">{{backupStatus}}</span></span>[[i:chev:18]]</button>
+</div>
+<p class="eyebrow">Security</p>
+<div class="card" style="overflow: hidden;">
+<button class="row" onClick="{{lock}}"><span class="tile">[[i:lock:20]]</span><span class="grow"><span class="ttl">Lock now</span><span class="sub">Locks by itself after 5 minutes without activity</span></span>[[i:chev:18]]</button>
+<a class="row" href="Main.dc.html" style="text-decoration: none;"><span class="tile">[[i:shield:20]]</span><span class="grow"><span class="ttl">How your privacy works</span><span class="sub">What stays on this phone, and what a proof shows</span></span>[[i:chev:18]]</a>
+</div>
+<p class="small" style="text-align: center;">LOTUS patient app</p>
+</div>
+</sc-if>
+
+<!-- ============ TAB BAR ============ -->
+<nav class="tabbar" aria-label="Patient">
+<button class="tab {{tHome}}" aria-current="{{aHome}}" onClick="{{goHome}}"><span class="pill">[[i:home]]</span>{{L.home}}</button>
+<button class="tab {{tMeds}}" aria-current="{{aMeds}}" onClick="{{goMeds}}"><span class="pill">[[i:pill]]</span>{{L.meds}}</button>
+<button class="tab {{tCode}}" aria-current="{{aCode}}" onClick="{{goCode}}"><span class="pill">[[i:qr]]</span>{{L.code}}</button>
+<button class="tab {{tAlerts}}" aria-current="{{aAlerts}}" onClick="{{goAlerts}}"><span class="pill">[[i:bell]]</span>{{L.alerts}}<sc-if value="{{alertBadge}}" hint-placeholder-val="{{ true }}"><span class="tb">1</span></sc-if></button>
+<button class="tab {{tSettings}}" aria-current="{{aSettings}}" onClick="{{goSettings}}"><span class="pill">[[i:sliders]]</span>{{L.settings}}</button>
+</nav>
+
+<!-- ============ MEDICINE DETAIL ============ -->
+<sc-if value="{{hasDetail}}" hint-placeholder-val="{{ false }}">
+<div class="scrim" onClick="{{closeAll}}"></div>
+<div class="sheet" role="dialog" aria-modal="true" aria-label="Medicine details">
+<div class="grab"></div>
+<div class="sheet-head"><h2 class="t2">{{d.name}}</h2><button class="icon-btn" aria-label="Close" onClick="{{closeAll}}">[[i:x:20]]</button></div>
+<div class="sheet-body">
+<span class="chip {{d.chip}}" style="align-self: flex-start;">{{d.status}}</span>
+<div class="card" style="padding: 4px 16px;">
+<div class="kv"><span>Lot</span><span class="mono">{{d.lot}}</span></div>
+<div class="kv"><span>Pharmacy</span><span>{{d.pharmacy}}</span></div>
+<div class="kv"><span>Received</span><span>{{d.when}}</span></div>
+<div class="kv"><span>Quantity</span><span>{{d.units}}</span></div>
+<div class="kv"><span>Expires</span><span>{{d.expires}}</span></div>
+<div class="kv"><span>Receipt</span><span>{{d.receipt}}</span></div>
+</div>
+<sc-if value="{{d.recalled}}" hint-placeholder-val="{{ false }}"><button class="btn danger block" onClick="{{goAlerts}}">Review recall</button></sc-if>
+<button class="btn ghost block" onClick="{{openReport}}">[[i:heart:20]]Report a side effect</button>
+</div>
+</div>
+</sc-if>
+
+<!-- ============ ADD CODE ============ -->
+<sc-if value="{{addOpen}}" hint-placeholder-val="{{ false }}">
+<div class="scrim" onClick="{{closeAll}}"></div>
+<div class="sheet" role="dialog" aria-modal="true" aria-label="Add a prescription or receipt">
+<div class="grab"></div>
+<div class="sheet-head"><h2 class="t2">Add a prescription or receipt</h2><button class="icon-btn" aria-label="Close" onClick="{{closeAll}}">[[i:x:20]]</button></div>
+<div class="sheet-body">
+<sc-if value="{{addIdle}}" hint-placeholder-val="{{ true }}">
+<div class="viewfinder" style="height: 260px;">
+<span class="corner" style="left: 22%; top: 14%; border-right: 0; border-bottom: 0;"></span><span class="corner" style="right: 22%; top: 14%; border-left: 0; border-bottom: 0;"></span>
+<span class="corner" style="left: 22%; bottom: 14%; border-right: 0; border-top: 0;"></span><span class="corner" style="right: 22%; bottom: 14%; border-left: 0; border-top: 0;"></span>
+<span class="line"></span>
+<span style="position: absolute; bottom: 14px; color: #cfd6db; font-size: 13px;">Point at the code from your doctor or pharmacist</span>
+</div>
+<button class="btn block" onClick="{{scanned}}">[[i:scan:20]]Scan code</button>
+<div class="field"><label for="paste">Or paste the code</label><input id="paste" class="input mono" placeholder="lotus:permit/…"></div>
+</sc-if>
+<sc-if value="{{addDone}}" hint-placeholder-val="{{ false }}">
+<div class="pop" style="display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; padding: 24px 0;">
+<span class="tile ok" style="width: 72px; height: 72px; border-radius: 22px;">[[i:check:32]]</span>
+<p class="t2">Receipt verified and added</p>
+<p class="body">The fill matched a code from this vault and is public on the ledger.</p>
+<button class="btn block" onClick="{{closeAll}}">Done</button>
+</div>
+</sc-if>
+</div>
+</div>
+</sc-if>
+
+<!-- ============ REPORT ============ -->
+<sc-if value="{{reportOpen}}" hint-placeholder-val="{{ false }}">
+<div class="scrim" onClick="{{closeAll}}"></div>
+<div class="sheet" role="dialog" aria-modal="true" aria-label="Report a side effect">
+<div class="grab"></div>
+<div class="sheet-head"><h2 class="t2">Report a side effect</h2><button class="icon-btn" aria-label="Close" onClick="{{closeAll}}">[[i:x:20]]</button></div>
+<div class="sheet-body">
+<p class="small">Encrypted so only authorised safety staff can read it. Metrolene 500 mg, lot TB23K118.</p>
+<div class="field"><span class="lbl">How serious was it?</span>
+<div class="seg"><sc-for list="{{sev}}" as="s" hint-placeholder-count="5"><button class="{{s.cls}}" aria-label="{{s.label}}" onClick="{{s.pick}}">{{s.n}}</button></sc-for></div>
+<p class="small" style="font-weight: 600; color: var(--ink2);">{{sevLabel}}</p>
+</div>
+<div class="field"><label for="what">What happened</label><textarea id="what" class="input" placeholder="Describe the symptoms and when they started, in your own words."></textarea></div>
+<div class="flat pad" style="display: flex; gap: 10px; background: var(--warn-fill); border-color: transparent;"><span style="color: var(--warn);">[[i:alert:20]]</span><p class="small" style="color: var(--ink2);">What you type could identify you. Leave out names, phone numbers, places and exact dates.</p></div>
+<button class="btn block" onClick="{{sendReport}}">[[i:send:20]]Encrypt and send</button>
+<p class="small" style="text-align: center;">If this is an emergency, contact a doctor or emergency services now.</p>
+</div>
+</div>
+</sc-if>
+
+<!-- ============ GUARDIANS ============ -->
+<sc-if value="{{guardOpen}}" hint-placeholder-val="{{ false }}">
+<div class="scrim" onClick="{{closeAll}}"></div>
+<div class="sheet" role="dialog" aria-modal="true" aria-label="Guardians">
+<div class="grab"></div>
+<div class="sheet-head"><h2 class="t2">Guardians</h2><button class="icon-btn" aria-label="Close" onClick="{{closeAll}}">[[i:x:20]]</button></div>
+<div class="sheet-body">
+<p class="body">Three people each hold one share of your secret. Any two can restore it. One alone learns nothing.</p>
+<sc-for list="{{guards}}" as="g" hint-placeholder-count="3">
+<div class="card pad" style="display: flex; flex-direction: column; gap: 12px;">
+<div style="display: flex; gap: 12px; align-items: center;">
+<span class="tile role">[[i:user:20]]</span>
+<div style="flex: 1;"><p class="t3">{{g.name}}</p><p class="small">{{g.status}}</p></div>
+<sc-if value="{{g.done}}" hint-placeholder-val="{{ false }}"><span class="chip ok">[[i:check:16]]Handed over</span></sc-if>
+</div>
+<sc-if value="{{g.showing}}" hint-placeholder-val="{{ false }}">
+<div class="qr" style="align-self: center;"><svg viewBox="-1 -1 31 31" width="180" height="180" shape-rendering="crispEdges" aria-hidden="true"><path d="{{g.qr}}" fill="#0c0f11"></path></svg></div>
+<p class="small" style="text-align: center;">Let them scan this in their LOTUS guardian vault.</p>
+</sc-if>
+<sc-if value="{{g.todo}}" hint-placeholder-val="{{ true }}"><button class="btn {{g.btnCls}} block sm" onClick="{{g.act}}">{{g.btn}}</button></sc-if>
+</div>
+</sc-for>
+<p class="small">Choose people who don't know each other, and never give one person two shares.</p>
+</div>
+</div>
+</sc-if>
+
+<!-- ============ PROOF IN PROGRESS ============ -->
+<sc-if value="{{proofOn}}" hint-placeholder-val="{{ false }}">
+<div class="screen" role="dialog" aria-modal="true" aria-label="Sending anonymously" style="z-index: 25;">
+<div style="flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 26px; padding: 32px 24px;">
+<sc-if value="{{proofRunning}}" hint-placeholder-val="{{ true }}">
+<div class="ring" style="{{ringStyle}}"><div>{{proofSecs}} s</div></div>
+<div style="text-align: center; display: flex; flex-direction: column; gap: 6px;"><h1 class="t2">{{proofTitle}}</h1><p class="small">This can take a little while. Keep this screen open.</p></div>
+<div class="card pad steps" aria-live="polite">
+<sc-for list="{{stages}}" as="s" hint-placeholder-count="4">
+<div class="step {{s.cls}}"><span class="n">{{s.mark}}</span><div style="padding-top: 3px;"><p class="t3" style="font-size: 15px;">{{s.label}}</p><p class="small">{{s.note}}</p></div></div>
+</sc-for>
+</div>
+</sc-if>
+<sc-if value="{{proofDone}}" hint-placeholder-val="{{ false }}">
+<div class="pop" style="display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center;">
+<span class="tile ok" style="width: 96px; height: 96px; border-radius: 30px;">[[i:shieldcheck:40]]</span>
+<h1 class="t1">{{doneTitle}}</h1>
+<p class="body">{{doneBody}}</p>
+<div class="card pad" style="width: 100%; text-align: left; display: flex; flex-direction: column; gap: 6px;">
+<p class="eyebrow">What the regulator sees</p>
+<p class="small">A valid proof that someone who received lot TB23K118 responded. No name, no phone, no pharmacy visit.</p>
+</div>
+<button class="btn block" onClick="{{closeProof}}">Done</button>
+</div>
+</sc-if>
+</div>
+</div>
+</sc-if>
+
+<!-- ============ LOCK ============ -->
+<sc-if value="{{locked}}" hint-placeholder-val="{{ false }}">
+<div class="lockscreen" role="dialog" aria-modal="true" aria-label="Vault locked">
+<span class="tile brand" style="width: 88px; height: 88px; border-radius: 28px;">[[i:lock:40]]</span>
+<h1 class="t1">Vault locked</h1>
+<p class="body">Your records are encrypted on this phone.</p>
+<button class="btn block" onClick="{{unlock}}">[[i:key:20]]Unlock with fingerprint</button>
+<button class="btn ghost block" onClick="{{unlock}}">Use passphrase</button>
+</div>
+</sc-if>
+
+<sc-if value="{{toastOn}}" hint-placeholder-val="{{ false }}"><div class="toast" role="status">[[i:check:20]]{{toast}}</div></sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark","contrast"],"default":"light","section":"Look"},"showHaptics":{"editor":"boolean","default":true,"section":"Look"},"startTab":{"editor":"enum","options":["home","meds","code","alerts","settings"],"default":"home","section":"Start"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) {
+    super(p);
+    this.state = { tab: (p && p.startTab) || 'home', responded: false, ack: null, checking: false, checked: '2 min ago', seg: 'received', detail: null,
+      addOpen: false, addDone: false, reportOpen: false, sev: 2, guardOpen: false, guards: [0, 0, 0], showing: -1, backedUp: false,
+      code: null, left: 180, showText: false, filled: false, proof: null, locked: false, big: false, lang: 'en', toast: null };
+  }
+/*KIT_METHODS*/
+  go(tab) { this.haptic('select'); this.setState({ tab, detail: null, addOpen: false, reportOpen: false, guardOpen: false }); }
+  say(text) { this.setState({ toast: text }); clearTimeout(this._toastT); this._toastT = setTimeout(() => this.setState({ toast: null }), 2200); }
+  startCountdown() {
+    clearInterval(this._cd);
+    this._cd = this.every(() => {
+      const l = this.state.left - 1;
+      if (l === 30) this.haptic('warning');
+      if (l <= 0) { clearInterval(this._cd); this.setState({ left: 0 }); } else this.setState({ left: l });
+    }, 1000);
+  }
+  runProof(kind) {
+    clearInterval(this._pf);
+    this.setState({ proof: { kind, t: 0, done: false }, reportOpen: false, detail: null });
+    this._pf = this.every(() => {
+      const p = this.state.proof; if (!p) return;
+      const t = p.t + 1;
+      if (t % 9 === 0 && t < 36) this.haptic('tick');
+      if (t >= 38) {
+        clearInterval(this._pf);
+        this.haptic('success');
+        this.setState({ proof: { ...p, t, done: true }, ...(kind === 'ack' ? { responded: true } : {}) });
+      } else this.setState({ proof: { ...p, t } });
+    }, 100);
+  }
+  renderVals() {
+    const st = this.state;
+    const T = {
+      en: { home: 'Home', meds: 'Medicines', code: 'Code', alerts: 'Alerts', settings: 'Settings', action: 'Action needed: 1 medicine recalled', review: 'Review recall', check: 'Check now', privacy: 'Checked on this phone. Nothing about you was sent.', todo: 'To do', label: 'EN' },
+      hi: { home: 'होम', meds: 'दवाइयाँ', code: 'कोड', alerts: 'अलर्ट', settings: 'सेटिंग्स', action: 'कार्रवाई ज़रूरी: 1 दवा रिकॉल हुई है', review: 'रिकॉल देखें', check: 'अभी जाँचें', privacy: 'जाँच इसी डिवाइस पर हुई। आपके बारे में कुछ भी नहीं भेजा गया।', todo: 'करने के काम', label: 'हिं' },
+      kn: { home: 'ಮುಖಪುಟ', meds: 'ಔಷಧಿಗಳು', code: 'ಕೋಡ್', alerts: 'ಎಚ್ಚರಿಕೆಗಳು', settings: 'ಸೆಟ್ಟಿಂಗ್‌ಗಳು', action: 'ಕ್ರಮ ಅಗತ್ಯ: 1 ಔಷಧಿ ರಿಕಾಲ್ ಆಗಿದೆ', review: 'ರಿಕಾಲ್ ನೋಡಿ', check: 'ಈಗ ಪರಿಶೀಲಿಸಿ', privacy: 'ಈ ಸಾಧನದಲ್ಲೇ ಪರಿಶೀಲಿಸಲಾಗಿದೆ. ನಿಮ್ಮ ಬಗ್ಗೆ ಏನನ್ನೂ ಕಳುಹಿಸಿಲ್ಲ.', todo: 'ಮಾಡಬೇಕಾದವು', label: 'ಕ' },
+      te: { home: 'హోమ్', meds: 'మందులు', code: 'కోడ్', alerts: 'హెచ్చరికలు', settings: 'సెట్టింగ్‌లు', action: 'చర్య అవసరం: 1 మందు రీకాల్ అయింది', review: 'రీకాల్ చూడండి', check: 'ఇప్పుడు తనిఖీ చేయండి', privacy: 'ఈ పరికరంలోనే తనిఖీ అయింది. మీ గురించి ఏదీ పంపబడలేదు.', todo: 'చేయాల్సినవి', label: 'తె' },
+    };
+    const L = T[st.lang];
+    const MEDS = [
+      { id: 0, name: 'Metrolene 500 mg tablets', lot: 'TB23K118', when: '14 Nov 2026', pharmacy: 'Northside Pharmacy', units: '30 tablets', expires: 'Aug 2027', status: 'Recalled', chip: 'danger', tile: 'danger', receipt: 'Verified on the ledger', recalled: true },
+      { id: 1, name: 'Ambrosyl oral liquid 100 mL', lot: 'SMP24A01', when: '2 Oct 2026', pharmacy: 'Northside Pharmacy', units: '1 bottle', expires: 'Mar 2027', status: 'Verified', chip: 'ok', tile: 'brand', receipt: 'Verified on the ledger', recalled: false },
+      { id: 2, name: 'Dermacort ointment 15 g', lot: 'OT2405Y', when: '21 Sep 2026', pharmacy: 'Northside Pharmacy', units: '1 tube', expires: 'Jan 2028', status: 'Recorded', chip: 'mute', tile: '', receipt: 'Not added yet', recalled: false },
+    ];
+    const meds = MEDS.map((m) => ({ ...m, open: () => { this.haptic('tap'); this.setState({ detail: m.id }); } }));
+    const rx = [
+      { name: 'Metrolene 500 mg tablets', by: 'Central Clinic · bound to Northside Pharmacy', status: 'Active', chip: 'ok', left: '60 of 90 tablets left', until: 'Valid until 14 Feb 2027', barStyle: 'width:66%;background:var(--brand)', active: true },
+      { name: 'Dermacort ointment 15 g', by: 'Central Clinic · any pharmacy', status: 'Expired', chip: 'mute', left: '0 of 1 tube left', until: 'Expired 1 Dec 2026', barStyle: 'width:0%', active: false },
+    ];
+    const tabs = ['home', 'meds', 'code', 'alerts', 'settings'];
+    const t = {}; tabs.forEach((k) => { t[k] = st.tab === k; });
+    const ACKS = ['I stopped using it', 'I returned it to the pharmacy', 'I consulted my doctor'];
+    const SEV = ['Mild', 'Moderate', 'Serious', 'Severe', 'Life-threatening'];
+    const p = st.proof;
+    const stageIdx = p ? Math.min(3, Math.floor(p.t / 9)) : 0;
+    const STG = [['Preparing', 'Loading the public lot tree'], ['Encrypting your answer', 'Only safety staff can open it'], ['Generating proof on this phone', 'Shows you hold a receipt for this lot'], ['Sending anonymously', 'Through a relay, without your address']];
+    const left = st.left;
+    const guardNames = ['Guardian 1', 'Guardian 2', 'Guardian 3'];
+    const handed = st.guards.filter(Boolean).length;
+    const d = st.detail == null ? {} : MEDS[st.detail];
+    const close = () => { this.haptic('tap'); this.setState({ detail: null, addOpen: false, addDone: false, reportOpen: false, guardOpen: false, showing: -1 }); };
+    return {
+      ...this.kitVals(), L,
+      bigCls: st.big ? 'big' : '',
+      isHome: t.home, isMeds: t.meds, isCode: t.code, isAlerts: t.alerts, isSettings: t.settings,
+      tHome: t.home ? 'on' : '', tMeds: t.meds ? 'on' : '', tCode: t.code ? 'on' : '', tAlerts: t.alerts ? 'on' : '', tSettings: t.settings ? 'on' : '',
+      aHome: t.home ? 'page' : 'false', aMeds: t.meds ? 'page' : 'false', aCode: t.code ? 'page' : 'false', aAlerts: t.alerts ? 'page' : 'false', aSettings: t.settings ? 'page' : 'false',
+      goHome: () => this.go('home'), goMeds: () => this.go('meds'), goCode: () => this.go('code'), goAlerts: () => this.go('alerts'), goSettings: () => this.go('settings'),
+      needsAction: !st.responded, responded: st.responded, respondedHero: st.responded, alertBadge: !st.responded,
+      checking: st.checking, notChecking: !st.checking,
+      checkTitle: st.checking ? 'Checking your medicines…' : 'Checked ' + st.checked,
+      checkNow: () => { if (st.checking) return; this.haptic('tap'); this.setState({ checking: true }); this.later(() => { this.haptic(st.responded ? 'success' : 'warning'); this.setState({ checking: false, checked: 'just now' }); }, 1400); },
+      noGuardians: handed < 3, noBackup: !st.backedUp, allDone: st.responded && handed === 3 && st.backedUp,
+      meds, rx,
+      segRx0: st.seg === 'received' ? 'on' : '', segRx1: st.seg === 'rx' ? 'on' : '', segRx0b: String(st.seg === 'received'), segRx1b: String(st.seg === 'rx'),
+      segReceived: () => { this.haptic('select'); this.setState({ seg: 'received' }); }, segRx: () => { this.haptic('select'); this.setState({ seg: 'rx' }); },
+      showReceived: st.seg === 'received', showRx: st.seg === 'rx',
+      hasDetail: st.detail != null, d,
+      openAdd: () => { this.haptic('tap'); this.setState({ addOpen: true, addDone: false, detail: null }); },
+      addOpen: st.addOpen, addIdle: !st.addDone, addDone: st.addDone,
+      scanned: () => { this.haptic('success'); this.setState({ addDone: true, filled: false, code: null }); },
+      closeAll: close,
+      noCode: !st.code && !st.filled, hasCode: !!st.code && !st.filled, filled: st.filled,
+      makeCode: () => { this.haptic('tap'); this.setState({ code: { seed: 'c' + Date.now() }, left: 180, showText: false }); this.startCountdown(); },
+      qr: st.code ? this.qrPath(st.code.seed) : '', codeLive: left > 0, codeExpired: left <= 0,
+      cdText: Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0'), cdChip: left <= 30 ? 'warn' : '',
+      codeText: 'LTS1-' + (st.code ? st.code.seed.slice(-8).toUpperCase() : '') + '-9KQ2-M7TX', showText: st.showText,
+      textLabel: st.showText ? 'Hide text' : "Can't scan? Text",
+      toggleText: () => { this.haptic('select'); this.setState({ showText: !st.showText }); },
+      simulateFill: () => { clearInterval(this._cd); this.haptic('commit'); this.setState({ filled: true, code: null }); },
+      acks: ACKS.map((label, i) => ({ label, on: String(st.ack === i), cls: st.ack === i ? 'on' : '', pick: () => { this.haptic('select'); this.setState({ ack: i }); } })),
+      ackDisabled: st.ack == null, ackLabel: st.ack == null ? '' : ACKS[st.ack].replace('I ', '').toLowerCase(),
+      sendAck: () => { this.haptic('tap'); this.runProof('ack'); },
+      openReport: () => { this.haptic('tap'); this.setState({ reportOpen: true, detail: null }); },
+      reportOpen: st.reportOpen,
+      sev: SEV.map((label, i) => ({ n: i + 1, label, cls: st.sev === i ? 'on' : '', pick: () => { this.haptic(i >= 3 ? 'warning' : 'select'); this.setState({ sev: i }); } })),
+      sevLabel: SEV[st.sev],
+      sendReport: () => { this.haptic('tap'); this.runProof('report'); },
+      proofOn: !!p, proofRunning: !!p && !p.done, proofDone: !!p && p.done,
+      proofSecs: p ? (p.t / 10).toFixed(1) : '0.0', ringStyle: 'background:conic-gradient(var(--brand) ' + (p ? Math.min(100, (p.t / 38) * 100) : 0) + '%, var(--sunk) 0)',
+      proofTitle: STG[stageIdx][0] + '…',
+      stages: STG.map(([label, note], i) => ({ label, note, cls: i < stageIdx ? 'done' : i === stageIdx ? 'now' : '', mark: i < stageIdx ? '✓' : String(i + 1) })),
+      doneTitle: p && p.kind === 'report' ? 'Report recorded' : 'Response recorded',
+      doneBody: p && p.kind === 'report' ? 'Thank you. Your report was sent without identifying you.' : 'You told the regulator: ' + (st.ack == null ? '' : ACKS[st.ack].replace('I ', '').toLowerCase()) + '.',
+      closeProof: () => { this.haptic('tap'); this.setState({ proof: null }); },
+      themes: [['light', 'Light'], ['dark', 'Dark'], ['contrast', 'Contrast']].map(([k, label]) => ({ label, on: String(this.kitVals().theme === k), cls: this.kitVals().theme === k ? 'on' : '', pick: () => { this.haptic('select'); this.setState({ theme: k }); } })),
+      sizeA: st.big ? '' : 'on', sizeB: st.big ? 'on' : '',
+      sizeNormal: () => { this.haptic('select'); this.setState({ big: false }); }, sizeBig: () => { this.haptic('select'); this.setState({ big: true }); },
+      langs: Object.keys(T).map((k) => ({ label: T[k].label, on: String(st.lang === k), cls: st.lang === k ? 'on' : '', pick: () => { this.haptic('select'); this.setState({ lang: k }); } })),
+      hapCls: st.hapticsOff ? '' : 'on', hapOn: String(!st.hapticsOff),
+      toggleHaptics: () => { const off = !st.hapticsOff; this.setState({ hapticsOff: off }); if (!off) this.later(() => this.haptic('success'), 30); },
+      guardianStatus: handed === 3 ? '2 of 3 needed · all handed over' : handed + ' of 3 handed over',
+      backupStatus: st.backedUp ? 'Up to date' : 'No backup yet',
+      openGuardians: () => { this.haptic('tap'); this.setState({ guardOpen: true }); },
+      guardOpen: st.guardOpen,
+      guards: guardNames.map((name, i) => ({
+        name, done: !!st.guards[i], todo: !st.guards[i], showing: st.showing === i,
+        status: st.guards[i] ? 'Holds share ' + (i + 1) : st.showing === i ? 'Waiting for them to scan' : 'Not handed over',
+        qr: this.qrPath('share' + i), btn: st.showing === i ? 'Mark as handed over' : 'Hand over', btnCls: st.showing === i ? '' : 'tonal',
+        act: () => {
+          if (st.showing === i) { const g = st.guards.slice(); g[i] = 1; this.haptic('success'); this.setState({ guards: g, showing: -1 }); }
+          else { this.haptic('tap'); this.setState({ showing: i }); }
+        },
+      })),
+      backup: () => { this.haptic('success'); this.setState({ backedUp: true }); this.say('Backup downloaded. Keep it apart from your guardians.'); },
+      lock: () => { this.haptic('heavy'); this.setState({ locked: true }); },
+      locked: st.locked,
+      unlock: () => { this.haptic('success'); this.setState({ locked: false }); },
+      toastOn: !!st.toast, toast: st.toast || '',
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>LOTUS · Safety authority</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<!--KIT-->
+<style>
+a{color:inherit}a:hover{color:inherit}
+.cls{appearance:none;width:100%;text-align:left;display:flex;gap:12px;align-items:flex-start;padding:14px;border-radius:16px;border:1px solid var(--hair);background:var(--card);cursor:pointer;color:var(--ink);font:inherit}
+.cls.on{border-color:var(--brand);box-shadow:0 0 0 1px var(--brand)}
+.cls .n{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;font-weight:800;font-size:14px;flex:none}
+.hbar{display:flex;flex-direction:column;gap:4px}
+.hbar div{display:flex;justify-content:space-between;font-size:14px}
+.cell{border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:4px;min-height:104px}
+.cell b{font-size:28px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.sev{display:flex;gap:3px}
+.sev i{display:block;width:16px;height:8px;border-radius:3px;background:var(--hair)}
+.kv{display:flex;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:1px solid var(--hair);font-size:14.5px}
+.kv:last-child{border-bottom:0}
+.kv span:first-child{color:var(--ink3)}
+.kv span:last-child{font-weight:600;text-align:right}
+</style>
+</helmet>
+<div class="lx r-regulator" data-theme="{{theme}}" style="width: 390px; height: 844px;">
+<!--HX-->
+<div class="top">
+<div class="who"><span class="tile role">[[i:megaphone:20]]</span><div class="who-txt"><span class="who-org">Drug Safety Authority</span><span class="who-role">Safety authority · Signals team</span></div></div>
+<span class="chip"><span class="live"></span>Ledger</span>
+</div>
+
+<sc-if value="{{isHome}}" hint-placeholder-val="{{ true }}">
+<div class="scroll">
+<h1 class="t1">Overview</h1>
+<button class="card" style="padding: 16px; display: flex; gap: 12px; align-items: center; text-align: left; cursor: pointer; font: inherit; color: inherit; width: 100%; background: var(--warn-fill); border-color: transparent;" onClick="{{goSignals}}">
+<span class="tile warn" style="background: var(--warn); color: #fff;">[[i:pulse:20]]</span>
+<span style="flex: 1;"><span class="t3" style="display: block;">Signal rising on TB23K119</span><span class="small">6 side-effect reports in 7 days, 2 serious</span></span>[[i:chev:18]]
+</button>
+<div class="kpis">
+<div class="card kpi"><b>{{activeRecalls}}</b><span>Active recalls</span></div>
+<div class="card kpi"><b>68</b><span>Anonymous responses</span></div>
+<div class="card kpi"><b>15</b><span>Side-effect reports</span></div>
+<div class="card kpi"><b>120</b><span>Units back in quarantine</span></div>
+</div>
+<h2 class="t3">Recall response, TB23K118</h2>
+<div class="card pad" style="display: flex; flex-direction: column; gap: 10px;">
+<div style="display: flex; justify-content: space-between; align-items: baseline;"><span style="font-size: 32px; font-weight: 700; letter-spacing: -.02em;">55%</span><span class="small">of 124 dispensed packs answered</span></div>
+<div class="bar" style="height: 10px;"><span style="width: 55%; background: var(--brand);"></span></div>
+<p class="small">Counted from anonymous proofs. Nobody who answered can be identified.</p>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{isRecalls}}" hint-placeholder-val="{{ false }}">
+<div class="scroll">
+<sc-if value="{{noDetail}}" hint-placeholder-val="{{ true }}">
+<h1 class="t1">Recalls</h1>
+<sc-for list="{{recalls}}" as="r" hint-placeholder-count="2">
+<button class="card" style="padding: 16px; display: flex; flex-direction: column; gap: 10px; text-align: left; cursor: pointer; font: inherit; color: inherit; width: 100%;" onClick="{{r.open}}">
+<span style="display: flex; gap: 8px;"><span class="chip {{r.chip}}">{{r.cls}}</span><span class="chip">{{r.when}}</span></span>
+<span class="t3">{{r.name}}</span>
+<span class="mono" style="color: var(--ink3);">Lot {{r.lot}} · {{r.stat}}</span>
+</button>
+</sc-for>
+</sc-if>
+<sc-if value="{{hasDetail}}" hint-placeholder-val="{{ false }}">
+<button class="btn ghost sm" style="align-self: flex-start;" onClick="{{closeDetail}}">[[i:back:18]]Recalls</button>
+<div><span class="chip danger" style="background: var(--danger); color: #fff;">Class I</span><h1 class="t2" style="margin-top: 8px;">Metrolene 500 mg tablets</h1><p class="mono" style="color: var(--ink3);">Lot TB23K118 · issued 28 Nov 2026</p></div>
+<div class="card pad" style="display: flex; flex-direction: column; gap: 12px;">
+<p class="t3">What patients did</p>
+<sc-for list="{{acks}}" as="a" hint-placeholder-count="3">
+<div class="hbar"><div><span>{{a.label}}</span><b>{{a.n}}</b></div><div class="bar"><span style="{{a.bar}}"></span></div></div>
+</sc-for>
+<p class="small">68 anonymous responses from 124 dispensed packs. Each proof is checked on the ledger, and the same pack can't answer twice.</p>
+</div>
+<div class="card" style="padding: 4px 16px;">
+<div class="kv"><span>Quarantined at pharmacies</span><span>96</span></div>
+<div class="kv"><span>Returned to Meridian</span><span>24</span></div>
+<div class="kv"><span>Shipping blocked</span><span>Yes, everywhere</span></div>
+<div class="kv"><span>Side-effect reports</span><span>9</span></div>
+</div>
+</sc-if>
+</div>
+<sc-if value="{{noDetail}}" hint-placeholder-val="{{ true }}"><button class="btn fab danger" onClick="{{openIssue}}">[[i:plus:20]]Issue recall</button></sc-if>
+</sc-if>
+
+<sc-if value="{{isSignals}}" hint-placeholder-val="{{ false }}">
+<div class="scroll">
+<div><h1 class="t1">Signals</h1><p class="small">Side-effect reports by lot. Only your team's key can open them.</p></div>
+<sc-for list="{{signals}}" as="s" hint-placeholder-count="3">
+<div class="card pad" style="display: flex; flex-direction: column; gap: 10px;">
+<div style="display: flex; justify-content: space-between; gap: 10px;"><div><p class="t3">{{s.name}}</p><p class="mono" style="color: var(--ink3);">Lot {{s.lot}}</p></div><span class="chip {{s.chip}}">{{s.trend}}</span></div>
+<div style="display: flex; justify-content: space-between; align-items: center;"><span style="font-size: 26px; font-weight: 700;">{{s.n}}</span><span class="sev" aria-label="Severity mix"><sc-for list="{{s.sev}}" as="v" hint-placeholder-count="5"><i style="{{v}}"></i></sc-for></span></div>
+<p class="small">{{s.note}}</p>
+<sc-if value="{{s.canOpen}}" hint-placeholder-val="{{ false }}"><button class="btn tonal sm block" onClick="{{s.open}}">[[i:key:18]]{{s.openLabel}}</button></sc-if>
+<sc-if value="{{s.showing}}" hint-placeholder-val="{{ false }}">
+<div class="sunk" style="padding: 12px; display: flex; flex-direction: column; gap: 8px;">
+<p class="small"><b style="color: var(--ink);">Serious ·</b> "Dizziness and a racing heart about an hour after the morning dose, three days running."</p>
+<p class="small"><b style="color: var(--ink);">Moderate ·</b> "Stomach cramps after starting the new pack. Old pack was fine."</p>
+</div>
+</sc-if>
+</div>
+</sc-for>
+</div>
+</sc-if>
+
+<sc-if value="{{isRegions}}" hint-placeholder-val="{{ false }}">
+<div class="scroll">
+<div><h1 class="t1">Regions</h1><p class="small">Dispensed packs of TB23K118 by region.</p></div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px;">
+<sc-for list="{{regions}}" as="g" hint-placeholder-count="4">
+<div class="cell" style="{{g.bg}}"><span class="small" style="{{g.fg}}">{{g.name}}</span><b style="{{g.fg}}">{{g.v}}</b><span class="small" style="{{g.fg}}">{{g.note}}</span></div>
+</sc-for>
+</div>
+<div class="flat pad" style="display: flex; gap: 12px;"><span class="tile">[[i:eye:20]]</span><p class="small">Counts under 5 show as "under 5", so a small group of patients can't be singled out.</p></div>
+<div class="field"><span class="lbl">Show</span><div class="seg"><sc-for list="{{metrics}}" as="m" hint-placeholder-count="3"><button class="{{m.cls}}" onClick="{{m.pick}}">{{m.label}}</button></sc-for></div></div>
+</div>
+</sc-if>
+
+<sc-if value="{{isMore}}" hint-placeholder-val="{{ false }}">
+<div class="scroll">
+<h1 class="t1">More</h1>
+<div class="card" style="overflow: hidden;">
+<button class="row"><span class="tile">[[i:download:20]]</span><span class="grow"><span class="ttl">Recall sources</span><span class="sub">Import FDA and MHRA notices</span></span>[[i:chev:18]]</button>
+<button class="row"><span class="tile">[[i:refresh:20]]</span><span class="grow"><span class="ttl">Replay lab</span><span class="sub">Replay a real notice in the sandbox</span></span>[[i:chev:18]]</button>
+<a class="row" href="RegulatorTablet.dc.html" style="text-decoration: none;"><span class="tile">[[i:layers:20]]</span><span class="grow"><span class="ttl">Open on tablet</span><span class="sub">Split view for investigations</span></span>[[i:chev:18]]</a>
+</div>
+<p class="eyebrow">Theme</p>
+<div class="seg"><sc-for list="{{themes}}" as="t" hint-placeholder-count="3"><button class="{{t.cls}}" onClick="{{t.pick}}">{{t.label}}</button></sc-for></div>
+<a class="btn ghost block" href="Main.dc.html">[[i:logout:20]]Sign out</a>
+</div>
+</sc-if>
+
+<nav class="tabbar" aria-label="Safety authority">
+<button class="tab {{tHome}}" onClick="{{goHome}}"><span class="pill">[[i:home]]</span>Overview</button>
+<button class="tab {{tRecalls}}" onClick="{{goRecalls}}"><span class="pill">[[i:megaphone]]</span>Recalls</button>
+<button class="tab {{tSignals}}" onClick="{{goSignals}}"><span class="pill">[[i:pulse]]</span>Signals<span class="tb">1</span></button>
+<button class="tab {{tRegions}}" onClick="{{goRegions}}"><span class="pill">[[i:map]]</span>Regions</button>
+<button class="tab {{tMore}}" onClick="{{goMore}}"><span class="pill">[[i:more]]</span>More</button>
+</nav>
+
+<sc-if value="{{issueOpen}}" hint-placeholder-val="{{ false }}">
+<div class="scrim" onClick="{{closeIssue}}"></div>
+<div class="sheet" role="dialog" aria-modal="true" aria-label="Issue a recall">
+<div class="grab"></div>
+<div class="sheet-head"><h2 class="t2">{{issueTitle}}</h2><button class="icon-btn" aria-label="Close" onClick="{{closeIssue}}">[[i:x:20]]</button></div>
+<div class="sheet-body">
+<sc-if value="{{iForm}}" hint-placeholder-val="{{ true }}">
+<div class="card" style="padding: 12px 14px; display: flex; gap: 12px; align-items: center;"><span class="tile warn">[[i:package:20]]</span><div style="flex: 1;"><p class="t3" style="font-size: 15px;">Metrolene 500 mg tablets</p><p class="mono" style="color: var(--ink3);">Lot TB23K119 · Meridian · 5 dispensed</p></div></div>
+<div class="field"><span class="lbl">Class</span>
+<sc-for list="{{classes}}" as="c" hint-placeholder-count="3"><button class="cls {{c.on}}" onClick="{{c.pick}}"><span class="n" style="{{c.style}}">{{c.n}}</span><span><span class="t3" style="display: block; font-size: 15px;">{{c.title}}</span><span class="small">{{c.desc}}</span></span></button></sc-for></div>
+<div class="field"><label for="why">Why it is recalled</label><textarea id="why" class="input" style="min-height: 84px;">Dissolution results for this lot are out of specification.</textarea></div>
+<button class="btn block" onClick="{{review}}">Review recall</button>
+</sc-if>
+<sc-if value="{{iConfirm}}" hint-placeholder-val="{{ false }}">
+<div class="card" style="padding: 4px 16px;">
+<div class="kv"><span>Lot</span><span class="mono">TB23K119</span></div>
+<div class="kv"><span>Class</span><span>{{clsName}}</span></div>
+<div class="kv"><span>Holders told</span><span>Meridian, Coastline, Northside</span></div>
+<div class="kv"><span>Patients</span><span>5 phones check privately</span></div>
+</div>
+<div class="flat pad" style="display: flex; gap: 10px; background: var(--danger-fill); border-color: transparent;"><span style="color: var(--danger);">[[i:alert:20]]</span><p class="small" style="color: var(--ink2);">A recall is public and permanent. Shipping of this lot stops at once.</p></div>
+<button class="btn danger block hold {{holdCls}}" onPointerDown="{{holdStart}}" onPointerUp="{{holdEnd}}" onPointerLeave="{{holdEnd}}" aria-label="Press and hold to issue the recall"><span class="fill"></span>[[i:megaphone:20]]{{holdLabel}}</button>
+<button class="btn ghost block" onClick="{{backForm}}">Back</button>
+</sc-if>
+<sc-if value="{{iBusy}}" hint-placeholder-val="{{ false }}"><div style="display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 40px 0;"><div class="spin" style="width: 56px; height: 56px; border-width: 5px;"></div><p class="body">Publishing to the ledger…</p></div></sc-if>
+<sc-if value="{{iDone}}" hint-placeholder-val="{{ false }}">
+<div class="pop" style="display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; padding: 16px 0;">
+<span class="tile ok" style="width: 72px; height: 72px; border-radius: 22px;">[[i:check:32]]</span>
+<h2 class="t2">Recall published</h2>
+<p class="body">Every holder sees it now. Patients' phones will match it on their next check.</p>
+<button class="btn block" onClick="{{closeIssue}}">Done</button>
+</div>
+</sc-if>
+</div>
+</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark","contrast"],"default":"light","section":"Look"},"showHaptics":{"editor":"boolean","default":true,"section":"Look"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { tab: 'home', detail: false, issue: null, cls: 1, holding: false, issued: false, open: -1, metric: 0 }; }
+/*KIT_METHODS*/
+  renderVals() {
+    const st = this.state;
+    const go = (tab) => () => { this.haptic('select'); this.setState({ tab, detail: false }); };
+    const theme = this.kitVals().theme;
+    const CL = [['I', 'Class I', 'Serious risk to health. Act now.', 'background:var(--danger);color:#fff'], ['II', 'Class II', 'May cause temporary or reversible problems.', 'background:var(--warn-fill);color:var(--warn)'], ['III', 'Class III', 'Unlikely to cause harm, but breaks a rule.', 'background:var(--sunk);color:var(--ink2)']];
+    const recalls = [{ name: 'Metrolene 500 mg tablets', lot: 'TB23K118', cls: 'Class I', chip: 'danger', when: '28 Nov 2026', stat: '68 responses', open: () => { this.haptic('tap'); this.setState({ detail: true }); } }];
+    if (st.issued) recalls.unshift({ name: 'Metrolene 500 mg tablets', lot: 'TB23K119', cls: CL[st.cls][1], chip: st.cls === 0 ? 'danger' : 'warn', when: 'Just now', stat: 'waiting for responses', open: () => this.haptic('tap') });
+    const sevBar = (arr) => arr.map((c) => 'background:' + c);
+    const metrics = ['Dispensed', 'Responses', 'Reports'];
+    const DATA = [[['Region 1', 52], ['Region 2', 25], ['Region 3', 4], ['Region 4', 43]], [['Region 1', 31], ['Region 2', 14], ['Region 3', 2], ['Region 4', 21]], [['Region 1', 6], ['Region 2', 0], ['Region 3', 1], ['Region 4', 2]]][st.metric];
+    const maxV = Math.max(...DATA.map((d) => d[1]));
+    return {
+      ...this.kitVals(),
+      isHome: st.tab === 'home', isRecalls: st.tab === 'recalls', isSignals: st.tab === 'signals', isRegions: st.tab === 'regions', isMore: st.tab === 'more',
+      tHome: st.tab === 'home' ? 'on' : '', tRecalls: st.tab === 'recalls' ? 'on' : '', tSignals: st.tab === 'signals' ? 'on' : '', tRegions: st.tab === 'regions' ? 'on' : '', tMore: st.tab === 'more' ? 'on' : '',
+      goHome: go('home'), goRecalls: go('recalls'), goSignals: go('signals'), goRegions: go('regions'), goMore: go('more'),
+      activeRecalls: st.issued ? 2 : 1,
+      recalls, noDetail: !st.detail, hasDetail: st.detail,
+      closeDetail: () => { this.haptic('tap'); this.setState({ detail: false }); },
+      acks: [['Returned it to the pharmacy', 32], ['Stopped using it', 21], ['Consulted a doctor', 15]].map(([label, n]) => ({ label, n, bar: 'width:' + (n / 32) * 100 + '%;background:var(--brand)' })),
+      openIssue: () => { this.haptic('tap'); this.setState({ issue: 'form' }); },
+      closeIssue: () => { this.haptic('tap'); this.setState({ issue: null, holding: false }); },
+      issueOpen: !!st.issue, iForm: st.issue === 'form', iConfirm: st.issue === 'confirm', iBusy: st.issue === 'busy', iDone: st.issue === 'done',
+      issueTitle: st.issue === 'confirm' ? 'Confirm recall' : st.issue === 'done' ? 'Recall issued' : 'Issue a recall',
+      classes: CL.map(([n, title, desc, style], i) => ({ n, title, desc, style, on: st.cls === i ? 'on' : '', pick: () => { this.haptic(i === 0 ? 'warning' : 'select'); this.setState({ cls: i }); } })),
+      clsName: CL[st.cls][1],
+      review: () => { this.haptic('tap'); this.setState({ issue: 'confirm' }); },
+      backForm: () => { this.haptic('tap'); this.setState({ issue: 'form' }); },
+      holdCls: st.holding ? 'holding' : '', holdLabel: st.holding ? 'Keep holding…' : 'Hold to issue recall',
+      holdStart: () => {
+        this.haptic('tick'); this.setState({ holding: true }); clearTimeout(this._h);
+        this._ticks = [350, 700, 1050].map((ms) => this.later(() => this.haptic('tick'), ms));
+        this._h = this.later(() => { this.haptic('heavy'); this.setState({ holding: false, issue: 'busy' }); this.later(() => { this.haptic('commit'); this.setState({ issue: 'done', issued: true }); }, 1200); }, 1400);
+      },
+      holdEnd: () => { if (!st.holding) return; clearTimeout(this._h); (this._ticks || []).forEach(clearTimeout); this.setState({ holding: false }); },
+      signals: [
+        { name: 'Metrolene 500 mg tablets', lot: 'TB23K119', trend: 'Rising', chip: 'warn', n: 6, note: 'Usual rate for this product is 1 a month.', sev: sevBar(['var(--warn)', 'var(--warn)', 'var(--danger)', 'var(--danger)', 'var(--hair)']) },
+        { name: 'Metrolene 500 mg tablets', lot: 'TB23K118', trend: 'Recalled', chip: 'danger', n: 9, note: 'Most arrived after the recall notice.', sev: sevBar(['var(--warn)', 'var(--warn)', 'var(--warn)', 'var(--danger)', 'var(--hair)']) },
+        { name: 'Ambrosyl oral liquid 100 mL', lot: 'SMP24A01', trend: 'Steady', chip: 'ok', n: 'Under 5', note: 'Hidden until there are at least 5 reports.', sev: sevBar(['var(--hair)', 'var(--hair)', 'var(--hair)', 'var(--hair)', 'var(--hair)']) },
+      ].map((s, i) => ({ ...s, canOpen: i < 2, showing: st.open === i, openLabel: st.open === i ? 'Hide reports' : 'Open reports', open: () => { this.haptic('tap'); this.setState({ open: st.open === i ? -1 : i }); } })),
+      regions: DATA.map(([name, v]) => {
+        const small = v < 5;
+        const a = small ? 0 : v / maxV;
+        return { name, v: small ? 'Under 5' : v, note: small ? 'Hidden for privacy' : metrics[st.metric].toLowerCase(), bg: small ? 'background:var(--sunk)' : 'background:color-mix(in srgb, var(--danger) ' + Math.round(14 + a * 70) + '%, var(--card))', fg: !small && a > 0.55 ? 'color:#fff' : 'color:var(--ink)' };
+      }),
+      metrics: metrics.map((label, i) => ({ label, cls: st.metric === i ? 'on' : '', pick: () => { this.haptic('select'); this.setState({ metric: i }); } })),
+      themes: [['light', 'Light'], ['dark', 'Dark'], ['contrast', 'Contrast']].map(([k, label]) => ({ label, cls: theme === k ? 'on' : '', pick: () => { this.haptic('select'); this.setState({ theme: k }); } })),
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>LOTUS mobile design system</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<!--KIT-->
+<style>
+a{color:inherit}a:hover{color:inherit}
+.sys h2{margin:0;font-weight:750;font-size:30px;letter-spacing:-.02em}
+.sys .lead{margin:6px 0 0;font-size:16px;line-height:1.5;color:var(--ink2);max-width:760px}
+.sys section{display:flex;flex-direction:column;gap:22px}
+.sw{display:flex;flex-direction:column;gap:6px;font-size:12.5px}
+.sw i{display:block;height:44px;border-radius:12px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
+.theme{border-radius:24px;padding:22px;display:flex;flex-direction:column;gap:16px}
+.hrow{display:grid;grid-template-columns:180px 220px 1fr 1fr;gap:16px;align-items:center;padding:14px 0;border-bottom:1px solid var(--hair);font-size:14.5px}
+.hrow:last-child{border-bottom:0}
+.wave{display:flex;align-items:center;gap:3px;height:28px}
+.wave i{display:block;border-radius:2px;background:var(--brand)}
+.box{border:1.5px solid var(--line);border-radius:12px;display:grid;place-items:center;font-size:12.5px;font-weight:600;color:var(--ink2);background:var(--card)}
+.tick{display:flex;gap:10px;align-items:flex-start;font-size:15px;line-height:1.45}
+.tick span:first-child{color:var(--ok);flex:none;margin-top:1px}
+</style>
+</helmet>
+<div class="lx sys" data-theme="light" style="width: 1440px; height: 4620px; padding: 80px; gap: 72px; overflow: hidden;">
+
+<header style="display: flex; justify-content: space-between; align-items: flex-end; gap: 40px;">
+<div style="display: flex; flex-direction: column; gap: 14px;">
+<div class="brand" style="font-size: 22px;"><span class="mark" style="width: 44px; height: 44px; border-radius: 13px;">[[i:lotus:28]]</span>LOTUS</div>
+<h1 style="margin: 0; font-size: 60px; font-weight: 780; letter-spacing: -.035em; line-height: 1.02;">Mobile design system</h1>
+<p class="lead" style="font-size: 19px;">One calm, familiar look for patients, guardians, the public and seven staff roles, on phones, foldables and tablets. Built to be trusted with health data and used one-handed at a busy counter.</p>
+</div>
+<div style="display: flex; gap: 10px;"><span class="chip">Inter + JetBrains Mono</span><span class="chip">3 themes</span><span class="chip">10 roles</span><span class="chip">WCAG 2.2 AA</span></div>
+</header>
+
+<section>
+<div><h2>Principles</h2></div>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px;">
+<div class="card pad" style="padding: 22px; display: flex; flex-direction: column; gap: 10px;"><span class="tile brand">[[i:heart:20]]</span><p class="t3">Calm by default</p><p class="small">Soft surfaces, one accent colour. Red only appears when something is really wrong, so it still means something.</p></div>
+<div class="card pad" style="padding: 22px; display: flex; flex-direction: column; gap: 10px;"><span class="tile brand">[[i:shield:20]]</span><p class="t3">Say what stays private</p><p class="small">Every private step tells the person what left the phone and what didn't, in plain words, at the moment it happens.</p></div>
+<div class="card pad" style="padding: 22px; display: flex; flex-direction: column; gap: 10px;"><span class="tile brand">[[i:vibrate:20]]</span><p class="t3">Feel every commit</p><p class="small">Ledger writes, blocks and errors each have their own haptic, matched by a visible state. Neither one is ever the only signal.</p></div>
+<div class="card pad" style="padding: 22px; display: flex; flex-direction: column; gap: 10px;"><span class="tile brand">[[i:alert:20]]</span><p class="t3">Hard to do by accident</p><p class="small">Recalls and share releases need press-and-hold. Receiving stock is slide-to-accept. Everything else is one tap.</p></div>
+</div>
+</section>
+
+<section>
+<div><h2>Themes</h2><p class="lead">Light is the default. Dark follows the phone's setting. High contrast thickens borders and removes tints for low vision and bright sunlight.</p></div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px;">
+<div class="theme" style="background: #f5f5f2; box-shadow: inset 0 0 0 1px #e7e7e2;">
+<p class="t3" style="color: #15181b;">Light</p>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px;">
+<div class="sw"><i style="background: #f5f5f2;"></i><span style="color: #5d656d;">Ground #F5F5F2</span></div>
+<div class="sw"><i style="background: #ffffff;"></i><span style="color: #5d656d;">Card #FFFFFF</span></div>
+<div class="sw"><i style="background: #15181b;"></i><span style="color: #5d656d;">Ink #15181B</span></div>
+<div class="sw"><i style="background: #0f766e;"></i><span style="color: #5d656d;">Brand #0F766E</span></div>
+<div class="sw"><i style="background: #b42318;"></i><span style="color: #5d656d;">Danger #B42318</span></div>
+<div class="sw"><i style="background: #8f4f00;"></i><span style="color: #5d656d;">Warning #8F4F00</span></div>
+<div class="sw"><i style="background: #157347;"></i><span style="color: #5d656d;">Success #157347</span></div>
+<div class="sw"><i style="background: #1d4ed8;"></i><span style="color: #5d656d;">Info #1D4ED8</span></div>
+</div>
+<div style="background: #fff; border-radius: 16px; padding: 14px; display: flex; gap: 10px; align-items: center; box-shadow: 0 1px 2px rgba(16,24,40,.05), 0 6px 20px -6px rgba(16,24,40,.08);"><span style="width: 36px; height: 36px; border-radius: 10px; background: #dcf1ec; color: #0b5f58; display: grid; place-items: center;">[[i:shieldcheck:18]]</span><span style="flex: 1; color: #15181b; font-weight: 600;">Checked just now</span><span style="background: #0f766e; color: #fff; border-radius: 10px; padding: 8px 12px; font-weight: 600; font-size: 13px;">Check</span></div>
+</div>
+<div class="theme" style="background: #0e1113;">
+<p class="t3" style="color: #eef1f3;">Dark</p>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px;">
+<div class="sw"><i style="background: #0e1113; box-shadow: inset 0 0 0 1px #333a41;"></i><span style="color: #9aa4ad;">Ground #0E1113</span></div>
+<div class="sw"><i style="background: #171b1e; box-shadow: inset 0 0 0 1px #333a41;"></i><span style="color: #9aa4ad;">Card #171B1E</span></div>
+<div class="sw"><i style="background: #eef1f3;"></i><span style="color: #9aa4ad;">Ink #EEF1F3</span></div>
+<div class="sw"><i style="background: #2dd4bf;"></i><span style="color: #9aa4ad;">Brand #2DD4BF</span></div>
+<div class="sw"><i style="background: #ff8a80;"></i><span style="color: #9aa4ad;">Danger #FF8A80</span></div>
+<div class="sw"><i style="background: #fcc463;"></i><span style="color: #9aa4ad;">Warning #FCC463</span></div>
+<div class="sw"><i style="background: #6ee7a8;"></i><span style="color: #9aa4ad;">Success #6EE7A8</span></div>
+<div class="sw"><i style="background: #9db8ff;"></i><span style="color: #9aa4ad;">Info #9DB8FF</span></div>
+</div>
+<div style="background: #171b1e; border-radius: 16px; padding: 14px; display: flex; gap: 10px; align-items: center;"><span style="width: 36px; height: 36px; border-radius: 10px; background: #123a35; color: #5eead4; display: grid; place-items: center;">[[i:shieldcheck:18]]</span><span style="flex: 1; color: #eef1f3; font-weight: 600;">Checked just now</span><span style="background: #2dd4bf; color: #04211d; border-radius: 10px; padding: 8px 12px; font-weight: 600; font-size: 13px;">Check</span></div>
+</div>
+<div class="theme" style="background: #ffffff; box-shadow: inset 0 0 0 2px #000;">
+<p class="t3" style="color: #000;">High contrast</p>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px;">
+<div class="sw"><i style="background: #fff; box-shadow: inset 0 0 0 2px #000;"></i><span style="color: #1f1f1f;">Ground #FFFFFF</span></div>
+<div class="sw"><i style="background: #000;"></i><span style="color: #1f1f1f;">Ink #000000</span></div>
+<div class="sw"><i style="background: #00544e;"></i><span style="color: #1f1f1f;">Brand #00544E</span></div>
+<div class="sw"><i style="background: #002fa7;"></i><span style="color: #1f1f1f;">Focus #002FA7</span></div>
+<div class="sw"><i style="background: #9b0000;"></i><span style="color: #1f1f1f;">Danger #9B0000</span></div>
+<div class="sw"><i style="background: #663300;"></i><span style="color: #1f1f1f;">Warning #663300</span></div>
+<div class="sw"><i style="background: #005a1e;"></i><span style="color: #1f1f1f;">Success #005A1E</span></div>
+<div class="sw"><i style="background: #fff; box-shadow: inset 0 0 0 2px #000;"></i><span style="color: #1f1f1f;">2 px borders</span></div>
+</div>
+<div style="background: #fff; border-radius: 16px; padding: 14px; display: flex; gap: 10px; align-items: center; box-shadow: inset 0 0 0 2px #000;"><span style="width: 36px; height: 36px; border-radius: 10px; background: #d6f0ea; color: #00423d; display: grid; place-items: center;">[[i:shieldcheck:18]]</span><span style="flex: 1; color: #000; font-weight: 600;">Checked just now</span><span style="background: #00544e; color: #fff; border-radius: 10px; padding: 8px 12px; font-weight: 600; font-size: 13px;">Check</span></div>
+</div>
+</div>
+</section>
+
+<section>
+<div><h2>Role colours</h2><p class="lead">Each role has a soft tint and a deep label colour, used for its avatar, chips and role buttons. Actions always use the brand teal, so a button looks the same in every app. Contrast ratios are label on tint.</p></div>
+<div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px;">
+<sc-for list="{{roles}}" as="r" hint-placeholder-count="10">
+<div class="card" style="padding: 16px; display: flex; flex-direction: column; gap: 12px;">
+<div style="display: flex; gap: 10px; align-items: center;"><span style="{{r.tile}}">{{r.ini}}</span><span style="font-weight: 650; font-size: 15px;">{{r.name}}</span></div>
+<div style="display: flex; gap: 6px;"><span style="{{r.chip}}">{{r.light}}</span><span style="{{r.chipDark}}">{{r.dark}}</span></div>
+<span class="mono" style="color: var(--ink3);">{{r.hex}}</span>
+</div>
+</sc-for>
+</div>
+</section>
+
+<section>
+<div><h2>Type</h2><p class="lead">Inter for everything people read, JetBrains Mono for lot numbers, codes and hashes, Noto Sans for Hindi, Kannada and Telugu. Sizes scale with the phone's text setting up to 200%; the Larger option in Settings adds 18%.</p></div>
+<div class="card" style="padding: 8px 28px;">
+<div class="hrow" style="grid-template-columns: 220px 1fr 220px;"><span class="small">Display · 28/750</span><span class="t1">Action needed: 1 medicine recalled</span><span class="mono" style="color: var(--ink3);">-0.025em</span></div>
+<div class="hrow" style="grid-template-columns: 220px 1fr 220px;"><span class="small">Title · 20/700</span><span class="t2">Review before handing over</span><span class="mono" style="color: var(--ink3);">-0.015em</span></div>
+<div class="hrow" style="grid-template-columns: 220px 1fr 220px;"><span class="small">Heading · 16/650</span><span class="t3">Tell the regulator what you did</span><span class="mono" style="color: var(--ink3);">-0.005em</span></div>
+<div class="hrow" style="grid-template-columns: 220px 1fr 220px;"><span class="small">Body · 15/400</span><span class="body">Don't stop taking it on your own. Contact your doctor or pharmacy today.</span><span class="mono" style="color: var(--ink3);">line 1.5</span></div>
+<div class="hrow" style="grid-template-columns: 220px 1fr 220px;"><span class="small">Small · 13/400</span><span class="small">Checked on this phone. Nothing about you was sent.</span><span class="mono" style="color: var(--ink3);">line 1.45</span></div>
+<div class="hrow" style="grid-template-columns: 220px 1fr 220px;"><span class="small">Code · Mono 12.5</span><span class="mono" style="font-size: 15px;">Lot TB23K118 · tx 9f3c…a71e</span><span class="mono" style="color: var(--ink3);">tabular</span></div>
+<div class="hrow" style="grid-template-columns: 220px 1fr 220px;"><span class="small">Indic · Noto Sans</span><span class="t3">दवाइयाँ · ಔಷಧಿಗಳು · మందులు</span><span class="mono" style="color: var(--ink3);">hi · kn · te</span></div>
+</div>
+</section>
+
+<section>
+<div><h2>Components</h2><p class="lead">Every control is at least 44 by 44 points. Buttons are 52 tall, inputs 52 with 16 px text so phones don't zoom in.</p></div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px;">
+<div class="card pad" style="padding: 22px; display: flex; flex-direction: column; gap: 12px;">
+<p class="eyebrow">Buttons</p>
+<button class="btn block">[[i:shieldcheck:20]]Record fill on the ledger</button>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px;"><button class="btn tonal">Tonal</button><button class="btn ghost">Ghost</button></div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px;"><button class="btn danger">Danger</button><button class="btn" disabled="">Disabled</button></div>
+<button class="btn danger block hold holding"><span class="fill" style="width: 60%;"></span>[[i:megaphone:20]]Hold to issue recall</button>
+</div>
+<div class="card pad" style="padding: 22px; display: flex; flex-direction: column; gap: 12px;">
+<p class="eyebrow">Inputs and choices</p>
+<div class="field"><label for="sx">Passphrase</label><input id="sx" class="input" value="river lamp orange quietly" type="password"></div>
+<div class="seg"><button class="on">Light</button><button>Dark</button><button>Contrast</button></div>
+<button class="opt on"><span class="dot"></span>I returned it to the pharmacy</button>
+<div style="display: flex; gap: 12px; align-items: center;"><button class="switch on" role="switch" aria-checked="true" aria-label="Haptics on"></button><button class="switch" role="switch" aria-checked="false" aria-label="Haptics off"></button><span class="small">Switches</span></div>
+</div>
+<div class="card pad" style="padding: 22px; display: flex; flex-direction: column; gap: 12px;">
+<p class="eyebrow">Status</p>
+<div style="display: flex; gap: 8px; flex-wrap: wrap;"><span class="chip danger">Recalled</span><span class="chip warn">Under review</span><span class="chip ok">Verified</span><span class="chip info">New</span><span class="chip mute">Recorded</span><span class="chip"><span class="live"></span>Ledger</span></div>
+<div class="flat" style="overflow: hidden;"><div class="row" style="cursor: default;"><span class="tile danger">[[i:pill:20]]</span><span class="grow"><span class="ttl">Metrolene 500 mg tablets</span><span class="sub">Lot TB23K118 · 14 Nov 2026</span></span><span class="chip danger">Recalled</span></div></div>
+<div style="background: #1b2024; color: #fff; border-radius: 16px; padding: 14px 16px; display: flex; gap: 10px; align-items: center; font-weight: 600; font-size: 14px;">[[i:check:20]]Backup downloaded</div>
+<div style="display: flex; justify-content: center;"><div class="hx" style="position: static; transform: none; animation: none;"><span class="w"><i style="height: 6px;"></i><i style="height: 12px;"></i><i style="height: 8px;"></i><i style="height: 13px;"></i></span>Haptic · success</div></div>
+</div>
+</div>
+</section>
+
+<section>
+<div><h2>Haptics</h2><p class="lead">Eight patterns, each tied to one meaning. On Android the web Vibration API plays them; iOS Safari has no vibration API, so the installed app uses the native haptic engine (UIImpactFeedbackGenerator / UINotificationFeedbackGenerator) through a Capacitor shell. People can switch haptics off in Settings, and the visual state never depends on them.</p></div>
+<div class="card" style="padding: 8px 28px;">
+<div class="hrow" style="font-weight: 650; color: var(--ink3); font-size: 13px;"><span>Pattern</span><span>Shape (ms)</span><span>Means</span><span>Used for</span></div>
+<sc-for list="{{haptics}}" as="h" hint-placeholder-count="8">
+<div class="hrow"><span style="display: flex; flex-direction: column; gap: 4px;"><b>{{h.name}}</b><span class="mono" style="color: var(--ink3);">iOS: {{h.ios}}</span></span><span style="display: flex; flex-direction: column; gap: 4px;"><span class="wave"><sc-for list="{{h.bars}}" as="b" hint-placeholder-count="3"><i style="{{b}}"></i></sc-for></span><span class="mono" style="color: var(--ink3);">{{h.ms}}</span></span><span>{{h.means}}</span><span class="small">{{h.used}}</span></div>
+</sc-for>
+</div>
+</section>
+
+<section>
+<div><h2>Across devices</h2><p class="lead">One codebase, three layouts, chosen by window width rather than device type, so foldables and split screens get the right one.</p></div>
+<div style="display: grid; grid-template-columns: 1fr 1.3fr 1.7fr; gap: 18px; align-items: end;">
+<div class="card pad" style="padding: 22px; display: flex; flex-direction: column; gap: 14px;">
+<div style="height: 260px; width: 130px; margin: 0 auto; border-radius: 22px; border: 3px solid var(--ink); padding: 10px 8px; display: flex; flex-direction: column; gap: 6px;"><div class="box" style="height: 30px;">Header</div><div class="box" style="flex: 1;">One column</div><div class="box" style="height: 30px;">Tab bar</div></div>
+<p class="t3">Phone · under 600 px</p><p class="small">Bottom tab bar within thumb reach, sheets rise from the bottom, primary action at the bottom of each screen.</p>
+</div>
+<div class="card pad" style="padding: 22px; display: flex; flex-direction: column; gap: 14px;">
+<div style="height: 260px; width: 230px; margin: 0 auto; border-radius: 22px; border: 3px solid var(--ink); padding: 10px; display: flex; gap: 6px;"><div class="box" style="width: 34px;">Rail</div><div class="box" style="flex: 1;">List</div><div class="box" style="flex: 1.3;">Detail</div></div>
+<p class="t3">Foldable and tablet · 600 to 1,024 px</p><p class="small">Navigation rail on the side, list and detail side by side. Pharmacies can run the counter on a tablet.</p>
+</div>
+<div class="card pad" style="padding: 22px; display: flex; flex-direction: column; gap: 14px;">
+<div style="height: 260px; width: 100%; border-radius: 14px; border: 3px solid var(--ink); padding: 10px; display: flex; gap: 6px;"><div class="box" style="width: 70px;">Sidebar</div><div style="flex: 1; display: flex; flex-direction: column; gap: 6px;"><div class="box" style="height: 30px;">Top bar</div><div class="box" style="flex: 1;">Tables and charts</div></div></div>
+<p class="t3">Desktop · 1,024 px and up</p><p class="small">The existing web console with the same tokens, so moving between phone and desk feels like one product.</p>
+</div>
+</div>
+</section>
+
+<section>
+<div><h2>Accessibility and comfort</h2></div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 40px;">
+<div class="tick"><span>[[i:check:20]]</span><span>Text 4.5:1 or better in every theme; role labels 6.0:1 or better on their tints.</span></div>
+<div class="tick"><span>[[i:check:20]]</span><span>Touch targets 44 pt minimum; main actions 52 pt and full width.</span></div>
+<div class="tick"><span>[[i:check:20]]</span><span>Respects system text size up to 200%, plus an in-app Larger setting.</span></div>
+<div class="tick"><span>[[i:check:20]]</span><span>Reduce Motion turns off sheet slides, pulses and scan lines.</span></div>
+<div class="tick"><span>[[i:check:20]]</span><span>Real buttons, radios and switches with labels, so screen readers announce them.</span></div>
+<div class="tick"><span>[[i:check:20]]</span><span>Status never by colour alone: every chip has a word, every alert an icon.</span></div>
+<div class="tick"><span>[[i:check:20]]</span><span>English, Hindi, Kannada and Telugu, switchable without signing out.</span></div>
+<div class="tick"><span>[[i:check:20]]</span><span>Codes can always be shown as text when a camera can't scan.</span></div>
+<div class="tick"><span>[[i:check:20]]</span><span>Notifications say only "Open LOTUS", never a medicine name, on the lock screen.</span></div>
+</div>
+</section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":4620}}'>
+class Component extends DCLogic {
+/*KIT_METHODS*/
+  renderVals() {
+    const R = [
+      ['Patient', 'patient', '#dcf1ec', '#0b5f58', '#123a35', '#7ee8d6', '6.4', '8.6'], ['Guardian', 'guardian', '#ece7ff', '#5435c0', '#2a2350', '#c4b5fd', '6.6', '7.8'],
+      ['Public', 'public', '#fff1cc', '#7a4d00', '#3a2c0b', '#fcd37a', '6.5', '9.5'], ['Manufacturer', 'manufacturer', '#fff0cf', '#7a4d00', '#3a2c0b', '#fcd37a', '6.4', '9.5'],
+      ['Distributor', 'distributor', '#ddeffb', '#0a5683', '#10283a', '#8fd0ff', '6.7', '9.1'], ['Pharmacy', 'pharmacy', '#e2f3da', '#2b641a', '#17301a', '#a6e58a', '6.1', '9.6'],
+      ['Prescriber', 'prescriber', '#efe6fb', '#6a2fa8', '#2c1f40', '#d4b4fb', '6.7', '8.5'], ['Safety authority', 'regulator', '#fde4ec', '#9c1f4c', '#3d1724', '#ff9fbf', '6.4', '8.1'],
+      ['Operator', 'operator', '#ffe9d6', '#8f430a', '#3a230f', '#ffb877', '6.0', '8.7'], ['Auditor', 'auditor', '#e7ecf1', '#38485a', '#222a33', '#b9c7d6', '7.9', '8.4'],
+    ];
+    const H = [
+      ['Tap', '8', 'Light impact', 'Something responded', 'Buttons, opening sheets'],
+      ['Selection', '6', 'Selection changed', 'A choice moved', 'Tabs, segments, radios, steppers'],
+      ['Tick', '4', 'Rigid, light', 'Progress', 'Proof stages, slide-to-accept notches, hold countdown, passphrase strength'],
+      ['Success', '14 · 60 · 30', 'Notification success', 'It worked', 'Vault created, receipt verified, response sent'],
+      ['Warning', '30 · 70 · 30', 'Notification warning', 'Look before you go on', 'Code about to hide, limit reached, signal rising'],
+      ['Error', '45 · 40 · 45 · 40 · 70', 'Notification error', 'Stop', 'Recalled pack scanned, passphrases differ'],
+      ['Heavy', '45', 'Heavy impact', 'Something serious happened', 'Recall issued, share released, vault locked'],
+      ['Ledger commit', '10 · 30 · 10 · 30 · 60', 'Two light + one medium', 'Written to the ledger', 'Fill recorded, lot registered, stock accepted'],
+    ];
+    return {
+      ...this.kitVals(),
+      roles: R.map(([name, k, a, b, c, d, cl, cd]) => ({
+        name, ini: name.split(' ').map((w) => w[0]).join('').slice(0, 2),
+        tile: 'width:36px;height:36px;border-radius:10px;display:grid;place-items:center;font-weight:700;font-size:13px;background:' + a + ';color:' + b,
+        chip: 'display:inline-flex;align-items:center;height:26px;padding:0 10px;border-radius:999px;font-weight:600;font-size:12.5px;background:' + a + ';color:' + b,
+        chipDark: 'display:inline-flex;align-items:center;height:26px;padding:0 10px;border-radius:999px;font-weight:600;font-size:12.5px;background:' + c + ';color:' + d,
+        light: cl + ':1 light', dark: cd + ':1 dark', hex: a.toUpperCase() + ' / ' + b.toUpperCase(),
+      })),
+      haptics: H.map(([name, ms, ios, means, used]) => {
+        const parts = ms.split(' · ').map(Number);
+        const bars = parts.map((v, i) => (i % 2 === 0 ? 'width:' + Math.max(4, v / 2) + 'px;height:' + Math.min(26, 8 + v / 3) + 'px' : 'width:' + v / 3 + 'px;height:2px;background:var(--hair)'));
+        return { name, ms, ios, means, used, bars };
+      }),
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,236 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-03T12:00:00Z"
+ },
+ "title": "LOTUS Mobile",
+ "launch": {
+  "view": "canvas",
+  "page": "people"
+ },
+ "pages": [
+  {
+   "id": "people",
+   "name": "Patients & public"
+  },
+  {
+   "id": "supply",
+   "name": "Supply chain"
+  },
+  {
+   "id": "oversight",
+   "name": "Oversight"
+  },
+  {
+   "id": "system",
+   "name": "Design system"
+  }
+ ],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "page": "people",
+   "title": "Start \u00b7 choose who you are",
+   "is_interactive": true,
+   "radius": 44
+  },
+  "Onboarding.dc.html": {
+   "x": 470,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "page": "people",
+   "title": "Patient \u00b7 first run & vault",
+   "is_interactive": true,
+   "radius": 44
+  },
+  "Patient.dc.html": {
+   "x": 940,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "page": "people",
+   "title": "Patient app",
+   "is_interactive": true,
+   "radius": 44
+  },
+  "Verify.dc.html": {
+   "x": 1410,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "page": "people",
+   "title": "Public \u00b7 check a pack",
+   "is_interactive": true,
+   "radius": 44
+  },
+  "Guardian.dc.html": {
+   "x": 1880,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "page": "people",
+   "title": "Guardian vault",
+   "is_interactive": true,
+   "radius": 44
+  },
+  "Manufacturer.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "page": "supply",
+   "title": "Manufacturer",
+   "is_interactive": true,
+   "radius": 44
+  },
+  "Distributor.dc.html": {
+   "x": 470,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "page": "supply",
+   "title": "Distributor",
+   "is_interactive": true,
+   "radius": 44
+  },
+  "Pharmacy.dc.html": {
+   "x": 940,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "page": "supply",
+   "title": "Pharmacy counter",
+   "is_interactive": true,
+   "radius": 44
+  },
+  "Prescriber.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "page": "oversight",
+   "title": "Prescriber",
+   "is_interactive": true,
+   "radius": 44
+  },
+  "Regulator.dc.html": {
+   "x": 470,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "page": "oversight",
+   "title": "Safety authority",
+   "is_interactive": true,
+   "radius": 44
+  },
+  "Consortium.dc.html": {
+   "x": 940,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "page": "oversight",
+   "title": "Operator & auditor",
+   "is_interactive": true,
+   "radius": 44
+  },
+  "RegulatorTablet.dc.html": {
+   "x": 1410,
+   "y": 0,
+   "w": 1194,
+   "h": 834,
+   "page": "oversight",
+   "title": "Safety authority \u00b7 tablet",
+   "is_interactive": true,
+   "radius": 28
+  },
+  "System.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 4620,
+   "page": "system",
+   "title": "Design system",
+   "is_interactive": false,
+   "radius": 28
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "Onboarding.dc.html",
+  "Patient.dc.html",
+  "Verify.dc.html",
+  "Guardian.dc.html",
+  "Manufacturer.dc.html",
+  "Distributor.dc.html",
+  "Pharmacy.dc.html",
+  "Prescriber.dc.html",
+  "Regulator.dc.html",
+  "Consortium.dc.html",
+  "RegulatorTablet.dc.html",
+  "System.dc.html"
+ ],
+ "notes": {
+  "t-people": {
+   "x": 0,
+   "y": -300,
+   "text": "Patients & the public",
+   "kind": "title1",
+   "maxW": 2270,
+   "page": "people"
+  },
+  "s-people": {
+   "x": 0,
+   "y": 930,
+   "w": 420,
+   "text": "Every phone is a working prototype: press Play on any frame. Start at the first frame and pick a path. Haptics fire on Android phones; a small 'Haptic' tag shows which pattern would play on any device.",
+   "fill": "green",
+   "page": "people"
+  },
+  "t-supply": {
+   "x": 0,
+   "y": -300,
+   "text": "Supply chain",
+   "kind": "title1",
+   "maxW": 1310,
+   "page": "supply"
+  },
+  "s-supply": {
+   "x": 0,
+   "y": 930,
+   "w": 420,
+   "text": "Every move of stock is two-sided: the sender commits, the receiver accepts. Try the counter: scan the recalled Metrolene lot TB23K118 and see it get blocked.",
+   "fill": "orange",
+   "page": "supply"
+  },
+  "t-over": {
+   "x": 0,
+   "y": -300,
+   "text": "Oversight",
+   "kind": "title1",
+   "maxW": 2604,
+   "page": "oversight"
+  },
+  "s-over": {
+   "x": 0,
+   "y": 930,
+   "w": 420,
+   "text": "Issuing a recall is press-and-hold, so it can't happen by accident. Regional counts under 5 are hidden, so small groups can't be singled out.",
+   "fill": "pink",
+   "page": "oversight"
+  },
+  "t-sys": {
+   "x": 0,
+   "y": -300,
+   "text": "The design system",
+   "kind": "title1",
+   "maxW": 1440,
+   "page": "system"
+  }
+ },
+ "designSystems": []
+}

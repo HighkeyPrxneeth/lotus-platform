@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>LOTUS · Patient first run</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<!--KIT-->
+<style>
+a{color:inherit}a:hover{color:inherit}
+.art{height:300px;border-radius:28px;background:var(--role);position:relative;overflow:hidden}
+.art .blob{position:absolute;background:var(--card);border-radius:20px;display:grid;place-items:center;color:var(--ink);box-shadow:0 10px 30px -10px rgba(16,24,40,.25)}
+.dots{display:flex;gap:8px;justify-content:center}
+.dots i{display:block;height:8px;width:8px;border-radius:4px;background:var(--hair);transition:width .2s}
+.dots i.on{width:26px;background:var(--brand)}
+.meter{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.meter i{display:block;height:8px;border-radius:4px;background:var(--hair);border:1.5px solid transparent}
+</style>
+</helmet>
+<div class="lx r-patient" data-theme="{{theme}}" style="width: 390px; height: 844px;">
+<!--HX-->
+
+<sc-if value="{{isIntro}}" hint-placeholder-val="{{ true }}">
+<div class="top">
+<a class="icon-btn" href="Main.dc.html" aria-label="Back to start">[[i:back:20]]</a>
+<button class="btn ghost sm" onClick="{{skip}}">Skip</button>
+</div>
+<div style="flex: 1; display: flex; flex-direction: column; gap: 22px; padding: 8px 20px 28px;">
+<sc-if value="{{s0}}" hint-placeholder-val="{{ true }}">
+<div class="art">
+<div class="blob" style="left: 105px; top: 52px; width: 180px; height: 196px; border-radius: 30px; flex-direction: column; gap: 10px;">
+<span class="tile role" style="width: 64px; height: 64px; border-radius: 18px;">[[i:lock:32]]</span>
+<span class="mono">AES-GCM vault</span>
+</div>
+<div class="blob" style="left: 22px; top: 30px; width: 74px; height: 50px;">[[i:pill:28]]</div>
+<div class="blob" style="right: 22px; bottom: 34px; width: 74px; height: 50px;">[[i:file:28]]</div>
+</div>
+</sc-if>
+<sc-if value="{{s1}}" hint-placeholder-val="{{ false }}">
+<div class="art r-public">
+<div class="blob" style="left: 24px; top: 40px; width: 140px; height: 90px; flex-direction: column; gap: 4px;"><span class="eyebrow">Public list</span><span class="mono">TB23K118 · I</span><span class="mono">SMP24A01 · II</span></div>
+<div class="blob" style="right: 24px; bottom: 40px; width: 150px; height: 110px; flex-direction: column; gap: 6px;">[[i:shieldcheck:32]]<span class="mono">match on phone</span></div>
+<div style="position: absolute; left: 150px; top: 150px; width: 60px; height: 2px; background: var(--on-role); opacity: .5; transform: rotate(32deg);"></div>
+</div>
+</sc-if>
+<sc-if value="{{s2}}" hint-placeholder-val="{{ false }}">
+<div class="art r-guardian">
+<div class="blob" style="left: 50%; top: 50%; transform: translate(-50%, -50%); width: 200px; height: 140px; flex-direction: column; gap: 8px;">
+<span style="display: flex; gap: 6px;"><span class="chip">proof ✓</span><span class="chip mute">name ✗</span></span>
+<span class="mono">Groth16 · 1.8 s</span>
+<span class="small">Who you are stays out</span>
+</div>
+</div>
+</sc-if>
+<div class="dots" aria-hidden="true"><i class="{{d0}}"></i><i class="{{d1}}"></i><i class="{{d2}}"></i></div>
+<div style="display: flex; flex-direction: column; gap: 10px;">
+<p class="eyebrow">Step {{stepNo}} of 3</p>
+<h1 class="t1">{{title}}</h1>
+<p class="body">{{bodyText}}</p>
+</div>
+<div style="margin-top: auto; display: flex; flex-direction: column; gap: 10px;">
+<button class="btn block" onClick="{{next}}">{{nextLabel}}</button>
+<button class="btn ghost block" onClick="{{haveVault}}">I already have a vault</button>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{isCreate}}" hint-placeholder-val="{{ false }}">
+<div class="top">
+<button class="icon-btn" aria-label="Back" onClick="{{backIntro}}">[[i:back:20]]</button>
+<span class="chip">[[i:lock:16]]Stays on this phone</span>
+</div>
+<div class="scroll" style="padding-bottom: 28px;">
+<div style="display: flex; flex-direction: column; gap: 8px;">
+<h1 class="t1">Create your vault</h1>
+<p class="body">Choose a passphrase. It encrypts your vault and never leaves this device.</p>
+</div>
+<div class="field">
+<label for="p1">Passphrase</label>
+<input id="p1" class="input" type="password" autocomplete="new-password" placeholder="e.g. river lamp orange quietly" value="{{p1}}" onInput="{{onP1}}">
+<div class="meter" aria-hidden="true"><i style="{{m0}}"></i><i style="{{m1}}"></i><i style="{{m2}}"></i><i style="{{m3}}"></i></div>
+<p class="small" aria-live="polite">Strength: <b>{{strength}}</b> · At least 12 characters. A few unrelated words work well.</p>
+</div>
+<div class="field">
+<label for="p2">Repeat passphrase</label>
+<input id="p2" class="input" type="password" autocomplete="new-password" value="{{p2}}" onInput="{{onP2}}">
+<sc-if value="{{mismatch}}" hint-placeholder-val="{{ false }}"><p class="small" style="color: var(--danger); font-weight: 700;">The two passphrases don't match.</p></sc-if>
+</div>
+<div class="flat pad" style="display: flex; gap: 12px; background: var(--warn-fill); border-color: var(--warn);">
+<span style="color: var(--warn);">[[i:alert]]</span>
+<p class="small" style="color: var(--ink2);">There is no reset. If you forget it, you'll need two guardians and your backup.</p>
+</div>
+<div class="flat pad" style="display: flex; align-items: center; gap: 12px;">
+<span class="tile">[[i:key:20]]</span>
+<div style="flex: 1;"><p class="t3" style="font-size: 15px;">Unlock with fingerprint</p><p class="small">Your passphrase stays the master key.</p></div>
+<button class="switch {{bioCls}}" role="switch" aria-checked="{{bioOn}}" aria-label="Unlock with fingerprint" onClick="{{toggleBio}}"></button>
+</div>
+<button class="btn block {{shakeCls}}" onClick="{{create}}">Create vault</button>
+</div>
+</sc-if>
+
+<sc-if value="{{isBusy}}" hint-placeholder-val="{{ false }}">
+<div style="flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 32px; text-align: center;">
+<div class="spin" style="width: 64px; height: 64px; border-width: 5px;"></div>
+<h1 class="t2">Encrypting…</h1>
+<p class="body">Making your private keys on this phone. Nothing is uploaded.</p>
+</div>
+</sc-if>
+
+<sc-if value="{{isDone}}" hint-placeholder-val="{{ false }}">
+<div style="flex: 1; display: flex; flex-direction: column; gap: 22px; padding: 64px 20px 28px;">
+<span class="tile role pop" style="width: 96px; height: 96px; border-radius: 28px; border-width: 2px;">[[i:shieldcheck:40]]</span>
+<div style="display: flex; flex-direction: column; gap: 10px;">
+<h1 class="t1">Your vault is ready</h1>
+<p class="body">Next, add the prescription code your doctor gave you. Then choose two or three guardians so you can recover if this phone is lost.</p>
+</div>
+<div class="card pad" style="display: flex; flex-direction: column; gap: 12px;">
+<div style="display: flex; gap: 10px; align-items: center;"><span class="tile ok">[[i:check:20]]</span><span class="t3" style="font-size: 15px;">Vault encrypted on this phone</span></div>
+<div style="display: flex; gap: 10px; align-items: center;"><span class="tile">[[i:qr:20]]</span><span class="t3" style="font-size: 15px;">Add a prescription</span></div>
+<div style="display: flex; gap: 10px; align-items: center;"><span class="tile">[[i:users:20]]</span><span class="t3" style="font-size: 15px;">Choose guardians</span></div>
+</div>
+<a class="btn block" style="margin-top: auto;" href="Patient.dc.html">Open my vault</a>
+</div>
+</sc-if>
+
+<sc-if value="{{isUnlock}}" hint-placeholder-val="{{ false }}">
+<div class="top">
+<button class="icon-btn" aria-label="Back" onClick="{{backIntro}}">[[i:back:20]]</button>
+</div>
+<div style="flex: 1; display: flex; flex-direction: column; gap: 20px; padding: 24px 20px 28px;">
+<span class="tile role" style="width: 72px; height: 72px; border-radius: 22px;">[[i:lock:32]]</span>
+<div style="display: flex; flex-direction: column; gap: 8px;"><h1 class="t1">Welcome back</h1><p class="body">Enter your passphrase to open your vault.</p></div>
+<div class="field"><label for="pu">Passphrase</label><input id="pu" class="input" type="password" autocomplete="current-password"></div>
+<a class="btn block" href="Patient.dc.html">Unlock</a>
+<a class="btn ghost block" href="Patient.dc.html">[[i:key:20]]Use fingerprint</a>
+<p class="small" style="text-align: center;">Forgot it? Recover with your guardians</p>
+<p class="small" style="text-align: center; margin-top: auto;">Locks by itself after 5 minutes without activity.</p>
+</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark","contrast"],"default":"light","section":"Look"},"showHaptics":{"editor":"boolean","default":true,"section":"Look"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { view: 'intro', step: 0, p1: '', p2: '', bio: true, tried: false, shake: false }; }
+/*KIT_METHODS*/
+  score(p) {
+    if (p.length < 12) return p.length ? 1 : 0;
+    let s = 2;
+    if (/[A-Z]/.test(p) || /\d/.test(p) || /[^a-zA-Z0-9 ]/.test(p)) s++;
+    if (p.length >= 20 || p.split(' ').length >= 4) s++;
+    return Math.min(4, s);
+  }
+  renderVals() {
+    const st = this.state;
+    const S = [
+      ['Your records stay on this device', 'LOTUS has no account for you. Your medicines are encrypted here, with a passphrase only you know.'],
+      ['Recalls are checked privately', 'This phone downloads the public recall list and looks for your medicines itself. Nothing about you is sent.'],
+      ['You can respond without being known', 'When you answer a recall or report a side effect, a proof shows you received the medicine, never who you are.'],
+    ];
+    const sc = this.score(st.p1);
+    const colors = ['var(--hair)', 'var(--danger)', 'var(--warn)', 'var(--ok)', 'var(--ok)'];
+    const seg = (i) => 'background:' + (i < sc ? colors[sc] : 'var(--hair)');
+    const go = (v) => this.setState({ view: v });
+    return {
+      ...this.kitVals(),
+      isIntro: st.view === 'intro', isCreate: st.view === 'create', isBusy: st.view === 'busy', isDone: st.view === 'done', isUnlock: st.view === 'unlock',
+      s0: st.step === 0, s1: st.step === 1, s2: st.step === 2,
+      d0: st.step === 0 ? 'on' : '', d1: st.step === 1 ? 'on' : '', d2: st.step === 2 ? 'on' : '',
+      stepNo: st.step + 1, title: S[st.step][0], bodyText: S[st.step][1],
+      nextLabel: st.step === 2 ? 'Create my vault' : 'Continue',
+      next: () => { this.haptic('tap'); if (st.step < 2) this.setState({ step: st.step + 1 }); else go('create'); },
+      skip: () => { this.haptic('tap'); go('create'); },
+      haveVault: () => { this.haptic('tap'); go('unlock'); },
+      backIntro: () => { this.haptic('tap'); go('intro'); },
+      p1: st.p1, p2: st.p2,
+      onP1: (e) => { const v = e.target.value; const before = this.score(st.p1); this.setState({ p1: v }); if (this.score(v) > before) this.haptic('tick'); },
+      onP2: (e) => this.setState({ p2: e.target.value }),
+      m0: seg(0), m1: seg(1), m2: seg(2), m3: seg(3),
+      strength: ['none yet', 'too short', 'fair', 'good', 'strong'][sc],
+      mismatch: st.tried && st.p1 !== st.p2,
+      bioOn: String(st.bio), bioCls: st.bio ? 'on' : '',
+      toggleBio: () => { this.haptic('select'); this.setState({ bio: !st.bio }); },
+      shakeCls: st.shake ? 'shake' : '',
+      create: () => {
+        if (st.p1.length < 12 || st.p1 !== st.p2) { this.haptic('error'); this.setState({ tried: true, shake: true }); this.later(() => this.setState({ shake: false }), 450); return; }
+        this.haptic('tap'); go('busy');
+        this.later(() => { this.haptic('success'); go('done'); }, 1600);
+      },
+    };
+  }
+}
+</script>
+</body>
+</html>

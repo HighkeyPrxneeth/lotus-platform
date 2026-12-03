@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>LOTUS · Guardian vault</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<!--KIT-->
+<style>
+a{color:inherit}a:hover{color:inherit}
+.share{display:flex;flex-direction:column;gap:12px;padding:16px}
+</style>
+</helmet>
+<div class="lx r-guardian" data-theme="{{theme}}" style="width: 390px; height: 844px;">
+<!--HX-->
+<div class="top">
+<a class="icon-btn" href="Main.dc.html" aria-label="Back to start">[[i:back:20]]</a>
+<span class="chip role">[[i:key:16]]Guardian</span>
+</div>
+
+<sc-if value="{{isList}}" hint-placeholder-val="{{ true }}">
+<div class="scroll" style="padding-bottom: 28px;">
+<div><h1 class="t1">Guardian vault</h1><p class="body" style="margin-top: 6px;">You hold recovery shares for people who trust you. A share alone reveals nothing. You only release it when its owner asks you directly.</p></div>
+<sc-for list="{{shares}}" as="s" hint-placeholder-count="2">
+<div class="card share">
+<div style="display: flex; gap: 12px; align-items: center;">
+<span class="tile role">[[i:user:20]]</span>
+<div style="flex: 1; min-width: 0;"><p class="t3">{{s.label}}</p><p class="small">{{s.meta}}</p></div>
+<span class="chip {{s.chip}}">{{s.state}}</span>
+</div>
+<button class="btn tonal block sm" onClick="{{s.release}}">[[i:send:18]]They asked me to help recover</button>
+</div>
+</sc-for>
+<button class="btn block" onClick="{{openAccept}}">[[i:scan:20]]Accept a new share</button>
+<div class="flat pad" style="display: flex; gap: 12px;"><span class="tile">[[i:lock:20]]</span><p class="small">Shares are encrypted on this phone with your own passphrase. LOTUS never sees them.</p></div>
+</div>
+</sc-if>
+
+<sc-if value="{{isAccept}}" hint-placeholder-val="{{ false }}">
+<div class="scroll" style="padding-bottom: 28px;">
+<div><h1 class="t1">Accept a share</h1><p class="body" style="margin-top: 6px;">Scan the code your friend shows you in their LOTUS app.</p></div>
+<div class="viewfinder" style="height: 260px;">
+<span class="corner" style="left: 22%; top: 14%; border-right: 0; border-bottom: 0;"></span><span class="corner" style="right: 22%; top: 14%; border-left: 0; border-bottom: 0;"></span>
+<span class="corner" style="left: 22%; bottom: 14%; border-right: 0; border-top: 0;"></span><span class="corner" style="right: 22%; bottom: 14%; border-left: 0; border-top: 0;"></span>
+<span class="line"></span>
+</div>
+<div class="field"><label for="nick">Who is it for?</label><input id="nick" class="input" placeholder="A name only you will see" value="{{nick}}" onInput="{{onNick}}"></div>
+<button class="btn block" onClick="{{accept}}">Save share</button>
+<button class="btn ghost block" onClick="{{toList}}">Cancel</button>
+</div>
+</sc-if>
+
+<sc-if value="{{isRelease}}" hint-placeholder-val="{{ false }}">
+<div class="scroll" style="padding-bottom: 28px;">
+<div><h1 class="t1">Release share</h1><p class="body" style="margin-top: 6px;">For {{cur.label}}.</p></div>
+<sc-if value="{{notReleased}}" hint-placeholder-val="{{ true }}">
+<div class="card pad" style="display: flex; flex-direction: column; gap: 12px;">
+<p class="t3">Before you release it</p>
+<div class="step"><span class="n">1</span><p class="body" style="padding-top: 3px;">They asked you in person or on a call you placed yourself.</p></div>
+<div class="step"><span class="n">2</span><p class="body" style="padding-top: 3px;">Nobody else is asking on their behalf by text or email.</p></div>
+<div class="step"><span class="n">3</span><p class="body" style="padding-top: 3px;">They will scan it right now, on their own phone.</p></div>
+</div>
+<button class="btn block hold {{holdCls}}" onPointerDown="{{holdStart}}" onPointerUp="{{holdEnd}}" onPointerLeave="{{holdEnd}}" aria-label="Press and hold to release the share"><span class="fill"></span>[[i:key:20]]{{holdLabel}}</button>
+<p class="small" style="text-align: center;">Press and hold, so it can't happen by accident.</p>
+</sc-if>
+<sc-if value="{{released}}" hint-placeholder-val="{{ false }}">
+<div class="card pad pop" style="display: flex; flex-direction: column; align-items: center; gap: 14px;">
+<span class="chip ok">[[i:check:16]]Ready to scan</span>
+<div class="qr"><svg viewBox="-1 -1 31 31" width="220" height="220" shape-rendering="crispEdges" aria-hidden="true"><path d="{{qr}}" fill="#0c0f11"></path></svg></div>
+<p class="small" style="text-align: center;">Let them scan this on the recovery screen of their LOTUS app. It works once.</p>
+</div>
+<button class="btn ghost block" onClick="{{toList}}">Done</button>
+</sc-if>
+</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark","contrast"],"default":"light","section":"Look"},"showHaptics":{"editor":"boolean","default":true,"section":"Look"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) {
+    super(p);
+    this.state = { view: 'list', cur: 0, holding: false, released: false, nick: '',
+      shares: [{ label: 'Amma', meta: 'Share 2 of 3 · since 12 Oct 2026' }, { label: 'Ravi', meta: 'Share 1 of 3 · since 3 Nov 2026' }] };
+  }
+/*KIT_METHODS*/
+  renderVals() {
+    const st = this.state;
+    return {
+      ...this.kitVals(),
+      isList: st.view === 'list', isAccept: st.view === 'accept', isRelease: st.view === 'release',
+      shares: st.shares.map((s, i) => ({ ...s, state: 'Held', chip: 'ok', release: () => { this.haptic('tap'); this.setState({ view: 'release', cur: i, released: false }); } })),
+      cur: st.shares[st.cur] || {},
+      openAccept: () => { this.haptic('tap'); this.setState({ view: 'accept', nick: '' }); },
+      toList: () => { this.haptic('tap'); this.setState({ view: 'list', holding: false }); },
+      nick: st.nick, onNick: (e) => this.setState({ nick: e.target.value }),
+      accept: () => {
+        const label = st.nick.trim() || 'New share';
+        this.haptic('success');
+        this.setState({ view: 'list', shares: st.shares.concat([{ label, meta: 'Share 3 of 3 · just now' }]) });
+      },
+      notReleased: !st.released, released: st.released,
+      holdCls: st.holding ? 'holding' : '',
+      holdLabel: st.holding ? 'Keep holding…' : 'Hold to release share',
+      holdStart: () => {
+        this.haptic('tick'); this.setState({ holding: true });
+        clearTimeout(this._hold);
+        this._hold = this.later(() => { this.haptic('heavy'); this.later(() => this.haptic('success'), 120); this.setState({ holding: false, released: true }); }, 1400);
+      },
+      holdEnd: () => { if (!st.holding) return; clearTimeout(this._hold); this.setState({ holding: false }); },
+      qr: this.qrPath('release' + st.cur),
+    };
+  }
+}
+</script>
+</body>
+</html>

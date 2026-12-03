@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>LOTUS · Manufacturer</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<!--KIT-->
+<style>
+a{color:inherit}a:hover{color:inherit}
+.feed{display:flex;gap:12px;padding:10px 0;border-bottom:1px solid var(--hair)}
+.feed:last-child{border-bottom:0}
+.feed i{width:8px;height:8px;border-radius:50%;background:var(--brand);margin-top:7px;flex:none}
+.quick{display:flex;gap:8px;flex-wrap:wrap}
+.quick button{appearance:none;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-weight:600;font-size:14px;cursor:pointer;color:var(--ink)}
+.quick button.on{background:var(--brand);border-color:var(--brand);color:var(--brand-ink)}
+.attach{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:14px;border:1.5px dashed var(--line);background:var(--card)}
+</style>
+</helmet>
+<div class="lx r-manufacturer" data-theme="{{theme}}" style="width: 390px; height: 844px;">
+<!--HX-->
+<div class="top">
+<div class="who"><span class="tile role">[[i:package:20]]</span><div class="who-txt"><span class="who-org">Meridian Laboratories</span><span class="who-role">Manufacturer · Quality release</span></div></div>
+<span class="chip"><span class="live"></span>Ledger</span>
+</div>
+
+<sc-if value="{{isHome}}" hint-placeholder-val="{{ true }}">
+<div class="scroll">
+<h1 class="t1">Today</h1>
+<div class="kpis">
+<div class="card kpi"><b>{{lotCount}}</b><span>Active lots</span></div>
+<div class="card kpi"><b>{{transit}}</b><span>Units in transit</span></div>
+<div class="card kpi"><b style="color: var(--danger);">1</b><span>Lot under recall</span></div>
+<div class="card kpi"><b>99.2%</b><span>Shipments accepted</span></div>
+</div>
+<h2 class="t3">Next actions</h2>
+<div class="card" style="overflow: hidden;">
+<button class="row" onClick="{{goShip}}"><span class="tile warn">[[i:truck:20]]</span><span class="grow"><span class="ttl">SH-0193 waiting for Coastline</span><span class="sub">1,000 units of Ambrosyl · sent yesterday</span></span>[[i:chev:18]]</button>
+<button class="row" onClick="{{goLots}}"><span class="tile danger">[[i:megaphone:20]]</span><span class="grow"><span class="ttl">Recall open on TB23K118</span><span class="sub">12 units returned to quarantine so far</span></span>[[i:chev:18]]</button>
+<button class="row" onClick="{{openReg}}"><span class="tile">[[i:file:20]]</span><span class="grow"><span class="ttl">Register batch CZ2412</span><span class="sub">Released by QA this morning</span></span>[[i:chev:18]]</button>
+</div>
+<h2 class="t3">Live on the ledger</h2>
+<div class="card" style="padding: 4px 16px;">
+<div class="feed"><i></i><div><p class="t3" style="font-size: 14.5px;">Northside Pharmacy quarantined 1 pack</p><p class="small">TB23K118 · 2 min ago</p></div></div>
+<div class="feed"><i></i><div><p class="t3" style="font-size: 14.5px;">Coastline accepted SH-0190</p><p class="small">2,000 units SMP24A01 · 1 h ago</p></div></div>
+<div class="feed"><i></i><div><p class="t3" style="font-size: 14.5px;">Recall issued by Drug Safety Authority</p><p class="small">TB23K118 · Class I · 28 Nov</p></div></div>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{isLots}}" hint-placeholder-val="{{ false }}">
+<div class="scroll">
+<div style="display: flex; justify-content: space-between; align-items: center;"><h1 class="t1">Lots</h1></div>
+<div style="position: relative;"><span style="position: absolute; left: 14px; top: 15px; color: var(--ink3);">[[i:search:20]]</span><input class="input" style="padding-left: 44px;" placeholder="Search lot or product" aria-label="Search lots"></div>
+<sc-for list="{{lots}}" as="l" hint-placeholder-count="4">
+<div class="card pad" style="display: flex; flex-direction: column; gap: 10px;">
+<div style="display: flex; justify-content: space-between; gap: 10px;"><div style="min-width: 0;"><p class="t3">{{l.name}}</p><p class="mono" style="color: var(--ink3);">{{l.lot}} · exp {{l.exp}}</p></div><span class="chip {{l.chip}}">{{l.flag}}</span></div>
+<div class="bar"><span style="{{l.bar}}"></span></div>
+<p class="small">{{l.units}}</p>
+</div>
+</sc-for>
+</div>
+<button class="btn fab" onClick="{{openReg}}">[[i:plus:20]]Register lot</button>
+</sc-if>
+
+<sc-if value="{{isShip}}" hint-placeholder-val="{{ false }}">
+<div class="scroll">
+<h1 class="t1">Ship</h1>
+<sc-if value="{{shipForm}}" hint-placeholder-val="{{ true }}">
+<div class="card pad" style="display: flex; flex-direction: column; gap: 14px;">
+<div class="field"><span class="lbl">Lot</span>
+<sc-for list="{{shipLots}}" as="o" hint-placeholder-count="2"><button class="opt {{o.cls}}" onClick="{{o.pick}}"><span class="dot"></span><span style="flex: 1;">{{o.name}}<br><span class="small mono">{{o.lot}} · {{o.avail}} available</span></span></button></sc-for>
+</div>
+<div class="field"><span class="lbl">To</span><button class="opt on"><span class="dot"></span><span style="flex: 1;">Coastline Distribution<br><span class="small">Approved distributor · Region 1</span></span></button></div>
+<div class="field"><span class="lbl">Units</span><div class="quick"><sc-for list="{{qty}}" as="q" hint-placeholder-count="3"><button class="{{q.cls}}" onClick="{{q.pick}}">{{q.n}}</button></sc-for></div></div>
+<button class="btn block" onClick="{{send}}">[[i:send:20]]Send {{units}} units</button>
+<p class="small" style="text-align: center;">They stay in transit until Coastline accepts.</p>
+</div>
+</sc-if>
+<sc-if value="{{shipBusy}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 60px 0; text-align: center;"><div class="spin" style="width: 56px; height: 56px; border-width: 5px;"></div><h2 class="t2">Recording shipment…</h2></div>
+</sc-if>
+<sc-if value="{{shipSent}}" hint-placeholder-val="{{ false }}">
+<div class="card pad pop" style="display: flex; flex-direction: column; gap: 10px;">
+<div style="display: flex; gap: 12px; align-items: center;"><span class="tile ok">[[i:check:20]]</span><div><p class="t3">Shipment SH-0194 sent</p><p class="small">{{units}} units, in transit to Coastline Distribution</p></div></div>
+<button class="btn ghost block sm" onClick="{{newShip}}">Send another</button>
+</div>
+</sc-if>
+<h2 class="t3">Recent shipments</h2>
+<div class="card" style="overflow: hidden;">
+<div class="row" style="cursor: default;"><span class="tile warn">[[i:truck:20]]</span><span class="grow"><span class="ttl">SH-0193 · Ambrosyl</span><span class="sub">1,000 units · waiting for acceptance</span></span><span class="chip warn">In transit</span></div>
+<div class="row" style="cursor: default;"><span class="tile ok">[[i:check:20]]</span><span class="grow"><span class="ttl">SH-0190 · Ambrosyl</span><span class="sub">2,000 units · accepted 1 h ago</span></span><span class="chip ok">Accepted</span></div>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{isMore}}" hint-placeholder-val="{{ false }}">
+<div class="scroll">
+<h1 class="t1">More</h1>
+<div class="card" style="overflow: hidden;">
+<button class="row"><span class="tile">[[i:undo:20]]</span><span class="grow"><span class="ttl">Returns &amp; quarantine</span><span class="sub">120 units returned from the recall</span></span>[[i:chev:18]]</button>
+<button class="row"><span class="tile">[[i:trash:20]]</span><span class="grow"><span class="ttl">Stock losses</span><span class="sub">Record with evidence</span></span>[[i:chev:18]]</button>
+<button class="row"><span class="tile">[[i:file:20]]</span><span class="grow"><span class="ttl">Documents</span><span class="sub">Certificates of analysis, encrypted</span></span>[[i:chev:18]]</button>
+<button class="row"><span class="tile">[[i:boxes:20]]</span><span class="grow"><span class="ttl">Inventory</span><span class="sub">Available, in transit, quarantined, lost</span></span>[[i:chev:18]]</button>
+</div>
+<p class="eyebrow">Theme</p>
+<div class="seg"><sc-for list="{{themes}}" as="t" hint-placeholder-count="3"><button class="{{t.cls}}" onClick="{{t.pick}}">{{t.label}}</button></sc-for></div>
+<a class="btn ghost block" href="Main.dc.html">[[i:logout:20]]Sign out</a>
+</div>
+</sc-if>
+
+<nav class="tabbar t4" aria-label="Manufacturer">
+<button class="tab {{tHome}}" onClick="{{goHome}}"><span class="pill">[[i:home]]</span>Today</button>
+<button class="tab {{tLots}}" onClick="{{goLots}}"><span class="pill">[[i:package]]</span>Lots</button>
+<button class="tab {{tShip}}" onClick="{{goShip}}"><span class="pill">[[i:truck]]</span>Ship</button>
+<button class="tab {{tMore}}" onClick="{{goMore}}"><span class="pill">[[i:more]]</span>More</button>
+</nav>
+
+<sc-if value="{{regOpen}}" hint-placeholder-val="{{ false }}">
+<div class="scrim" onClick="{{closeReg}}"></div>
+<div class="sheet" role="dialog" aria-modal="true" aria-label="Register a lot">
+<div class="grab"></div>
+<div class="sheet-head"><h2 class="t2">{{regTitle}}</h2><button class="icon-btn" aria-label="Close" onClick="{{closeReg}}">[[i:x:20]]</button></div>
+<div class="sheet-body">
+<sc-if value="{{regForm}}" hint-placeholder-val="{{ true }}">
+<div class="field"><label for="prod">Product</label><input id="prod" class="input" value="Cardiozen 10 mg tablets"></div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px;">
+<div class="field"><label for="lotn">Lot number</label><input id="lotn" class="input mono" value="CZ2412"></div>
+<div class="field"><label for="exp">Expiry</label><input id="exp" class="input" value="Dec 2028"></div>
+</div>
+<div class="field"><label for="units">Units made</label><input id="units" class="input" inputmode="numeric" value="5,000"></div>
+<div class="attach"><span class="tile ok">[[i:file:20]]</span><div style="flex: 1;"><p class="t3" style="font-size: 15px;">CoA-CZ2412.pdf</p><p class="small">Encrypted before upload · 214 KB</p></div><span class="chip ok">Attached</span></div>
+<p class="small">Batch identity can't be changed once it's on the ledger.</p>
+<button class="btn block" onClick="{{register}}">[[i:shieldcheck:20]]Register on the ledger</button>
+</sc-if>
+<sc-if value="{{regBusy}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 40px 0; text-align: center;"><div class="spin" style="width: 56px; height: 56px; border-width: 5px;"></div><p class="body">Endorsing with both organisations…</p></div>
+</sc-if>
+<sc-if value="{{regDone}}" hint-placeholder-val="{{ false }}">
+<div class="pop" style="display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center;">
+<span class="chip ok">[[i:check:16]]Registered · block 18,440</span>
+<div class="qr"><svg viewBox="-1 -1 31 31" width="170" height="170" shape-rendering="crispEdges" aria-hidden="true"><path d="{{qr}}" fill="#0c0f11"></path></svg></div>
+<p class="t3">Pack label for CZ2412</p>
+<p class="small">Print it on every pack, so anyone can check where it came from.</p>
+<button class="btn block">[[i:download:20]]Print 5,000 labels</button>
+<button class="btn ghost block" onClick="{{closeReg}}">Done</button>
+</div>
+</sc-if>
+</div>
+</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark","contrast"],"default":"light","section":"Look"},"showHaptics":{"editor":"boolean","default":true,"section":"Look"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { tab: 'home', reg: null, ship: 'form', pickLot: 0, units: 1000, registered: false }; }
+/*KIT_METHODS*/
+  renderVals() {
+    const st = this.state;
+    const go = (tab) => () => { this.haptic('select'); this.setState({ tab }); };
+    const theme = this.kitVals().theme;
+    const LOTS = [
+      { name: 'Ambrosyl oral liquid 100 mL', lot: 'SMP24A01', exp: 'Mar 2027', flag: 'Shipping', chip: 'ok', bar: 'width:72%;background:var(--brand)', units: '3,600 of 5,000 shipped · 1,400 on hand' },
+      { name: 'Metrolene 500 mg tablets', lot: 'TB23K118', exp: 'Aug 2027', flag: 'Recalled', chip: 'danger', bar: 'width:100%;background:var(--danger)', units: 'All 4,000 shipped · 120 returned to quarantine' },
+      { name: 'Metrolene 500 mg tablets', lot: 'TB23K119', exp: 'Sep 2027', flag: 'Under review', chip: 'warn', bar: 'width:40%;background:var(--warn)', units: '1,600 of 4,000 shipped' },
+      { name: 'Dermacort ointment 15 g', lot: 'OT2405Y', exp: 'Jan 2028', flag: 'Shipping', chip: 'ok', bar: 'width:55%;background:var(--brand)', units: '1,100 of 2,000 shipped' },
+    ];
+    if (st.registered) LOTS.unshift({ name: 'Cardiozen 10 mg tablets', lot: 'CZ2412', exp: 'Dec 2028', flag: 'New', chip: 'info', bar: 'width:0%', units: '5,000 on hand · none shipped yet' });
+    const SL = [{ name: 'Ambrosyl oral liquid 100 mL', lot: 'SMP24A01', avail: '1,400' }, { name: 'Dermacort ointment 15 g', lot: 'OT2405Y', avail: '900' }];
+    return {
+      ...this.kitVals(),
+      isHome: st.tab === 'home', isLots: st.tab === 'lots', isShip: st.tab === 'ship', isMore: st.tab === 'more',
+      tHome: st.tab === 'home' ? 'on' : '', tLots: st.tab === 'lots' ? 'on' : '', tShip: st.tab === 'ship' ? 'on' : '', tMore: st.tab === 'more' ? 'on' : '',
+      goHome: go('home'), goLots: go('lots'), goShip: go('ship'), goMore: go('more'),
+      lotCount: LOTS.length, transit: st.ship === 'sent' ? '2,060' : '1,060', lots: LOTS,
+      openReg: () => { this.haptic('tap'); this.setState({ reg: 'form' }); },
+      closeReg: () => { this.haptic('tap'); this.setState({ reg: null }); },
+      regOpen: !!st.reg, regForm: st.reg === 'form', regBusy: st.reg === 'busy', regDone: st.reg === 'done',
+      regTitle: st.reg === 'done' ? 'Lot registered' : 'Register a lot',
+      register: () => { this.haptic('tap'); this.setState({ reg: 'busy' }); this.later(() => { this.haptic('commit'); this.setState({ reg: 'done', registered: true }); }, 1500); },
+      qr: this.qrPath('CZ2412'),
+      shipForm: st.ship === 'form', shipBusy: st.ship === 'busy', shipSent: st.ship === 'sent',
+      shipLots: SL.map((o, i) => ({ ...o, cls: st.pickLot === i ? 'on' : '', pick: () => { this.haptic('select'); this.setState({ pickLot: i }); } })),
+      qty: [500, 1000, 2000].map((n) => ({ n: n.toLocaleString('en-GB'), cls: st.units === n ? 'on' : '', pick: () => { this.haptic('select'); this.setState({ units: n }); } })),
+      units: st.units.toLocaleString('en-GB'),
+      send: () => { this.haptic('tap'); this.setState({ ship: 'busy' }); this.later(() => { this.haptic('commit'); this.setState({ ship: 'sent' }); }, 1300); },
+      newShip: () => { this.haptic('tap'); this.setState({ ship: 'form' }); },
+      themes: [['light', 'Light'], ['dark', 'Dark'], ['contrast', 'Contrast']].map(([k, label]) => ({ label, cls: theme === k ? 'on' : '', pick: () => { this.haptic('select'); this.setState({ theme: k }); } })),
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,7 @@
+[
+ {"name":"c1-orgs","file":"Consortium.dc.html","group":"cons","label":"Operator: approve an organisation"},
+ {"name":"c2-invite","file":"Consortium.dc.html","state":{"tab":"staff","invite":"done","invited":true},"group":"cons","label":"Invite staff by QR"},
+ {"name":"c3-health","file":"Consortium.dc.html","state":{"tab":"health"},"group":"cons","label":"Network health"},
+ {"name":"c4-audit","file":"Consortium.dc.html","state":{"as":"auditor","tab":"audit","open":0},"group":"cons","label":"Auditor: audit journal"},
+ {"name":"c5-recon","file":"Consortium.dc.html","state":{"as":"auditor","tab":"recon"},"group":"cons","label":"Auditor: reconcile lots"}
+]

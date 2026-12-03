@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>LOTUS · Distributor</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<!--KIT-->
+<style>
+a{color:inherit}a:hover{color:inherit}
+.kv{display:flex;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:1px solid var(--hair);font-size:14.5px}
+.kv:last-child{border-bottom:0}
+.kv span:first-child{color:var(--ink3)}
+.kv span:last-child{font-weight:600;text-align:right}
+.slide{position:relative;background:var(--sunk);border-radius:18px}
+.slide .range{position:relative;z-index:1;background:transparent}
+.slide span{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;font-weight:600;color:var(--ink3);font-size:15px}
+.pharm{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.pharm button{appearance:none;min-height:52px;border-radius:14px;border:1px solid var(--hair);background:var(--card);font-weight:600;font-size:14.5px;cursor:pointer;color:var(--ink);text-align:left;padding:8px 12px;display:flex;flex-direction:column;gap:1px}
+.pharm button small{font-weight:500;color:var(--ink3);font-size:12px}
+.pharm button.on{border-color:var(--brand);box-shadow:0 0 0 1px var(--brand);background:color-mix(in srgb,var(--brand-soft) 55%,var(--card))}
+.stepper{display:flex;align-items:center;gap:6px}
+.stepper button{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);display:grid;place-items:center;cursor:pointer}
+.stepper b{min-width:56px;text-align:center;font-size:20px;font-variant-numeric:tabular-nums}
+.opt[disabled]{opacity:.55;cursor:not-allowed}
+</style>
+</helmet>
+<div class="lx r-distributor" data-theme="{{theme}}" style="width: 390px; height: 844px;">
+<!--HX-->
+<div class="top">
+<div class="who"><span class="tile role">[[i:truck:20]]</span><div class="who-txt"><span class="who-org">Coastline Distribution</span><span class="who-role">Distributor · Warehouse 1</span></div></div>
+<span class="chip"><span class="live"></span>Ledger</span>
+</div>
+
+<sc-if value="{{isIn}}" hint-placeholder-val="{{ true }}">
+<div class="scroll">
+<div><h1 class="t1">Incoming</h1><p class="small">From manufacturers. Accept only what you counted.</p></div>
+<sc-for list="{{inbound}}" as="s" hint-placeholder-count="2">
+<button class="card" style="padding: 16px; display: flex; flex-direction: column; gap: 10px; text-align: left; cursor: pointer; font: inherit; color: inherit; width: 100%;" onClick="{{s.open}}">
+<span style="display: flex; gap: 12px; align-items: center; width: 100%;"><span class="tile {{s.tile}}">[[i:package:20]]</span><span style="flex: 1; min-width: 0;"><span class="t3" style="display: block;">{{s.id}} · {{s.product}}</span><span class="small">From Meridian Laboratories · {{s.when}}</span></span><span class="chip {{s.chip}}">{{s.status}}</span></span>
+<span style="display: flex; gap: 8px;"><span class="chip mono">{{s.lot}}</span><span class="chip">{{s.units}}</span></span>
+</button>
+</sc-for>
+</div>
+</sc-if>
+
+<sc-if value="{{isOut}}" hint-placeholder-val="{{ false }}">
+<div class="scroll">
+<div><h1 class="t1">Send to a pharmacy</h1><p class="small">Only approved pharmacies. Custody moves when they accept.</p></div>
+<sc-if value="{{outForm}}" hint-placeholder-val="{{ true }}">
+<div class="field"><span class="lbl">Pharmacy</span>
+<div class="pharm"><sc-for list="{{pharmacies}}" as="p" hint-placeholder-count="4"><button class="{{p.cls}}" onClick="{{p.pick}}">{{p.name}}<small>{{p.region}}</small></button></sc-for></div></div>
+<div class="field"><span class="lbl">Lot</span>
+<sc-for list="{{outLots}}" as="o" hint-placeholder-count="3"><button class="opt {{o.cls}}" disabled="{{o.blocked}}" onClick="{{o.pick}}"><span class="dot"></span><span style="flex: 1;">{{o.name}}<br><span class="small mono">{{o.lot}} · {{o.note}}</span></span><sc-if value="{{o.blocked}}" hint-placeholder-val="{{ false }}"><span class="chip danger">Recalled</span></sc-if></button></sc-for>
+</div>
+<div class="card pad" style="display: flex; align-items: center; justify-content: space-between;"><div><p class="t3">Units</p><p class="small">{{availNote}}</p></div><div class="stepper"><button aria-label="10 fewer" onClick="{{minus}}">[[i:minus:18]]</button><b>{{units}}</b><button aria-label="10 more" onClick="{{plus}}">[[i:plus:18]]</button></div></div>
+<button class="btn block" onClick="{{send}}">[[i:send:20]]Send to {{pharmName}}</button>
+</sc-if>
+<sc-if value="{{outBusy}}" hint-placeholder-val="{{ false }}"><div style="display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 60px 0;"><div class="spin" style="width: 56px; height: 56px; border-width: 5px;"></div><h2 class="t2">Recording shipment…</h2></div></sc-if>
+<sc-if value="{{outSent}}" hint-placeholder-val="{{ false }}">
+<div class="card pad pop" style="display: flex; flex-direction: column; gap: 12px;">
+<div style="display: flex; gap: 12px; align-items: center;"><span class="tile ok">[[i:check:20]]</span><div><p class="t3">On its way to {{pharmName}}</p><p class="small">{{units}} units · in transit until they accept</p></div></div>
+<button class="btn ghost block sm" onClick="{{again}}">Send another</button>
+</div>
+</sc-if>
+</div>
+</sc-if>
+
+<sc-if value="{{isStock}}" hint-placeholder-val="{{ false }}">
+<div class="scroll">
+<h1 class="t1">Stock</h1>
+<div class="kpis">
+<div class="card kpi"><b>{{onHand}}</b><span>Units on hand</span></div>
+<div class="card kpi"><b>840</b><span>In transit to pharmacies</span></div>
+<div class="card kpi"><b style="color: var(--danger);">96</b><span>Quarantined</span></div>
+<div class="card kpi"><b>4</b><span>Pharmacies served</span></div>
+</div>
+<div class="card pad" style="display: flex; flex-direction: column; gap: 12px;">
+<p class="t3">Where TB23K118 went</p>
+<p class="small" style="margin-top: -6px;">Recalled lot. Every unit is traceable to a pharmacy.</p>
+<sc-for list="{{spread}}" as="r" hint-placeholder-count="4">
+<div style="display: flex; flex-direction: column; gap: 4px;"><div style="display: flex; justify-content: space-between;"><span style="font-weight: 600; font-size: 14px;">{{r.name}}</span><span class="small">{{r.n}} units</span></div><div class="bar"><span style="{{r.bar}}"></span></div></div>
+</sc-for>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{isMore}}" hint-placeholder-val="{{ false }}">
+<div class="scroll">
+<h1 class="t1">More</h1>
+<div class="card" style="overflow: hidden;">
+<button class="row"><span class="tile">[[i:undo:20]]</span><span class="grow"><span class="ttl">Returns &amp; quarantine</span><span class="sub">96 units from pharmacies</span></span>[[i:chev:18]]</button>
+<button class="row"><span class="tile">[[i:trash:20]]</span><span class="grow"><span class="ttl">Stock losses</span><span class="sub">Record with evidence</span></span>[[i:chev:18]]</button>
+<button class="row"><span class="tile">[[i:file:20]]</span><span class="grow"><span class="ttl">Documents</span><span class="sub">Delivery notes and temperature logs</span></span>[[i:chev:18]]</button>
+</div>
+<p class="eyebrow">Theme</p>
+<div class="seg"><sc-for list="{{themes}}" as="t" hint-placeholder-count="3"><button class="{{t.cls}}" onClick="{{t.pick}}">{{t.label}}</button></sc-for></div>
+<a class="btn ghost block" href="Main.dc.html">[[i:logout:20]]Sign out</a>
+</div>
+</sc-if>
+
+<nav class="tabbar t4" aria-label="Distributor">
+<button class="tab {{tIn}}" onClick="{{goIn}}"><span class="pill">[[i:down]]</span>Incoming<sc-if value="{{hasPending}}" hint-placeholder-val="{{ true }}"><span class="tb">{{pending}}</span></sc-if></button>
+<button class="tab {{tOut}}" onClick="{{goOut}}"><span class="pill">[[i:up]]</span>Outgoing</button>
+<button class="tab {{tStock}}" onClick="{{goStock}}"><span class="pill">[[i:boxes]]</span>Stock</button>
+<button class="tab {{tMore}}" onClick="{{goMore}}"><span class="pill">[[i:more]]</span>More</button>
+</nav>
+
+<sc-if value="{{hasShip}}" hint-placeholder-val="{{ false }}">
+<div class="scrim" onClick="{{closeShip}}"></div>
+<div class="sheet" role="dialog" aria-modal="true" aria-label="Incoming shipment">
+<div class="grab"></div>
+<div class="sheet-head"><h2 class="t2">{{ship.id}}</h2><button class="icon-btn" aria-label="Close" onClick="{{closeShip}}">[[i:x:20]]</button></div>
+<div class="sheet-body">
+<div class="card" style="padding: 4px 16px;">
+<div class="kv"><span>Product</span><span>{{ship.product}}</span></div>
+<div class="kv"><span>Lot</span><span class="mono">{{ship.lot}}</span></div>
+<div class="kv"><span>Units sent</span><span>{{ship.units}}</span></div>
+<div class="kv"><span>Certificate of analysis</span><span style="color: var(--ok);">Verified</span></div>
+</div>
+<sc-if value="{{shipOpen}}" hint-placeholder-val="{{ true }}">
+<sc-if value="{{rejecting}}" hint-placeholder-val="{{ false }}">
+<div class="field"><span class="lbl">What's wrong?</span>
+<sc-for list="{{reasons}}" as="r" hint-placeholder-count="3"><button class="opt {{r.cls}}" onClick="{{r.pick}}"><span class="dot"></span>{{r.label}}</button></sc-for></div>
+<button class="btn danger block" onClick="{{reject}}">Reject shipment</button>
+<button class="btn ghost block" onClick="{{cancelReject}}">Back</button>
+</sc-if>
+<sc-if value="{{notRejecting}}" hint-placeholder-val="{{ true }}">
+<div class="slide"><input class="range" type="range" min="0" max="100" value="{{slide}}" onInput="{{onSlide}}" onPointerUp="{{slideEnd}}" aria-label="Slide to accept the shipment"><span>Slide to accept</span></div>
+<button class="btn ghost block" onClick="{{startReject}}">Something's wrong</button>
+</sc-if>
+</sc-if>
+<sc-if value="{{shipDone}}" hint-placeholder-val="{{ false }}">
+<div class="pop" style="display: flex; gap: 12px; align-items: center;"><span class="tile {{doneTile}}">[[i:check:20]]</span><div><p class="t3">{{doneTitle}}</p><p class="small">{{doneBody}}</p></div></div>
+<button class="btn block" onClick="{{closeShip}}">Done</button>
+</sc-if>
+</div>
+</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark","contrast"],"default":"light","section":"Look"},"showHaptics":{"editor":"boolean","default":true,"section":"Look"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { tab: 'in', ship: null, slide: 0, done: {}, rejecting: false, reason: 0, out: 'form', pharm: 1, lot: 0, units: 120 }; }
+/*KIT_METHODS*/
+  renderVals() {
+    const st = this.state;
+    const go = (tab) => () => { this.haptic('select'); this.setState({ tab }); };
+    const theme = this.kitVals().theme;
+    const SH = [
+      { id: 'SH-0193', product: 'Ambrosyl oral liquid 100 mL', lot: 'SMP24A01', units: '1,000 bottles', when: 'yesterday 16:20' },
+      { id: 'SH-0195', product: 'Dermacort ointment 15 g', lot: 'OT2405Y', units: '400 tubes', when: 'today 07:45' },
+    ];
+    const pendingN = SH.filter((s) => !st.done[s.id]).length;
+    const ship = st.ship == null ? {} : SH[st.ship];
+    const res = ship.id ? st.done[ship.id] : null;
+    const PH = [['Northside Pharmacy', 'Region 1'], ['Harbour Pharmacy', 'Region 2'], ['Lakeview Pharmacy', 'Region 3'], ['Summit Pharmacy', 'Region 4']];
+    const OL = [
+      { name: 'Ambrosyl oral liquid 100 mL', lot: 'SMP24A01', note: '1,240 on hand', max: 1240, blocked: false },
+      { name: 'Metrolene 500 mg tablets', lot: 'TB23K119', note: '600 on hand · under review', max: 600, blocked: false },
+      { name: 'Metrolene 500 mg tablets', lot: 'TB23K118', note: 'Shipping blocked by recall', max: 0, blocked: true },
+    ];
+    const REASONS = ['Fewer units than sent', 'Damaged packaging', 'Temperature log out of range'];
+    const max = OL[st.lot].max;
+    return {
+      ...this.kitVals(),
+      isIn: st.tab === 'in', isOut: st.tab === 'out', isStock: st.tab === 'stock', isMore: st.tab === 'more',
+      tIn: st.tab === 'in' ? 'on' : '', tOut: st.tab === 'out' ? 'on' : '', tStock: st.tab === 'stock' ? 'on' : '', tMore: st.tab === 'more' ? 'on' : '',
+      goIn: go('in'), goOut: go('out'), goStock: go('stock'), goMore: go('more'),
+      pending: pendingN, hasPending: pendingN > 0,
+      inbound: SH.map((s, i) => { const r = st.done[s.id]; return { ...s, status: r === 'ok' ? 'Accepted' : r === 'no' ? 'Rejected' : 'Waiting', chip: r === 'ok' ? 'ok' : r === 'no' ? 'danger' : 'warn', tile: r === 'ok' ? 'ok' : r === 'no' ? 'danger' : 'role', open: () => { this.haptic('tap'); this.setState({ ship: i, slide: 0, rejecting: false }); } }; }),
+      hasShip: st.ship != null, ship,
+      shipOpen: st.ship != null && !res, shipDone: !!res,
+      rejecting: st.rejecting, notRejecting: !st.rejecting,
+      slide: st.slide,
+      onSlide: (e) => { const v = Number(e.target.value); if (Math.floor(v / 20) > Math.floor(st.slide / 20)) this.haptic('tick'); this.setState({ slide: v }); if (v >= 98) { this.haptic('commit'); this.setState({ done: { ...st.done, [ship.id]: 'ok' }, slide: 0 }); } },
+      slideEnd: () => { if (st.slide < 98) this.setState({ slide: 0 }); },
+      startReject: () => { this.haptic('warning'); this.setState({ rejecting: true }); },
+      cancelReject: () => { this.haptic('tap'); this.setState({ rejecting: false }); },
+      reasons: REASONS.map((label, i) => ({ label, cls: st.reason === i ? 'on' : '', pick: () => { this.haptic('select'); this.setState({ reason: i }); } })),
+      reject: () => { this.haptic('heavy'); this.setState({ done: { ...st.done, [ship.id]: 'no' }, rejecting: false }); },
+      doneTitle: res === 'no' ? 'Rejected' : 'Accepted', doneTile: res === 'no' ? 'danger' : 'ok',
+      doneBody: res === 'no' ? 'Meridian has been told why. The units stay theirs.' : 'Custody recorded on both sides. Units added to your stock.',
+      closeShip: () => { this.haptic('tap'); this.setState({ ship: null }); },
+      outForm: st.out === 'form', outBusy: st.out === 'busy', outSent: st.out === 'sent',
+      pharmacies: PH.map(([name, region], i) => ({ name, region, cls: st.pharm === i ? 'on' : '', pick: () => { this.haptic('select'); this.setState({ pharm: i }); } })),
+      pharmName: PH[st.pharm][0],
+      outLots: OL.map((o, i) => ({ ...o, cls: st.lot === i ? 'on' : '', pick: () => { if (o.blocked) { this.haptic('error'); return; } this.haptic('select'); this.setState({ lot: i, units: Math.min(st.units, o.max) }); } })),
+      units: st.units, availNote: 'Up to ' + max.toLocaleString('en-GB') + ' available',
+      minus: () => { if (st.units > 10) { this.haptic('select'); this.setState({ units: st.units - 10 }); } else this.haptic('warning'); },
+      plus: () => { if (st.units + 10 <= max) { this.haptic('select'); this.setState({ units: st.units + 10 }); } else this.haptic('warning'); },
+      send: () => { this.haptic('tap'); this.setState({ out: 'busy' }); this.later(() => { this.haptic('commit'); this.setState({ out: 'sent' }); }, 1300); },
+      again: () => { this.haptic('tap'); this.setState({ out: 'form' }); },
+      onHand: (3120 + (st.done['SH-0193'] === 'ok' ? 1000 : 0) + (st.done['SH-0195'] === 'ok' ? 400 : 0)).toLocaleString('en-GB'),
+      spread: [['Northside Pharmacy', 40, 40], ['Harbour Pharmacy', 25, 25], ['Lakeview Pharmacy', 10, 10], ['Summit Pharmacy', 30, 30]].map(([name, n, w]) => ({ name, n, bar: 'width:' + w * 2.2 + '%;background:var(--danger)' })),
+      themes: [['light', 'Light'], ['dark', 'Dark'], ['contrast', 'Contrast']].map(([k, label]) => ({ label, cls: theme === k ? 'on' : '', pick: () => { this.haptic('select'); this.setState({ theme: k }); } })),
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>LOTUS · Operator and auditor</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<!--KIT-->
+<style>
+a{color:inherit}a:hover{color:inherit}
+.filters{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -20px;padding:0 20px}
+.filters::-webkit-scrollbar{display:none}
+.filters button{appearance:none;flex:none;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-weight:600;font-size:14px;cursor:pointer;color:var(--ink)}
+.filters button.on{background:var(--ink);border-color:var(--ink);color:var(--card)}
+.svc{display:flex;gap:12px;align-items:center;padding:14px 16px;border-bottom:1px solid var(--hair)}
+.svc:last-child{border-bottom:0}
+.entry{appearance:none;width:100%;text-align:left;display:flex;gap:12px;padding:12px 16px;border:0;border-bottom:1px solid var(--hair);background:none;cursor:pointer;color:var(--ink);font:inherit}
+.entry:last-child{border-bottom:0}
+.kv{display:flex;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:1px solid var(--hair);font-size:14.5px}
+.kv:last-child{border-bottom:0}
+.kv span:first-child{color:var(--ink3)}
+.kv span:last-child{font-weight:600;text-align:right}
+.rolechips{display:flex;gap:8px;flex-wrap:wrap}
+.rolechips button{appearance:none;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-weight:600;font-size:14px;cursor:pointer;color:var(--ink)}
+.rolechips button.on{background:var(--brand);border-color:var(--brand);color:var(--brand-ink)}
+</style>
+</helmet>
+<div class="lx {{roleCls}}" data-theme="{{theme}}" style="width: 390px; height: 844px;">
+<!--HX-->
+<div class="top">
+<div class="who"><span class="tile role"><sc-if value="{{op}}" hint-placeholder-val="{{ true }}">[[i:plug:20]]</sc-if><sc-if value="{{au}}" hint-placeholder-val="{{ false }}">[[i:list:20]]</sc-if></span><div class="who-txt"><span class="who-org">{{org}}</span><span class="who-role">{{roleName}}</span></div></div>
+<span class="chip"><span class="live"></span>Ledger</span>
+</div>
+<div style="padding: 0 20px 8px;"><div class="seg" role="tablist" aria-label="Signed in as"><button class="{{opCls}}" onClick="{{asOp}}">Operator</button><button class="{{auCls}}" onClick="{{asAu}}">Auditor</button></div></div>
+
+<sc-if value="{{isOrgs}}" hint-placeholder-val="{{ true }}">
+<div class="scroll">
+<h1 class="t1">Organisations</h1>
+<sc-if value="{{hasRequest}}" hint-placeholder-val="{{ true }}">
+<div class="card pad" style="display: flex; flex-direction: column; gap: 12px; background: var(--info-fill); border-color: transparent;">
+<div style="display: flex; gap: 12px; align-items: center;"><span class="tile" style="background: var(--info); color: #fff;">[[i:building:20]]</span><div style="flex: 1;"><p class="t3">Riverside Pharmacy wants to join</p><p class="small">Region 2 · licence PH-20931 checked</p></div></div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px;"><button class="btn ghost sm" onClick="{{decline}}">Decline</button><button class="btn sm" onClick="{{approve}}">Approve</button></div>
+</div>
+</sc-if>
+<div class="card" style="overflow: hidden;">
+<sc-for list="{{orgs}}" as="o" hint-placeholder-count="6">
+<div class="row" style="cursor: default;"><span class="tile {{o.r}} role">{{o.ini}}</span><span class="grow"><span class="ttl">{{o.name}}</span><span class="sub">{{o.type}} · {{o.region}}</span></span><span class="chip {{o.chip}}">{{o.status}}</span></div>
+</sc-for>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{isStaff}}" hint-placeholder-val="{{ false }}">
+<div class="scroll">
+<h1 class="t1">Staff access</h1>
+<div class="card" style="overflow: hidden;">
+<sc-for list="{{staff}}" as="s" hint-placeholder-count="5">
+<div class="row" style="cursor: default;"><span class="tile">[[i:user:20]]</span><span class="grow"><span class="ttl">{{s.name}}</span><span class="sub">{{s.org}}</span></span><span class="chip {{s.chip}}">{{s.state}}</span></div>
+</sc-for>
+</div>
+</div>
+<button class="btn fab" onClick="{{openInvite}}">[[i:plus:20]]Invite</button>
+</sc-if>
+
+<sc-if value="{{isHealth}}" hint-placeholder-val="{{ false }}">
+<div class="scroll">
+<div style="display: flex; justify-content: space-between; align-items: center;"><h1 class="t1">Health</h1><button class="btn tonal sm" onClick="{{runCheck}}">[[i:refresh:18]]{{checkLabel}}</button></div>
+<div class="card pad" style="display: flex; gap: 14px; align-items: center; background: var(--ok-fill); border-color: transparent;"><span class="tile ok" style="background: var(--ok); color: #fff;">[[i:shieldcheck:20]]</span><div><p class="t3">All services healthy</p><p class="small">Checked {{checkedAt}}</p></div></div>
+<div class="card" style="overflow: hidden;">
+<sc-for list="{{services}}" as="v" hint-placeholder-count="5">
+<div class="svc"><span class="live" style="flex: none;"></span><div style="flex: 1; min-width: 0;"><p class="t3" style="font-size: 15px;">{{v.name}}</p><p class="small">{{v.detail}}</p></div><span class="mono" style="color: var(--ink3);">{{v.ms}}</span></div>
+</sc-for>
+</div>
+<div class="card pad" style="display: flex; flex-direction: column; gap: 8px;">
+<p class="t3">Ledger height</p>
+<p style="font-size: 30px; font-weight: 700; letter-spacing: -.02em; margin: 0; font-variant-numeric: tabular-nums;">{{height}}</p>
+<p class="small">2 organisations endorse every write. Raft ordering, 3 nodes.</p>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{isAudit}}" hint-placeholder-val="{{ false }}">
+<div class="scroll">
+<div><h1 class="t1">Audit journal</h1><p class="small">Every committed operation and who performed it.</p></div>
+<div class="filters" role="tablist" aria-label="Filter"><sc-for list="{{filters}}" as="f" hint-placeholder-count="5"><button class="{{f.cls}}" onClick="{{f.pick}}">{{f.label}}</button></sc-for></div>
+<div class="card" style="overflow: hidden;">
+<sc-for list="{{entries}}" as="e" hint-placeholder-count="6">
+<button class="entry" onClick="{{e.open}}"><span class="tile {{e.tile}}">[[i:layers:20]]</span><span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px;"><span style="font-weight: 600; font-size: 15px;">{{e.what}}</span><span class="small">{{e.who}} · {{e.when}}</span><sc-if value="{{e.showing}}" hint-placeholder-val="{{ false }}"><span class="mono" style="color: var(--ink2); margin-top: 6px; word-break: break-all;">tx {{e.tx}} · block {{e.block}} · endorsed by 2 of 2</span></sc-if></span></button>
+</sc-for>
+</div>
+<button class="btn ghost block" onClick="{{export}}">[[i:download:20]]Export signed CSV</button>
+</div>
+</sc-if>
+
+<sc-if value="{{isRecon}}" hint-placeholder-val="{{ false }}">
+<div class="scroll">
+<div><h1 class="t1">Reconcile</h1><p class="small">Units in must equal units out, for every lot.</p></div>
+<sc-for list="{{recon}}" as="r" hint-placeholder-count="3">
+<div class="card pad" style="display: flex; flex-direction: column; gap: 10px;">
+<div style="display: flex; justify-content: space-between;"><div><p class="t3">{{r.name}}</p><p class="mono" style="color: var(--ink3);">Lot {{r.lot}}</p></div><span class="chip ok">[[i:check:16]]Balanced</span></div>
+<div class="kv"><span>Made</span><span>{{r.made}}</span></div>
+<div class="kv"><span>Held, in transit, dispensed, lost</span><span>{{r.sum}}</span></div>
+</div>
+</sc-for>
+</div>
+</sc-if>
+
+<sc-if value="{{op}}" hint-placeholder-val="{{ true }}"><nav class="tabbar t4" aria-label="Operator"><button class="tab {{t_orgs}}" onClick="{{go_orgs}}"><span class="pill">[[i:building]]</span>Orgs</button><button class="tab {{t_staff}}" onClick="{{go_staff}}"><span class="pill">[[i:users]]</span>Staff</button><button class="tab {{t_health}}" onClick="{{go_health}}"><span class="pill">[[i:pulse]]</span>Health</button><button class="tab {{t_audit}}" onClick="{{go_audit}}"><span class="pill">[[i:list]]</span>Audit</button></nav></sc-if><sc-if value="{{au}}" hint-placeholder-val="{{ false }}"><nav class="tabbar t4" aria-label="Auditor"><button class="tab {{t_audit}}" onClick="{{go_audit}}"><span class="pill">[[i:list]]</span>Audit</button><button class="tab {{t_recon}}" onClick="{{go_recon}}"><span class="pill">[[i:boxes]]</span>Reconcile</button><button class="tab {{t_health}}" onClick="{{go_health}}"><span class="pill">[[i:pulse]]</span>Health</button><button class="tab {{t_orgs}}" onClick="{{go_orgs}}"><span class="pill">[[i:building]]</span>Orgs</button></nav></sc-if>
+
+<sc-if value="{{inviteOpen}}" hint-placeholder-val="{{ false }}">
+<div class="scrim" onClick="{{closeInvite}}"></div>
+<div class="sheet" role="dialog" aria-modal="true" aria-label="Invite staff">
+<div class="grab"></div>
+<div class="sheet-head"><h2 class="t2">Invite staff</h2><button class="icon-btn" aria-label="Close" onClick="{{closeInvite}}">[[i:x:20]]</button></div>
+<div class="sheet-body">
+<sc-if value="{{invForm}}" hint-placeholder-val="{{ true }}">
+<div class="field"><label for="iemail">Work email</label><input id="iemail" class="input" type="email" inputmode="email" value="m.khan@harbour.example"></div>
+<div class="field"><span class="lbl">Organisation</span><div class="rolechips"><sc-for list="{{invOrgs}}" as="o" hint-placeholder-count="4"><button class="{{o.cls}}" onClick="{{o.pick}}">{{o.name}}</button></sc-for></div></div>
+<button class="btn block" onClick="{{createInvite}}">Create invite</button>
+</sc-if>
+<sc-if value="{{invDone}}" hint-placeholder-val="{{ false }}">
+<div class="pop" style="display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center;">
+<span class="chip ok">[[i:check:16]]Invite ready · expires in 48 h</span>
+<div class="qr"><svg viewBox="-1 -1 31 31" width="190" height="190" shape-rendering="crispEdges" aria-hidden="true"><path d="{{qr}}" fill="#0c0f11"></path></svg></div>
+<p class="small">They scan it, set a passkey, and join {{invOrg}}. It works once.</p>
+<button class="btn ghost block" onClick="{{closeInvite}}">[[i:copy:20]]Copy link and close</button>
+</div>
+</sc-if>
+</div>
+</div>
+</sc-if>
+<sc-if value="{{toastOn}}" hint-placeholder-val="{{ false }}"><div class="toast" role="status">[[i:check:20]]{{toast}}</div></sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark","contrast"],"default":"light","section":"Look"},"showHaptics":{"editor":"boolean","default":true,"section":"Look"},"startAs":{"editor":"enum","options":["operator","auditor"],"default":"operator","section":"Start"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) {
+    super(p);
+    const as = (p && p.startAs) || 'operator';
+    this.state = { as, tab: as === 'operator' ? 'orgs' : 'audit', request: true, approved: false, invite: null, invOrg: 1, checking: false, checkedAt: '1 min ago', height: 18442, filter: 0, open: -1, toast: null, invited: false };
+  }
+/*KIT_METHODS*/
+  say(t) { this.setState({ toast: t }); clearTimeout(this._tt); this._tt = setTimeout(() => this.setState({ toast: null }), 2200); }
+  renderVals() {
+    const st = this.state;
+    const op = st.as === 'operator';
+    const theme = this.kitVals().theme;
+    const ORGS = [
+      ['Meridian Laboratories', 'Manufacturer', 'Region 1', 'r-manufacturer'], ['Coastline Distribution', 'Distributor', 'Region 1', 'r-distributor'],
+      ['Northside Pharmacy', 'Pharmacy', 'Region 1', 'r-pharmacy'], ['Harbour Pharmacy', 'Pharmacy', 'Region 2', 'r-pharmacy'],
+      ['Lakeview Pharmacy', 'Pharmacy', 'Region 3', 'r-pharmacy'], ['Summit Pharmacy', 'Pharmacy', 'Region 4', 'r-pharmacy'],
+      ['Central Clinic', 'Prescriber', 'Region 1', 'r-prescriber'], ['Drug Safety Authority', 'Safety authority', 'National', 'r-regulator'],
+      ['Independent Audit Office', 'Auditor', 'National', 'r-auditor'],
+    ];
+    if (st.approved) ORGS.splice(4, 0, ['Riverside Pharmacy', 'Pharmacy', 'Region 2', 'r-pharmacy']);
+    const F = ['All', 'Recalls', 'Custody', 'Fills', 'Access'];
+    const E = [
+      ['Recalls', 'Recall issued · TB23K118 · Class I', 'Drug Safety Authority', '28 Nov 09:12', 'danger', '0x7be2…91c4', 18210],
+      ['Custody', 'Shipment accepted · SH-0190', 'Coastline Distribution', '1 h ago', 'ok', '0x3a10…e2f7', 18431],
+      ['Fills', 'Fill recorded · SMP24A01 · 1 unit', 'Northside Pharmacy', '10:42', '', '0x9f3c…a71e', 18437],
+      ['Custody', 'Pack quarantined · TB23K118', 'Northside Pharmacy', '2 min ago', 'warn', '0xc55d…0b18', 18441],
+      ['Access', 'Staff invited · Harbour Pharmacy', 'Operator', 'yesterday', '', '0x11ab…7d02', 18388],
+      ['Fills', 'Commitments sealed into lot tree · 3', 'Sealer service', '30 s ago', 'ok', '0x6e09…44aa', 18442],
+    ].filter((e) => st.filter === 0 || e[0] === F[st.filter]);
+    const ICON = { Recalls: '!', Custody: '⇄', Fills: '✓', Access: '+' };
+    return {
+      ...this.kitVals(),
+      roleCls: op ? 'r-operator' : 'r-auditor',
+      org: op ? 'LOTUS consortium' : 'Independent Audit Office', roleName: op ? 'Operator · network admin' : 'Auditor · read-only',
+      opCls: op ? 'on' : '', auCls: op ? '' : 'on',
+      asOp: () => { this.haptic('select'); this.setState({ as: 'operator', tab: 'orgs' }); },
+      asAu: () => { this.haptic('select'); this.setState({ as: 'auditor', tab: 'audit' }); },
+      op, au: !op,
+      ...Object.fromEntries(['orgs', 'staff', 'health', 'audit', 'recon'].flatMap((k) => [['t_' + k, st.tab === k ? 'on' : ''], ['go_' + k, () => { this.haptic('select'); this.setState({ tab: k }); }]])),
+      isOrgs: st.tab === 'orgs', isStaff: st.tab === 'staff', isHealth: st.tab === 'health', isAudit: st.tab === 'audit', isRecon: st.tab === 'recon',
+      hasRequest: op && st.request,
+      approve: () => { this.haptic('commit'); this.setState({ request: false, approved: true }); this.say('Riverside Pharmacy approved'); },
+      decline: () => { this.haptic('warning'); this.setState({ request: false }); this.say('Request declined'); },
+      orgs: ORGS.map(([name, type, region, r]) => ({ name, type, region, r, ini: name.split(' ').map((w) => w[0]).join('').slice(0, 2), status: 'Approved', chip: 'ok' })),
+      staff: [
+        { name: 'Priya Nair', org: 'Northside Pharmacy · Pharmacist', state: 'Active', chip: 'ok' },
+        { name: 'Dr A. Rao', org: 'Central Clinic · Prescriber', state: 'Active', chip: 'ok' },
+        { name: 'J. Fernandes', org: 'Coastline Distribution', state: 'Active', chip: 'ok' },
+        { name: 'm.khan@harbour.example', org: 'Harbour Pharmacy', state: st.invited ? 'Invited' : 'Revoked', chip: st.invited ? 'info' : 'mute' },
+      ],
+      openInvite: () => { this.haptic('tap'); this.setState({ invite: 'form' }); },
+      closeInvite: () => { this.haptic('tap'); this.setState({ invite: null }); },
+      inviteOpen: !!st.invite, invForm: st.invite === 'form', invDone: st.invite === 'done',
+      invOrgs: ['Northside', 'Harbour', 'Lakeview', 'Summit'].map((n, i) => ({ name: n, cls: st.invOrg === i ? 'on' : '', pick: () => { this.haptic('select'); this.setState({ invOrg: i }); } })),
+      invOrg: ['Northside', 'Harbour', 'Lakeview', 'Summit'][st.invOrg] + ' Pharmacy',
+      createInvite: () => { this.haptic('success'); this.setState({ invite: 'done', invited: true }); },
+      qr: this.qrPath('invite' + st.invOrg),
+      checkLabel: st.checking ? 'Checking…' : 'Run check', checkedAt: st.checkedAt, height: st.height.toLocaleString('en-GB'),
+      runCheck: () => { if (st.checking) return; this.haptic('tap'); this.setState({ checking: true }); this.later(() => { this.haptic('success'); this.setState({ checking: false, checkedAt: 'just now', height: st.height + 3 }); }, 1200); },
+      services: [
+        { name: 'Fabric peers', detail: '2 of 2 organisations online', ms: '18 ms' },
+        { name: 'Ordering service', detail: 'Raft, 3 of 3 nodes', ms: '9 ms' },
+        { name: 'FireFly gateway', detail: 'Event stream connected', ms: '42 ms' },
+        { name: 'Document store', detail: 'Private IPFS, 3 peers', ms: '31 ms' },
+        { name: 'Sealer', detail: '3 fills waiting · seals every 30 s', ms: '30 s' },
+      ],
+      filters: F.map((label, i) => ({ label, cls: st.filter === i ? 'on' : '', pick: () => { this.haptic('select'); this.setState({ filter: i, open: -1 }); } })),
+      entries: E.map((e, i) => ({ what: e[1], who: e[2], when: e[3], tile: e[4], tx: e[5], block: e[6].toLocaleString('en-GB'), icon: ICON[e[0]], showing: st.open === i, open: () => { this.haptic('tap'); this.setState({ open: st.open === i ? -1 : i }); } })),
+      export: () => { this.haptic('success'); this.say('Signed CSV saved to Files'); },
+      recon: [
+        { name: 'Metrolene 500 mg tablets', lot: 'TB23K118', made: '4,000', sum: '4,000' },
+        { name: 'Ambrosyl oral liquid 100 mL', lot: 'SMP24A01', made: '5,000', sum: '5,000' },
+        { name: 'Dermacort ointment 15 g', lot: 'OT2405Y', made: '2,000', sum: '2,000' },
+      ],
+      toastOn: !!st.toast, toast: st.toast || '',
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,4 @@
+[
+ {"name":"t1-recall","file":"RegulatorTablet.dc.html","group":"tablet","label":"Tablet: recall detail"},
+ {"name":"t2-signal","file":"RegulatorTablet.dc.html","state":{"sel":1,"theme":"dark"},"group":"tablet","label":"Tablet: signal, dark theme"}
+]

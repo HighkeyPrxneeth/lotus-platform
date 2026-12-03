@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>LOTUS · Safety authority on tablet</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<!--KIT-->
+<style>
+a{color:inherit}a:hover{color:inherit}
+.rail{width:96px;flex:none;display:flex;flex-direction:column;align-items:center;gap:6px;padding:20px 0;border-right:1px solid var(--hair);background:var(--card)}
+.rail .tab{min-height:64px;width:80px}
+.pane{width:380px;flex:none;border-right:1px solid var(--hair);display:flex;flex-direction:column;min-height:0}
+.detail{flex:1;min-width:0;display:flex;flex-direction:column;min-height:0}
+.item{appearance:none;width:100%;text-align:left;display:flex;flex-direction:column;gap:8px;padding:16px;border-radius:16px;border:1px solid transparent;background:none;cursor:pointer;color:var(--ink);font:inherit}
+.item.on{background:var(--card);border-color:var(--hair);box-shadow:var(--elev)}
+.hbar{display:flex;flex-direction:column;gap:4px}
+.hbar div{display:flex;justify-content:space-between;font-size:14px}
+.cell{border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:4px;min-height:96px}
+.cell b{font-size:26px;font-weight:700;font-variant-numeric:tabular-nums}
+.feed{display:flex;gap:12px;padding:10px 0;border-bottom:1px solid var(--hair)}
+.feed:last-child{border-bottom:0}
+.feed i{width:8px;height:8px;border-radius:50%;background:var(--brand);margin-top:7px;flex:none}
+</style>
+</helmet>
+<div class="lx r-regulator" data-theme="{{theme}}" style="width: 1194px; height: 834px; flex-direction: row;">
+<!--HX-->
+<nav class="rail" aria-label="Safety authority">
+<span class="mark" style="margin-bottom: 12px;">[[i:lotus:20]]</span>
+<button class="tab"><span class="pill">[[i:home]]</span>Overview</button>
+<button class="tab on" aria-current="page"><span class="pill">[[i:megaphone]]</span>Recalls</button>
+<button class="tab"><span class="pill">[[i:pulse]]</span>Signals</button>
+<button class="tab"><span class="pill">[[i:map]]</span>Regions</button>
+<a class="tab" href="Regulator.dc.html" style="margin-top: auto; text-decoration: none;"><span class="pill">[[i:back]]</span>Phone</a>
+</nav>
+
+<section class="pane" aria-label="Recalls and signals">
+<div class="top" style="padding: 20px 20px 8px;"><h1 class="t1">Recalls</h1><button class="btn danger sm">[[i:plus:18]]Issue</button></div>
+<div style="padding: 0 20px 10px;"><div style="position: relative;"><span style="position: absolute; left: 14px; top: 15px; color: var(--ink3);">[[i:search:20]]</span><input class="input" style="padding-left: 44px;" placeholder="Search lot or product" aria-label="Search"></div></div>
+<div class="scroll" style="padding: 4px 12px 20px; gap: 6px;">
+<sc-for list="{{items}}" as="it" hint-placeholder-count="3">
+<button class="item {{it.cls}}" onClick="{{it.pick}}">
+<span style="display: flex; gap: 8px;"><span class="chip {{it.chip}}">{{it.tag}}</span><span class="chip">{{it.when}}</span></span>
+<span class="t3">{{it.name}}</span>
+<span class="mono" style="color: var(--ink3);">Lot {{it.lot}} · {{it.stat}}</span>
+</button>
+</sc-for>
+</div>
+</section>
+
+<section class="detail" aria-label="Detail">
+<div class="top" style="padding: 20px 28px 8px;">
+<div class="who"><div class="who-txt"><span class="who-org">Drug Safety Authority</span><span class="who-role">Signals team</span></div></div>
+<span class="chip"><span class="live"></span>Ledger · block 18,442</span>
+</div>
+<div class="scroll" style="padding: 8px 28px 28px; gap: 18px;">
+<div style="display: flex; justify-content: space-between; align-items: flex-end; gap: 20px;">
+<div><span class="chip {{cur.chip}}">{{cur.tag}}</span><h2 class="t1" style="margin-top: 10px;">{{cur.name}}</h2><p class="mono" style="color: var(--ink3);">Lot {{cur.lot}} · Meridian Laboratories</p></div>
+<sc-if value="{{cur.signal}}" hint-placeholder-val="{{ false }}"><button class="btn danger">[[i:megaphone:20]]Recall this lot</button></sc-if>
+</div>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px;">
+<sc-for list="{{cur.kpis}}" as="k" hint-placeholder-count="4"><div class="card kpi"><b>{{k.v}}</b><span>{{k.l}}</span></div></sc-for>
+</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px;">
+<div class="card pad" style="display: flex; flex-direction: column; gap: 12px;">
+<p class="t3">{{cur.barsTitle}}</p>
+<sc-for list="{{cur.bars}}" as="b" hint-placeholder-count="3"><div class="hbar"><div><span>{{b.label}}</span><b>{{b.n}}</b></div><div class="bar"><span style="{{b.style}}"></span></div></div></sc-for>
+<p class="small">{{cur.barsNote}}</p>
+</div>
+<div class="card pad" style="display: flex; flex-direction: column; gap: 12px;">
+<p class="t3">By region</p>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px;">
+<sc-for list="{{cur.regions}}" as="g" hint-placeholder-count="4"><div class="cell" style="{{g.bg}}"><span class="small" style="{{g.fg}}">{{g.name}}</span><b style="{{g.fg}}">{{g.v}}</b></div></sc-for>
+</div>
+<p class="small">Counts under 5 are hidden.</p>
+</div>
+</div>
+<div class="card pad">
+<p class="t3" style="margin-bottom: 6px;">On the ledger</p>
+<sc-for list="{{cur.feed}}" as="f" hint-placeholder-count="3"><div class="feed"><i></i><div><p class="t3" style="font-size: 14.5px;">{{f.t}}</p><p class="small">{{f.s}}</p></div></div></sc-for>
+</div>
+</div>
+</section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark","contrast"],"default":"light","section":"Look"},"showHaptics":{"editor":"boolean","default":true,"section":"Look"},"$preview":{"width":1194,"height":834}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { sel: 0 }; }
+/*KIT_METHODS*/
+  renderVals() {
+    const heat = (rows) => { const m = Math.max(...rows.map((r) => r[1])); return rows.map(([name, v]) => { const small = v < 5; const a = small ? 0 : v / m; return { name, v: small ? 'Under 5' : v, bg: small ? 'background:var(--sunk)' : 'background:color-mix(in srgb, var(--danger) ' + Math.round(14 + a * 70) + '%, var(--card))', fg: !small && a > 0.55 ? 'color:#fff' : 'color:var(--ink)' }; }); };
+    const bars = (rows, color) => { const m = Math.max(...rows.map((r) => r[1])); return rows.map(([label, n]) => ({ label, n, style: 'width:' + (n / m) * 100 + '%;background:' + color })); };
+    const ITEMS = [
+      { name: 'Metrolene 500 mg tablets', lot: 'TB23K118', tag: 'Class I recall', chip: 'danger', when: '28 Nov', stat: '68 responses', signal: false,
+        kpis: [{ v: '124', l: 'Packs dispensed' }, { v: '55%', l: 'Answered anonymously' }, { v: '120', l: 'Units in quarantine' }, { v: '9', l: 'Side-effect reports' }],
+        barsTitle: 'What patients did', bars: bars([['Returned it to the pharmacy', 32], ['Stopped using it', 21], ['Consulted a doctor', 15]], 'var(--brand)'), barsNote: 'Each answer is a zero-knowledge proof checked on the ledger.',
+        regions: heat([['Region 1', 52], ['Region 2', 25], ['Region 3', 4], ['Region 4', 43]]),
+        feed: [{ t: 'Northside Pharmacy quarantined 1 pack', s: '2 min ago' }, { t: '3 anonymous responses verified', s: '14 min ago' }, { t: 'Recall issued, Class I', s: '28 Nov 09:12' }] },
+      { name: 'Metrolene 500 mg tablets', lot: 'TB23K119', tag: 'Signal rising', chip: 'warn', when: '7 days', stat: '6 reports', signal: true,
+        kpis: [{ v: '5', l: 'Packs dispensed' }, { v: '6', l: 'Reports in 7 days' }, { v: '2', l: 'Serious or worse' }, { v: '1 / mo', l: 'Usual rate' }],
+        barsTitle: 'Reports by severity', bars: bars([['Mild', 1], ['Moderate', 3], ['Serious', 2]], 'var(--warn)'), barsNote: 'Read the encrypted reports with your team key before deciding.',
+        regions: heat([['Region 1', 6], ['Region 2', 0], ['Region 3', 0], ['Region 4', 0]]),
+        feed: [{ t: 'Serious report received', s: '3 h ago' }, { t: 'Moderate report received', s: 'yesterday' }, { t: 'Lot shipped to Northside Pharmacy', s: '12 Nov' }] },
+      { name: 'Cardiozen 10 mg tablets', lot: 'CZ2409', tag: 'Imported notice', chip: 'info', when: '19 Nov', stat: 'not in this network', signal: false,
+        kpis: [{ v: '0', l: 'Packs in network' }, { v: 'FDA', l: 'Source' }, { v: 'II', l: 'Class' }, { v: 'None', l: 'Action needed' }],
+        barsTitle: 'Matching lots', bars: bars([['Exact lot match', 0], ['Same product code', 1]], 'var(--info)'), barsNote: 'Shown to patients as a public notice only.',
+        regions: heat([['Region 1', 0], ['Region 2', 0], ['Region 3', 0], ['Region 4', 0]]),
+        feed: [{ t: 'Notice imported from FDA', s: '19 Nov' }] },
+    ];
+    const sel = this.state.sel;
+    return {
+      ...this.kitVals(),
+      items: ITEMS.map((it, i) => ({ ...it, cls: sel === i ? 'on' : '', pick: () => { this.haptic('select'); this.setState({ sel: i }); } })),
+      cur: ITEMS[sel],
+    };
+  }
+}
+</script>
+</body>
+</html>

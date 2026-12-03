@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>LOTUS · Pharmacy</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<!--KIT-->
+<style>
+a{color:inherit}a:hover{color:inherit}
+.prog{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.prog div{display:flex;flex-direction:column;gap:6px;font-size:12px;font-weight:600;color:var(--ink3)}
+.prog i{display:block;height:4px;border-radius:2px;background:var(--hair)}
+.prog .done i,.prog .now i{background:var(--brand)}
+.prog .now{color:var(--ink)}
+.check{display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--hair)}
+.check:last-child{border-bottom:0}
+.check .b{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;flex:none;background:var(--ok);color:#fff}
+.kv{display:flex;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:1px solid var(--hair);font-size:14.5px}
+.kv:last-child{border-bottom:0}
+.kv span:first-child{color:var(--ink3)}
+.kv span:last-child{font-weight:600;text-align:right}
+.stepper{display:flex;align-items:center;gap:6px}
+.stepper button{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);display:grid;place-items:center;cursor:pointer}
+.stepper b{min-width:40px;text-align:center;font-size:20px;font-variant-numeric:tabular-nums}
+.slide{position:relative;background:var(--sunk);border-radius:18px}
+.slide .range{position:relative;z-index:1;background:transparent}
+.slide span{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;font-weight:600;color:var(--ink3);font-size:15px}
+</style>
+</helmet>
+<div class="lx r-pharmacy" data-theme="{{theme}}" style="width: 390px; height: 844px;">
+<!--HX-->
+<div class="top">
+<div class="who"><span class="tile role">[[i:scan:20]]</span><div class="who-txt"><span class="who-org">Northside Pharmacy</span><span class="who-role">Pharmacist · Priya Nair</span></div></div>
+<span class="chip"><span class="live"></span>Ledger</span>
+</div>
+
+<!-- COUNTER -->
+<sc-if value="{{isCounter}}" hint-placeholder-val="{{ true }}">
+<div class="scroll">
+<div class="prog" aria-label="Fill progress">
+<div class="{{p0}}"><i></i>Pack</div><div class="{{p1}}"><i></i>Patient</div><div class="{{p2}}"><i></i>Review</div><div class="{{p3}}"><i></i>Receipt</div>
+</div>
+
+<sc-if value="{{sPack}}" hint-placeholder-val="{{ true }}">
+<h1 class="t2">Scan the pack</h1>
+<div class="viewfinder" style="height: 210px;">
+<span class="corner" style="left: 26%; top: 14%; border-right: 0; border-bottom: 0;"></span><span class="corner" style="right: 26%; top: 14%; border-left: 0; border-bottom: 0;"></span>
+<span class="corner" style="left: 26%; bottom: 14%; border-right: 0; border-top: 0;"></span><span class="corner" style="right: 26%; bottom: 14%; border-left: 0; border-top: 0;"></span>
+<span class="line"></span>
+</div>
+<p class="eyebrow">Sample packs on the shelf</p>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px;">
+<button class="btn ghost" style="flex-direction: column; gap: 2px; min-height: 68px;" onClick="{{packOk}}"><span>Ambrosyl</span><span class="mono" style="color: var(--ink3);">SMP24A01</span></button>
+<button class="btn ghost" style="flex-direction: column; gap: 2px; min-height: 68px;" onClick="{{packBad}}"><span>Metrolene</span><span class="mono" style="color: var(--ink3);">TB23K118</span></button>
+</div>
+<div class="sec" style="display: flex; justify-content: space-between; align-items: center;"><h2 class="t3">Recent fills</h2><span class="chip">{{fills}} today</span></div>
+<div class="card" style="overflow: hidden;">
+<div class="row" style="cursor: default;"><span class="tile ok">[[i:check:20]]</span><span class="grow"><span class="ttl">Ambrosyl oral liquid 100 mL</span><span class="sub">1 bottle · 10:42 · receipt handed over</span></span></div>
+<div class="row" style="cursor: default;"><span class="tile ok">[[i:check:20]]</span><span class="grow"><span class="ttl">Dermacort ointment 15 g</span><span class="sub">1 tube · 10:18 · receipt handed over</span></span></div>
+</div>
+</sc-if>
+
+<sc-if value="{{sBlocked}}" hint-placeholder-val="{{ false }}">
+<div class="card shake" style="overflow: hidden;" role="alert">
+<div style="padding: 18px; background: var(--danger-fill); display: flex; flex-direction: column; gap: 10px;">
+<div style="display: flex; gap: 12px; align-items: center;"><span class="tile" style="background: var(--danger); color: #fff; width: 48px; height: 48px; border-radius: 14px;">[[i:alert:28]]</span><div><p class="eyebrow" style="color: var(--danger);">Do not dispense</p><h1 class="t2">Recalled lot</h1></div></div>
+<p class="body">Metrolene 500 mg tablets, lot TB23K118 is under a Class I recall since 28 Nov 2026.</p>
+</div>
+<div style="padding: 16px; display: flex; flex-direction: column; gap: 10px;">
+<button class="btn danger block" onClick="{{quarantine}}">[[i:boxes:20]]Move pack to quarantine</button>
+<button class="btn ghost block" onClick="{{reset}}">Scan a different pack</button>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{sPatient}}" hint-placeholder-val="{{ false }}">
+<div class="card" style="padding: 12px 14px; display: flex; gap: 12px; align-items: center;"><span class="tile ok">[[i:check:20]]</span><span style="flex: 1;"><span class="t3" style="display: block; font-size: 15px;">Ambrosyl oral liquid 100 mL</span><span class="mono" style="color: var(--ink3);">Lot SMP24A01 · in stock</span></span><button class="linkbtn" style="appearance: none; border: 0; background: none; color: var(--brand-text); font-weight: 600; min-height: 44px;" onClick="{{reset}}">Change</button></div>
+<h1 class="t2">Scan the patient's code</h1>
+<p class="body" style="margin-top: -8px;">Their one-time code proves a valid prescription. It tells you nothing else about them.</p>
+<div class="viewfinder" style="height: 230px;">
+<span class="corner" style="left: 24%; top: 14%; border-right: 0; border-bottom: 0;"></span><span class="corner" style="right: 24%; top: 14%; border-left: 0; border-bottom: 0;"></span>
+<span class="corner" style="left: 24%; bottom: 14%; border-right: 0; border-top: 0;"></span><span class="corner" style="right: 24%; bottom: 14%; border-left: 0; border-top: 0;"></span>
+<span class="line"></span>
+</div>
+<button class="btn block" onClick="{{scanPatient}}">[[i:qr:20]]Patient code scanned</button>
+</sc-if>
+
+<sc-if value="{{sReview}}" hint-placeholder-val="{{ false }}">
+<h1 class="t2">Review before handing over</h1>
+<div class="card" style="padding: 4px 16px;" aria-live="polite">
+<sc-for list="{{checks}}" as="c" hint-placeholder-count="5">
+<div class="check"><sc-if value="{{c.ok}}" hint-placeholder-val="{{ true }}"><span class="b pop">[[i:check:16]]</span></sc-if><sc-if value="{{c.wait}}" hint-placeholder-val="{{ false }}"><span class="spin" style="width: 26px; height: 26px;"></span></sc-if><span style="flex: 1;"><span class="t3" style="display: block; font-size: 15px;">{{c.label}}</span><span class="small">{{c.note}}</span></span></div>
+</sc-for>
+</div>
+<div class="card pad" style="display: flex; align-items: center; justify-content: space-between; gap: 12px;">
+<div><p class="t3">Quantity</p><p class="small">Up to 1 left on this permit</p></div>
+<div class="stepper"><button aria-label="Fewer" onClick="{{minus}}">[[i:minus:18]]</button><b>{{qty}}</b><button aria-label="More" onClick="{{plus}}">[[i:plus:18]]</button></div>
+</div>
+<button class="btn block" disabled="{{notReady}}" onClick="{{commit}}">[[i:shieldcheck:20]]Record fill on the ledger</button>
+</sc-if>
+
+<sc-if value="{{sCommit}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; align-items: center; gap: 16px; padding: 60px 0; text-align: center;">
+<div class="spin" style="width: 60px; height: 60px; border-width: 5px;"></div>
+<h1 class="t2">Recording the fill…</h1>
+<p class="body">Both organisations endorse it. The patient's commitment is added to the lot.</p>
+</div>
+</sc-if>
+
+<sc-if value="{{sDone}}" hint-placeholder-val="{{ false }}">
+<div class="card pad pop" style="display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center;">
+<span class="chip ok">[[i:check:16]]Committed · block 18,437</span>
+<h1 class="t2">Hand over now</h1>
+<p class="small">The patient scans this receipt into their app.</p>
+<div class="qr"><svg viewBox="-1 -1 31 31" width="210" height="210" shape-rendering="crispEdges" aria-hidden="true"><path d="{{qr}}" fill="#0c0f11"></path></svg></div>
+<p class="mono" style="color: var(--ink3);">tx 9f3c…a71e</p>
+</div>
+<button class="btn block" onClick="{{reset}}">Next patient</button>
+</sc-if>
+</div>
+</sc-if>
+
+<!-- INCOMING -->
+<sc-if value="{{isIncoming}}" hint-placeholder-val="{{ false }}">
+<div class="scroll">
+<div><h1 class="t1">Incoming</h1><p class="small">Stock counts as yours only after you accept it.</p></div>
+<sc-for list="{{inbound}}" as="s" hint-placeholder-count="2">
+<button class="card" style="padding: 16px; display: flex; flex-direction: column; gap: 10px; text-align: left; cursor: pointer; font: inherit; color: inherit; width: 100%;" onClick="{{s.open}}">
+<span style="display: flex; gap: 12px; align-items: center; width: 100%;"><span class="tile {{s.tile}}">[[i:truck:20]]</span><span style="flex: 1; min-width: 0;"><span class="t3" style="display: block;">{{s.product}}</span><span class="small">From Coastline Distribution · {{s.when}}</span></span><span class="chip {{s.chip}}">{{s.status}}</span></span>
+<span style="display: flex; gap: 8px;"><span class="chip mono">{{s.lot}}</span><span class="chip">{{s.units}}</span></span>
+</button>
+</sc-for>
+</div>
+</sc-if>
+
+<!-- STOCK -->
+<sc-if value="{{isStock}}" hint-placeholder-val="{{ false }}">
+<div class="scroll">
+<h1 class="t1">Stock</h1>
+<div class="kpis">
+<div class="card kpi"><b>{{avail}}</b><span>Available units</span></div>
+<div class="card kpi"><b style="color: var(--danger);">{{quar}}</b><span>Quarantined</span></div>
+<div class="card kpi"><b>{{pending}}</b><span>Awaiting acceptance</span></div>
+<div class="card kpi"><b>{{fills}}</b><span>Fills today</span></div>
+</div>
+<sc-for list="{{lots}}" as="l" hint-placeholder-count="3">
+<div class="card pad" style="display: flex; flex-direction: column; gap: 10px;">
+<div style="display: flex; justify-content: space-between; gap: 10px;"><div><p class="t3">{{l.name}}</p><p class="mono" style="color: var(--ink3);">Lot {{l.lot}}</p></div><span class="chip {{l.chip}}">{{l.flag}}</span></div>
+<div class="bar"><span style="{{l.a}}"></span><span style="{{l.q}}"></span><span style="{{l.d}}"></span></div>
+<p class="small">{{l.legend}}</p>
+</div>
+</sc-for>
+</div>
+</sc-if>
+
+<!-- MORE -->
+<sc-if value="{{isMore}}" hint-placeholder-val="{{ false }}">
+<div class="scroll">
+<h1 class="t1">More</h1>
+<div class="card" style="overflow: hidden;">
+<button class="row"><span class="tile">[[i:undo:20]]</span><span class="grow"><span class="ttl">Returns &amp; quarantine</span><span class="sub">{{quar}} units held for disposition</span></span>[[i:chev:18]]</button>
+<button class="row"><span class="tile">[[i:trash:20]]</span><span class="grow"><span class="ttl">Stock losses</span><span class="sub">Breakage, expiry and theft, with evidence</span></span>[[i:chev:18]]</button>
+<button class="row"><span class="tile">[[i:link:20]]</span><span class="grow"><span class="ttl">Permit transfers</span><span class="sub">Move a patient's permit with their consent</span></span>[[i:chev:18]]</button>
+<button class="row"><span class="tile">[[i:file:20]]</span><span class="grow"><span class="ttl">Documents</span><span class="sub">Encrypted on the private document store</span></span>[[i:chev:18]]</button>
+</div>
+<p class="eyebrow">Theme</p>
+<div class="seg"><sc-for list="{{themes}}" as="t" hint-placeholder-count="3"><button class="{{t.cls}}" onClick="{{t.pick}}">{{t.label}}</button></sc-for></div>
+<a class="btn ghost block" href="Main.dc.html">[[i:logout:20]]Sign out</a>
+</div>
+</sc-if>
+
+<nav class="tabbar t4" aria-label="Pharmacy">
+<button class="tab {{tCounter}}" onClick="{{goCounter}}"><span class="pill">[[i:scan]]</span>Counter</button>
+<button class="tab {{tIncoming}}" onClick="{{goIncoming}}"><span class="pill">[[i:down]]</span>Incoming<sc-if value="{{hasPending}}" hint-placeholder-val="{{ true }}"><span class="tb">{{pending}}</span></sc-if></button>
+<button class="tab {{tStock}}" onClick="{{goStock}}"><span class="pill">[[i:boxes]]</span>Stock</button>
+<button class="tab {{tMore}}" onClick="{{goMore}}"><span class="pill">[[i:more]]</span>More</button>
+</nav>
+
+<!-- SHIPMENT SHEET -->
+<sc-if value="{{hasShip}}" hint-placeholder-val="{{ false }}">
+<div class="scrim" onClick="{{closeShip}}"></div>
+<div class="sheet" role="dialog" aria-modal="true" aria-label="Incoming shipment">
+<div class="grab"></div>
+<div class="sheet-head"><h2 class="t2">{{ship.product}}</h2><button class="icon-btn" aria-label="Close" onClick="{{closeShip}}">[[i:x:20]]</button></div>
+<div class="sheet-body">
+<div class="card" style="padding: 4px 16px;">
+<div class="kv"><span>From</span><span>Coastline Distribution</span></div>
+<div class="kv"><span>Lot</span><span class="mono">{{ship.lot}}</span></div>
+<div class="kv"><span>Units</span><span>{{ship.units}}</span></div>
+<div class="kv"><span>Certificate of analysis</span><span style="color: var(--ok);">Verified</span></div>
+<div class="kv"><span>Recall status</span><span style="color: var(--ok);">None</span></div>
+</div>
+<sc-if value="{{shipOpen}}" hint-placeholder-val="{{ true }}">
+<p class="small">Count the units. Accept only what arrived.</p>
+<div class="slide"><input class="range" type="range" min="0" max="100" value="{{slide}}" onInput="{{onSlide}}" onPointerUp="{{slideEnd}}" aria-label="Slide to accept the shipment"><span>Slide to accept</span></div>
+<button class="btn ghost block" onClick="{{closeShip}}">Report a problem</button>
+</sc-if>
+<sc-if value="{{shipDone}}" hint-placeholder-val="{{ false }}">
+<div class="pop" style="display: flex; gap: 12px; align-items: center;"><span class="tile ok">[[i:check:20]]</span><div><p class="t3">Accepted</p><p class="small">The units are now in your stock. Custody recorded on both sides.</p></div></div>
+<button class="btn block" onClick="{{closeShip}}">Done</button>
+</sc-if>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{toastOn}}" hint-placeholder-val="{{ false }}"><div class="toast" role="status">[[i:check:20]]{{toast}}</div></sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark","contrast"],"default":"light","section":"Look"},"showHaptics":{"editor":"boolean","default":true,"section":"Look"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) {
+    super(p);
+    this.state = { tab: 'counter', step: 'pack', checksDone: 0, qty: 1, fills: 14, quar: 0, ship: null, slide: 0, accepted: [], toast: null };
+  }
+/*KIT_METHODS*/
+  say(t) { this.setState({ toast: t }); clearTimeout(this._tt); this._tt = setTimeout(() => this.setState({ toast: null }), 2200); }
+  runChecks() {
+    this.setState({ step: 'review', checksDone: 0 });
+    for (let i = 1; i <= 5; i++) this.later(() => { this.haptic('tick'); this.setState({ checksDone: i }); if (i === 5) this.later(() => this.haptic('success'), 80); }, 320 * i);
+  }
+  renderVals() {
+    const st = this.state;
+    const steps = ['pack', 'patient', 'review', 'receipt'];
+    const at = { pack: 0, blocked: 0, patient: 1, review: 2, commit: 3, done: 3 }[st.step];
+    const pc = (i) => (i < at ? 'done' : i === at ? 'now' : '');
+    const CH = [['Prescription is valid', 'Signed by Central Clinic, not expired'], ['Enough left on the permit', '1 of 1 bottle remaining'], ['Bound to this pharmacy', 'Northside Pharmacy'], ['Lot is not recalled', 'SMP24A01 · checked just now'], ['Code not used before', 'Nullifier is fresh']];
+    const SHIPS = [{ id: 0, product: 'Ambrosyl oral liquid 100 mL', lot: 'SMP24A01', units: '60 bottles', when: 'today 08:10' }, { id: 1, product: 'Dermacort ointment 15 g', lot: 'OT2405Y', units: '40 tubes', when: 'yesterday' }];
+    const pendingN = SHIPS.filter((s) => !st.accepted.includes(s.id)).length;
+    const go = (tab) => () => { this.haptic('select'); this.setState({ tab }); };
+    const theme = this.kitVals().theme;
+    const ship = st.ship == null ? {} : SHIPS[st.ship];
+    return {
+      ...this.kitVals(),
+      isCounter: st.tab === 'counter', isIncoming: st.tab === 'incoming', isStock: st.tab === 'stock', isMore: st.tab === 'more',
+      tCounter: st.tab === 'counter' ? 'on' : '', tIncoming: st.tab === 'incoming' ? 'on' : '', tStock: st.tab === 'stock' ? 'on' : '', tMore: st.tab === 'more' ? 'on' : '',
+      goCounter: go('counter'), goIncoming: go('incoming'), goStock: go('stock'), goMore: go('more'),
+      p0: pc(0), p1: pc(1), p2: pc(2), p3: pc(3),
+      sPack: st.step === 'pack', sBlocked: st.step === 'blocked', sPatient: st.step === 'patient', sReview: st.step === 'review', sCommit: st.step === 'commit', sDone: st.step === 'done',
+      packOk: () => { this.haptic('success'); this.setState({ step: 'patient' }); },
+      packBad: () => { this.haptic('error'); this.setState({ step: 'blocked' }); },
+      quarantine: () => { this.haptic('heavy'); this.setState({ step: 'pack', quar: st.quar + 1 }); this.say('Pack moved to quarantine'); },
+      reset: () => { this.haptic('tap'); this.setState({ step: 'pack', qty: 1 }); },
+      scanPatient: () => { this.haptic('success'); this.runChecks(); },
+      checks: CH.map(([label, note], i) => ({ label, note, ok: i < st.checksDone, wait: i >= st.checksDone })),
+      notReady: st.checksDone < 5, qty: st.qty,
+      minus: () => { if (st.qty > 1) { this.haptic('select'); this.setState({ qty: st.qty - 1 }); } else this.haptic('warning'); },
+      plus: () => { this.haptic('warning'); this.say('This permit allows 1 more bottle'); },
+      commit: () => { this.haptic('tap'); this.setState({ step: 'commit' }); this.later(() => { this.haptic('commit'); this.setState({ step: 'done', fills: st.fills + 1 }); }, 1700); },
+      qr: this.qrPath('receipt' + st.fills), fills: st.fills,
+      inbound: SHIPS.map((s) => { const done = st.accepted.includes(s.id); return { ...s, status: done ? 'Accepted' : 'Waiting', chip: done ? 'ok' : 'warn', tile: done ? 'ok' : 'role', open: () => { this.haptic('tap'); this.setState({ ship: s.id, slide: 0 }); } }; }),
+      hasShip: st.ship != null, ship,
+      shipOpen: st.ship != null && !st.accepted.includes(st.ship), shipDone: st.ship != null && st.accepted.includes(st.ship),
+      slide: st.slide,
+      onSlide: (e) => { const v = Number(e.target.value); if (Math.floor(v / 20) > Math.floor(st.slide / 20)) this.haptic('tick'); this.setState({ slide: v }); if (v >= 98) { this.haptic('commit'); this.setState({ accepted: st.accepted.concat([st.ship]), slide: 0 }); } },
+      slideEnd: () => { if (st.slide < 98) this.setState({ slide: 0 }); },
+      closeShip: () => { this.haptic('tap'); this.setState({ ship: null }); },
+      pending: pendingN, hasPending: pendingN > 0,
+      avail: 412 - st.fills + 14 + (st.accepted.includes(0) ? 60 : 0) + (st.accepted.includes(1) ? 40 : 0), quar: st.quar + 12,
+      lots: [
+        { name: 'Ambrosyl oral liquid 100 mL', lot: 'SMP24A01', flag: 'OK', chip: 'ok', a: 'width:58%;background:var(--brand)', q: 'width:0%', d: 'width:42%;background:var(--ink3)', legend: '70 available · 50 dispensed' },
+        { name: 'Metrolene 500 mg tablets', lot: 'TB23K118', flag: 'Recalled', chip: 'danger', a: 'width:0%', q: 'width:30%;background:var(--danger)', d: 'width:70%;background:var(--ink3)', legend: '12 quarantined · 28 dispensed before the recall' },
+        { name: 'Metrolene 500 mg tablets', lot: 'TB23K119', flag: 'Under review', chip: 'warn', a: 'width:75%;background:var(--brand)', q: 'width:0%', d: 'width:25%;background:var(--ink3)', legend: '15 available · 5 dispensed' },
+      ],
+      themes: [['light', 'Light'], ['dark', 'Dark'], ['contrast', 'Contrast']].map(([k, label]) => ({ label, cls: theme === k ? 'on' : '', pick: () => { this.haptic('select'); this.setState({ theme: k }); } })),
+      toastOn: !!st.toast, toast: st.toast || '',
+    };
+  }
+}
+</script>
+</body>
+</html>

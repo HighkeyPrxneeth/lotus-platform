@@ -1,0 +1,13 @@
+[
+ {"name":"p1-home","file":"Patient.dc.html","group":"patient","label":"Home: a recall matched on the phone"},
+ {"name":"p2-alerts","file":"Patient.dc.html","state":{"tab":"alerts","ack":1},"group":"patient","label":"Alerts: respond anonymously"},
+ {"name":"p3-proof","file":"Patient.dc.html","state":{"tab":"alerts","ack":1,"proof":{"kind":"ack","t":21,"done":false}},"group":"patient","label":"Proof made on the phone"},
+ {"name":"p4-done","file":"Patient.dc.html","state":{"tab":"alerts","ack":1,"responded":true,"proof":{"kind":"ack","t":38,"done":true}},"group":"patient","label":"Response recorded"},
+ {"name":"p5-code","file":"Patient.dc.html","state":{"tab":"code","code":{"seed":"c1733222"},"left":152},"group":"patient","label":"One-time pharmacy code"},
+ {"name":"p6-meds","file":"Patient.dc.html","state":{"tab":"meds"},"group":"patient2","label":"Medicines"},
+ {"name":"p7-detail","file":"Patient.dc.html","state":{"tab":"meds","detail":0},"group":"patient2","label":"Medicine detail"},
+ {"name":"p8-report","file":"Patient.dc.html","state":{"tab":"alerts","reportOpen":true,"sev":1},"group":"patient2","label":"Report a side effect"},
+ {"name":"p9-guard","file":"Patient.dc.html","state":{"tab":"settings","guardOpen":true,"guards":[1,0,0],"showing":1},"group":"patient2","label":"Hand over guardian shares"},
+ {"name":"p10-settings","file":"Patient.dc.html","state":{"tab":"settings"},"group":"patient2","label":"Settings: theme, text, haptics"},
+ {"name":"p11-dark","file":"Patient.dc.html","state":{"theme":"dark","responded":true,"lang":"hi"},"group":"patient2","label":"Dark theme, in Hindi"}
+]

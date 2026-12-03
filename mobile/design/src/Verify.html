@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>LOTUS · Check a pack</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<!--KIT-->
+<style>
+a{color:inherit}a:hover{color:inherit}
+.verdict{border-radius:24px;padding:20px;display:flex;flex-direction:column;gap:12px}
+.verdict.ok{background:var(--ok-fill)}
+.verdict.bad{background:var(--danger-fill)}
+.lx[data-theme="contrast"] .verdict{box-shadow:inset 0 0 0 2px #000}
+.kv{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--hair);font-size:14.5px}
+.kv:last-child{border-bottom:0}
+.kv span:first-child{color:var(--ink3)}
+.kv span:last-child{font-weight:600;text-align:right}
+</style>
+</helmet>
+<div class="lx r-public" data-theme="{{theme}}" style="width: 390px; height: 844px;">
+<!--HX-->
+<div class="top">
+<a class="icon-btn" href="Main.dc.html" aria-label="Back to start">[[i:back:20]]</a>
+<span class="chip"><span class="live"></span>Public ledger</span>
+</div>
+
+<sc-if value="{{isScan}}" hint-placeholder-val="{{ true }}">
+<div class="scroll" style="padding-bottom: 28px;">
+<div><h1 class="t1">Check a pack</h1><p class="body" style="margin-top: 6px;">Scan the code on the box. You'll see where it came from and whether its lot has been recalled. No sign-in needed.</p></div>
+<div class="viewfinder" aria-label="Camera preview">
+<span class="corner" style="left: 18%; top: 14%; border-right: 0; border-bottom: 0;"></span><span class="corner" style="right: 18%; top: 14%; border-left: 0; border-bottom: 0;"></span>
+<span class="corner" style="left: 18%; bottom: 14%; border-right: 0; border-top: 0;"></span><span class="corner" style="right: 18%; bottom: 14%; border-left: 0; border-top: 0;"></span>
+<span class="line"></span>
+<sc-if value="{{busy}}" hint-placeholder-val="{{ false }}"><div style="position: absolute; inset: 0; background: rgba(0,0,0,.55); display: grid; place-items: center;"><div class="spin" style="width: 44px; height: 44px; border-color: #3a4248; border-top-color: #5eead4;"></div></div></sc-if>
+<span style="position: absolute; bottom: 14px; color: #cfd6db; font-size: 13px;">Hold steady over the pack code</span>
+</div>
+<p class="eyebrow">Try a sample pack</p>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px;">
+<button class="btn ghost" onClick="{{scanGood}}" style="flex-direction: column; gap: 2px; min-height: 68px;"><span>Ambrosyl</span><span class="mono" style="color: var(--ink3);">SMP24A01</span></button>
+<button class="btn ghost" onClick="{{scanBad}}" style="flex-direction: column; gap: 2px; min-height: 68px;"><span>Metrolene</span><span class="mono" style="color: var(--ink3);">TB23K118</span></button>
+</div>
+<div class="field"><label for="code">Or type the code under the barcode</label><input id="code" class="input mono" placeholder="SMPL-1001-01 · SMP24A01" autocapitalize="characters"></div>
+</div>
+</sc-if>
+
+<sc-if value="{{isGood}}" hint-placeholder-val="{{ false }}">
+<div class="scroll" style="padding-bottom: 28px;">
+<div class="verdict ok pop" role="status">
+<div style="display: flex; gap: 12px; align-items: center;"><span class="tile ok" style="background: var(--ok); color: #fff; width: 48px; height: 48px; border-radius: 14px;">[[i:shieldcheck:28]]</span><div><p class="eyebrow" style="color: var(--ok);">Genuine pack</p><h1 class="t2">No recall on this lot</h1></div></div>
+<p class="body">Ambrosyl oral liquid 100 mL, lot SMP24A01. Every hand-over below was confirmed by both sides on the ledger.</p>
+</div>
+<div class="card pad" style="display: flex; flex-direction: column; gap: 14px;">
+<p class="eyebrow">Where it has been</p>
+<div class="timeline">
+<div class="tl"><p class="t3" style="font-size: 15px;">Made by Meridian Laboratories</p><p class="small">Registered 4 Sep 2026 · certificate of analysis on file</p></div>
+<div class="tl"><p class="t3" style="font-size: 15px;">Accepted by Coastline Distribution</p><p class="small">11 Sep 2026 · 2,000 units</p></div>
+<div class="tl"><p class="t3" style="font-size: 15px;">Accepted by Northside Pharmacy</p><p class="small">19 Sep 2026 · 120 units</p></div>
+</div>
+</div>
+<div class="card" style="padding: 4px 16px;">
+<div class="kv"><span>Product code</span><span class="mono">SMPL-1001-01</span></div>
+<div class="kv"><span>Expires</span><span>Mar 2027</span></div>
+<div class="kv"><span>Ledger record</span><span class="mono">block 18,422</span></div>
+</div>
+<button class="btn ghost block" onClick="{{again}}">[[i:scan:20]]Check another pack</button>
+</div>
+</sc-if>
+
+<sc-if value="{{isBad}}" hint-placeholder-val="{{ false }}">
+<div class="scroll" style="padding-bottom: 28px;">
+<div class="verdict bad shake" role="alert">
+<div style="display: flex; gap: 12px; align-items: center;"><span class="tile" style="background: var(--danger); color: #fff; width: 48px; height: 48px; border-radius: 14px;">[[i:alert:28]]</span><div><p class="eyebrow" style="color: var(--danger);">Class I recall</p><h1 class="t2">This lot has been recalled</h1></div></div>
+<p class="body">Metrolene 500 mg tablets, lot TB23K118. Testing found the tablets release the medicine too slowly.</p>
+</div>
+<div class="card pad" style="display: flex; flex-direction: column; gap: 10px;">
+<p class="eyebrow">What to do</p>
+<p class="body">Don't stop taking it on your own. Contact your doctor or pharmacy today. They can swap it for a pack from another lot.</p>
+<p class="small">If you got this pack with a LOTUS code, open your patient app to respond anonymously.</p>
+</div>
+<div class="card" style="padding: 4px 16px;">
+<div class="kv"><span>Issued by</span><span>Drug Safety Authority</span></div>
+<div class="kv"><span>Issued</span><span>28 Nov 2026</span></div>
+<div class="kv"><span>Pack is genuine</span><span>Yes, from Meridian Laboratories</span></div>
+</div>
+<a class="btn block" href="Onboarding.dc.html">Open my patient app</a>
+<button class="btn ghost block" onClick="{{again}}">[[i:scan:20]]Check another pack</button>
+</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark","contrast"],"default":"light","section":"Look"},"showHaptics":{"editor":"boolean","default":true,"section":"Look"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { view: 'scan', busy: false }; }
+/*KIT_METHODS*/
+  scan(result) {
+    if (this.state.busy) return;
+    this.haptic('tap');
+    this.setState({ busy: true });
+    this.later(() => { this.haptic(result === 'good' ? 'success' : 'error'); this.setState({ busy: false, view: result }); }, 900);
+  }
+  renderVals() {
+    const v = this.state.view;
+    return {
+      ...this.kitVals(),
+      isScan: v === 'scan', isGood: v === 'good', isBad: v === 'bad', busy: this.state.busy,
+      scanGood: () => this.scan('good'), scanBad: () => this.scan('bad'),
+      again: () => { this.haptic('tap'); this.setState({ view: 'scan' }); },
+    };
+  }
+}
+</script>
+</body>
+</html>

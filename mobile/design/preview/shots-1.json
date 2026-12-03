@@ -1,0 +1,8 @@
+[
+ {"name":"01-start","file":"Main.dc.html","group":"people1","label":"Start: choose who you are"},
+ {"name":"02-signin","file":"Main.dc.html","state":{"staffOpen":true},"group":"people1","label":"Work sign-in with passkey"},
+ {"name":"03-roles","file":"Main.dc.html","state":{"staffOpen":true,"bio":"done"},"group":"people1","label":"Signed in: pick a role app"},
+ {"name":"04-intro","file":"Onboarding.dc.html","group":"people1","label":"Patient first run"},
+ {"name":"05-create","file":"Onboarding.dc.html","state":{"view":"create","p1":"river lamp orange quietly","p2":"river lamp orange quietly"},"group":"people1","label":"Create vault + strength meter"},
+ {"name":"06-ready","file":"Onboarding.dc.html","state":{"view":"done"},"group":"people1","label":"Vault ready"}
+]
