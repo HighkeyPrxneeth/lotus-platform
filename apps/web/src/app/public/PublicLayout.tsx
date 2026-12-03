@@ -1,6 +1,6 @@
-import { ArrowRight, Menu } from "lucide-react";
+import { ArrowRight, CircleHelp, Menu } from "lucide-react";
 import { useState, type ReactNode } from "react";
-import { Link, NavLink } from "react-router";
+import { Link, NavLink, useNavigate } from "react-router";
 import { Button, IconButton, Logo, Sheet, SheetContent, ThemeToggle, cn } from "@/design";
 
 const links = [
@@ -11,6 +11,7 @@ const links = [
 
 function PublicHeader() {
   const [open, setOpen] = useState(false);
+  const navigate = useNavigate();
   return (
     <header className="sticky top-0 z-40 border-b border-border/70 bg-bg/80 backdrop-blur-md supports-[backdrop-filter]:bg-bg/70">
       <div className="mx-auto flex h-14 max-w-6xl items-center gap-6 px-4 sm:px-6">
@@ -34,6 +35,11 @@ function PublicHeader() {
           ))}
         </nav>
         <div className="ml-auto flex items-center gap-1.5">
+          <IconButton
+            label="How LOTUS works"
+            icon={<CircleHelp aria-hidden />}
+            onClick={() => navigate("/guide")}
+          />
           <ThemeToggle />
           <Button
             asChild

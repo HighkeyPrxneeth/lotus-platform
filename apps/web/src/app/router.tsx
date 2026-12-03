@@ -63,6 +63,7 @@ export const routes: RouteObject[] = [
       { path: "join", lazy: page(() => import("@/features/auth/JoinPage")) },
       { path: "join/:token", lazy: page(() => import("@/features/auth/JoinPage")) },
       { path: "verify", lazy: page(() => import("@/features/verify/VerifyPage")) },
+      { path: "guide", lazy: page(() => import("@/features/guide/GuidePage")) },
       {
         path: "console",
         lazy: page(() => import("./console/ConsoleShell")),

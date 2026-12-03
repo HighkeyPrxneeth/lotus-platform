@@ -6,6 +6,7 @@ import { pharmacist, session } from "@/test/fixtures";
 import { renderWithApp, stubFetch } from "@/test/render";
 import JoinPage from "./auth/JoinPage";
 import LoginPage from "./auth/LoginPage";
+import GuidePage from "./guide/GuidePage";
 import VerifyPage from "./verify/VerifyPage";
 
 describe("LoginPage", () => {
@@ -60,6 +61,40 @@ describe("LoginPage", () => {
       { route: "/login" },
     );
     expect(await screen.findByText("Setup")).toBeInTheDocument();
+  });
+
+  it("opens the guide from the help button beside the theme toggle", async () => {
+    stubFetch({ "GET /api/session": { body: session(null) } });
+    renderWithApp(
+      <Routes>
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/guide" element={<p>Guide</p>} />
+      </Routes>,
+      { route: "/login" },
+    );
+    await userEvent.click(await screen.findByRole("button", { name: "How LOTUS works" }));
+    expect(await screen.findByText("Guide")).toBeInTheDocument();
+  });
+});
+
+describe("GuidePage", () => {
+  it("explains the system section by section", () => {
+    renderWithApp(<GuidePage />, { route: "/guide" });
+    for (const name of ["The problem", "Architecture", "Walkthrough", "What's new", "References"])
+      expect(screen.getByRole("heading", { level: 2, name })).toBeInTheDocument();
+    expect(screen.getAllByRole("img").length).toBeGreaterThan(30);
+  });
+
+  it("opens app links in place instead of reloading the page", async () => {
+    renderWithApp(
+      <Routes>
+        <Route path="/guide" element={<GuidePage />} />
+        <Route path="/login" element={<p>Sign-in screen</p>} />
+      </Routes>,
+      { route: "/guide" },
+    );
+    await userEvent.click(screen.getByRole("link", { name: "Staff sign in" }));
+    expect(await screen.findByText("Sign-in screen")).toBeInTheDocument();
   });
 });
 

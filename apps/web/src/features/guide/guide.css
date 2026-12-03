@@ -1,0 +1,1001 @@
+/*
+ * "How LOTUS works": a standalone explainer page with its own light, notebook-style look.
+ * Every rule is scoped to .lotus-guide so nothing here reaches the console or patient app, and the
+ * page stays light whatever theme the rest of the app uses. Screens live in public/guide-shots,
+ * outside the offline cache, so the installed patient app doesn't download them.
+ */
+@font-face {
+  font-family: "Archivo Variable";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url("@fontsource-variable/archivo/files/archivo-latin-wght-normal.woff2")
+    format("woff2-variations");
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Archivo Variable";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url("@fontsource-variable/archivo/files/archivo-latin-ext-wght-normal.woff2")
+    format("woff2-variations");
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
+    U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F,
+    U+A720-A7FF;
+}
+@font-face {
+  font-family: "Archivo Black";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url("@fontsource/archivo-black/files/archivo-black-latin-400-normal.woff2") format("woff2");
+}
+.lotus-guide {
+  --bg: #fcf7ea;
+  --card: #ffffff;
+  --ink: #111111;
+  --mute: #4a4a4a;
+  --line: #111111;
+  --sh: #111111;
+  --y: #ffe066;
+  --p: #ff9fb8;
+  --c: #8ee3f5;
+  --g: #bff29a;
+  --o: #ffbf80;
+  --v: #cdb9f2;
+  --acc: #c2185b;
+  --hl: #ffe066;
+  --s1: #1a9bb5;
+  --s2: #e0577f;
+  color-scheme: light;
+  --f-head: "Archivo Black", "Arial Black", Impact, sans-serif;
+  --f-body: "Archivo Variable", "Helvetica Neue", Arial, system-ui, sans-serif;
+  --f-mono: "JetBrains Mono Variable", ui-monospace, Menlo, Consolas, monospace;
+}
+.lotus-guide * {
+  box-sizing: border-box;
+  min-width: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+}
+.lotus-guide {
+  background: var(--bg);
+  color: var(--ink);
+  font: 16px/1.58 var(--f-body);
+  overflow-x: clip;
+}
+.lotus-guide a {
+  color: inherit;
+}
+.lotus-guide b,
+.lotus-guide strong {
+  font-weight: 700;
+}
+.lotus-guide p {
+  margin: 8px 0;
+}
+.lotus-guide code,
+.lotus-guide .mono {
+  font-family: var(--f-mono);
+  font-size: 0.86em;
+}
+.lotus-guide code {
+  background: var(--y);
+  padding: 0 4px;
+  border: 1.5px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.lotus-guide .small {
+  font-size: 14px;
+  color: var(--mute);
+}
+.lotus-guide :focus-visible {
+  outline: 3px solid var(--acc);
+  outline-offset: 2px;
+}
+.lotus-guide .bar {
+  position: sticky;
+  top: env(safe-area-inset-top, 0px);
+  z-index: 20;
+  background: var(--bg);
+  border-bottom: 3px solid var(--line);
+  padding-block: 10px;
+  padding-left: max(16px, 2vw, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, 2vw, env(safe-area-inset-right, 0px));
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  align-items: center;
+}
+@media (max-width: 900px) {
+  .lotus-guide .bar {
+    position: static;
+  }
+}
+.lotus-guide .brand {
+  font: 400 19px var(--f-head);
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  text-decoration: none;
+}
+.lotus-guide .brand span {
+  background: var(--hl);
+  color: #111;
+  padding: 0 6px;
+  border: 2px solid var(--line);
+  margin-left: 4px;
+}
+.lotus-guide .units {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.lotus-guide .units a {
+  text-decoration: none;
+  font-weight: 800;
+  font-size: 13.5px;
+  padding: 5px 9px;
+  border: 2px solid var(--line);
+  background: var(--card);
+  box-shadow: 3px 3px 0 var(--sh);
+  transition:
+    transform 0.08s,
+    box-shadow 0.08s;
+}
+.lotus-guide .units a:hover {
+  background: var(--y);
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0 var(--sh);
+}
+.lotus-guide .ctrl {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-left: auto;
+  align-items: center;
+}
+.lotus-guide .pill {
+  font-weight: 800;
+  font-size: 13px;
+  padding: 6px 10px;
+  border: 2px solid var(--line);
+  background: var(--card);
+  box-shadow: 2px 2px 0 var(--sh);
+  white-space: nowrap;
+}
+.lotus-guide .pill.ok {
+  background: var(--g);
+}
+.lotus-guide .pill.mono {
+  font-family: var(--f-mono);
+  font-weight: 700;
+}
+.lotus-guide .wrap {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.lotus-guide .side {
+  display: none;
+}
+@media (min-width: 1180px) {
+  .lotus-guide .side {
+    display: block;
+    position: sticky;
+    top: 64px;
+    align-self: start;
+    max-height: calc(100vh - 64px);
+    overflow: auto;
+    padding: 18px 12px 40px max(18px, env(safe-area-inset-left, 0px));
+    border-right: 3px solid var(--line);
+  }
+}
+.lotus-guide .side .tu {
+  margin-bottom: 14px;
+}
+.lotus-guide .side a {
+  display: block;
+  text-decoration: none;
+  font-size: 14px;
+  padding: 3px 6px;
+  border-left: 3px solid transparent;
+}
+.lotus-guide .side a:hover {
+  border-left-color: var(--acc);
+  background: var(--card);
+}
+.lotus-guide .side .tuh {
+  font: 400 14px var(--f-head);
+  margin-bottom: 4px;
+  border: 2px solid var(--line);
+  background: var(--y);
+  padding: 4px 8px;
+}
+.lotus-guide .side .tuh:hover {
+  background: var(--y);
+  border-left-color: var(--line);
+}
+.lotus-guide main {
+  padding-left: max(16px, 2vw, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, 2vw, env(safe-area-inset-right, 0px));
+  padding-bottom: 60px;
+}
+.lotus-guide .hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 26px;
+  padding: 30px 0 10px;
+  align-items: stretch;
+}
+@media (max-width: 960px) {
+  .lotus-guide .hero {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.lotus-guide .eyebrow {
+  font: 700 13px var(--f-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.lotus-guide .hero h1 {
+  font: 400 clamp(34px, 3.7vw, 58px)/1.08 var(--f-head);
+  margin: 10px 0 14px;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.lotus-guide .hero h1 mark {
+  background: var(--hl);
+  color: #111;
+  padding: 0 8px;
+  border: 3px solid var(--line);
+  box-shadow: 5px 5px 0 var(--sh);
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+.lotus-guide .hero .lede {
+  font-size: 18px;
+  max-width: 64ch;
+}
+.lotus-guide .stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 18px;
+}
+@media (max-width: 640px) {
+  .lotus-guide .stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.lotus-guide .stat {
+  border: 3px solid var(--line);
+  background: var(--card);
+  box-shadow: 5px 5px 0 var(--sh);
+  padding: 10px 12px;
+}
+.lotus-guide .stat b {
+  display: block;
+  font: 400 30px/1.05 var(--f-head);
+  font-variant-numeric: tabular-nums;
+}
+.lotus-guide .stat span {
+  font-size: 13px;
+  font-weight: 600;
+  display: block;
+  margin-top: 2px;
+}
+.lotus-guide .legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+  align-items: center;
+}
+.lotus-guide .panel {
+  border: 3px solid var(--line);
+  background: var(--card);
+  box-shadow: 7px 7px 0 var(--sh);
+  padding: 16px 18px;
+}
+.lotus-guide .panel h3 {
+  margin: 0 0 4px;
+  font: 400 20px var(--f-head);
+}
+.lotus-guide .cmp {
+  margin-top: 12px;
+  display: grid;
+  gap: 14px;
+}
+.lotus-guide .cmp .metric {
+  display: grid;
+  gap: 5px;
+}
+.lotus-guide .cmp .mname {
+  font-weight: 800;
+  font-size: 14px;
+}
+.lotus-guide .cmp .row {
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr) 54px;
+  gap: 8px;
+  align-items: center;
+}
+.lotus-guide .cmp .row > span {
+  font-size: 13px;
+  font-weight: 700;
+}
+.lotus-guide .cmp .track {
+  height: 22px;
+  border: 2.5px solid var(--line);
+  background: var(--bg);
+  position: relative;
+}
+.lotus-guide .cmp .track i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-right: 2.5px solid var(--line);
+}
+.lotus-guide .cmp .track i.s1 {
+  background: var(--s1);
+}
+.lotus-guide .cmp .track i.s2 {
+  background: repeating-linear-gradient(
+    45deg,
+    var(--s2) 0 6px,
+    color-mix(in srgb, var(--s2) 55%, var(--card)) 6px 9px
+  );
+}
+.lotus-guide .cmp em {
+  font-style: normal;
+  font-weight: 800;
+  font-size: 13.5px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.lotus-guide .cmp .row:hover .track {
+  outline: 2px solid var(--acc);
+  outline-offset: 2px;
+}
+.lotus-guide .key {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 700;
+  margin-right: 12px;
+}
+.lotus-guide .key i {
+  width: 18px;
+  height: 12px;
+  border: 2px solid var(--line);
+  display: inline-block;
+}
+.lotus-guide .key i.s1 {
+  background: var(--s1);
+}
+.lotus-guide .key i.s2 {
+  background: repeating-linear-gradient(
+    45deg,
+    var(--s2) 0 4px,
+    color-mix(in srgb, var(--s2) 55%, var(--card)) 4px 6px
+  );
+}
+.lotus-guide .unit {
+  margin-top: 40px;
+}
+.lotus-guide .uhead {
+  border: 3px solid var(--line);
+  background: var(--ink);
+  color: var(--bg);
+  padding: 14px 18px;
+  box-shadow: 7px 7px 0 var(--acc);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  align-items: baseline;
+}
+.lotus-guide .uhead h2 {
+  margin: 0;
+  font: 400 clamp(24px, 3vw, 38px)/1.1 var(--f-head);
+}
+.lotus-guide .uhead p {
+  margin: 0;
+  font-weight: 600;
+  font-size: 15px;
+  opacity: 0.88;
+}
+.lotus-guide .uhead .num {
+  font: 700 14px var(--f-mono);
+  border: 2px solid var(--bg);
+  padding: 1px 7px;
+}
+.lotus-guide .uhead code {
+  background: transparent;
+  color: var(--bg);
+  border-color: var(--bg);
+}
+.lotus-guide h3.sub {
+  font: 400 21px var(--f-head);
+  margin: 30px 0 12px;
+  display: inline-block;
+  background: var(--y);
+  border: 3px solid var(--line);
+  padding: 4px 12px;
+  box-shadow: 4px 4px 0 var(--sh);
+}
+.lotus-guide .grid {
+  display: grid;
+  gap: 18px;
+}
+.lotus-guide .g2 {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+}
+.lotus-guide .g3 {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+}
+.lotus-guide .g4 {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+}
+.lotus-guide .duo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+@media (min-width: 1000px) {
+  .lotus-guide .duo {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+  }
+  .lotus-guide .duo.even {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .lotus-guide .duo.phone-r {
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  }
+}
+.lotus-guide .q {
+  border: 3px solid var(--line);
+  background: var(--card);
+  box-shadow: 6px 6px 0 var(--sh);
+  margin: 18px 0 22px;
+}
+.lotus-guide .q header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  padding: 10px 14px;
+  border-bottom: 3px solid var(--line);
+  background: var(--card);
+}
+.lotus-guide .q.h-g header {
+  background: var(--g);
+}
+.lotus-guide .q.h-c header {
+  background: var(--c);
+}
+.lotus-guide .q.h-o header {
+  background: var(--o);
+}
+.lotus-guide .q.h-p header {
+  background: var(--p);
+}
+.lotus-guide .q.h-v header {
+  background: var(--v);
+}
+.lotus-guide .q.h-y header {
+  background: var(--y);
+}
+.lotus-guide .mk {
+  font: 400 22px/1 var(--f-head);
+  background: var(--card);
+  border: 2.5px solid var(--line);
+  padding: 4px 9px;
+  font-variant-numeric: tabular-nums;
+}
+.lotus-guide .tag {
+  font: 800 12px var(--f-body);
+  padding: 4px 8px;
+  border: 2px solid var(--line);
+  background: var(--card);
+  white-space: nowrap;
+}
+.lotus-guide .tag.dark {
+  background: var(--ink);
+  color: var(--bg);
+}
+.lotus-guide .src {
+  font: 700 12.5px var(--f-mono);
+  margin-left: auto;
+}
+.lotus-guide .q h4 {
+  margin: 0;
+  padding: 12px 16px 2px;
+  font: 800 20px/1.3 var(--f-body);
+  text-wrap: pretty;
+}
+.lotus-guide .ans {
+  padding: 4px 16px 16px;
+}
+.lotus-guide .ans ul,
+.lotus-guide .ans ol {
+  margin: 6px 0;
+  padding-left: 22px;
+}
+.lotus-guide .ans li {
+  margin: 4px 0;
+}
+.lotus-guide .box {
+  border: 3px solid var(--line);
+  background: var(--card);
+  box-shadow: 5px 5px 0 var(--sh);
+  padding: 14px 16px;
+}
+.lotus-guide .box h3 {
+  margin: 0 0 6px;
+  font: 400 18px var(--f-head);
+}
+.lotus-guide .box.f-p {
+  background: var(--p);
+}
+.lotus-guide .note {
+  border: 3px solid var(--line);
+  background: var(--y);
+  padding: 10px 14px;
+  margin: 14px 0 4px;
+  box-shadow: 4px 4px 0 var(--sh);
+  font-size: 15.5px;
+}
+.lotus-guide .note b.k {
+  font: 700 12px var(--f-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  background: var(--ink);
+  color: var(--bg);
+  padding: 2px 6px;
+  margin-right: 6px;
+}
+.lotus-guide .health {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+  gap: 16px;
+  margin-top: 18px;
+}
+.lotus-guide .hc {
+  border: 3px solid var(--line);
+  background: var(--card);
+  box-shadow: 5px 5px 0 var(--sh);
+}
+.lotus-guide .hc .st {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 6px 12px;
+  border-bottom: 3px solid var(--line);
+  font: 700 12px var(--f-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.lotus-guide .hc.pass .st {
+  background: var(--g);
+}
+.lotus-guide .hc.warn .st {
+  background: var(--y);
+}
+.lotus-guide .hc.skip .st {
+  background: var(--o);
+}
+.lotus-guide .hc.todo .st {
+  background: var(--p);
+}
+.lotus-guide .hc .bd {
+  padding: 10px 12px 12px;
+}
+.lotus-guide .hc .big {
+  font: 400 28px/1.1 var(--f-head);
+  font-variant-numeric: tabular-nums;
+}
+.lotus-guide .hc p {
+  font-size: 14px;
+  margin: 6px 0 0;
+}
+.lotus-guide .tblw {
+  overflow-x: auto;
+}
+.lotus-guide table.t {
+  border-collapse: collapse;
+  width: 100%;
+  margin: 10px 0;
+  font-size: 15px;
+  background: var(--card);
+}
+.lotus-guide table.t th,
+.lotus-guide table.t td {
+  border: 2px solid var(--line);
+  padding: 7px 10px;
+  text-align: left;
+  vertical-align: top;
+}
+.lotus-guide table.t th {
+  background: var(--y);
+  font-weight: 800;
+  white-space: nowrap;
+}
+.lotus-guide table.t td.n,
+.lotus-guide table.t th.n {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  font-family: var(--f-mono);
+  font-size: 14px;
+}
+.lotus-guide table.t tr.hl td {
+  background: var(--g);
+  font-weight: 700;
+}
+@media (max-width: 600px) {
+  .lotus-guide table.t {
+    font-size: 13px;
+  }
+}
+.lotus-guide .fg {
+  margin: 0;
+  border: 2.5px solid var(--line);
+  background: var(--bg);
+  padding: 10px;
+  box-shadow: 4px 4px 0 var(--sh);
+}
+.lotus-guide .fg figcaption {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--mute);
+  margin-top: 8px;
+  border-top: 2px dashed var(--line);
+  padding-top: 6px;
+}
+.lotus-guide .fg figcaption b {
+  color: var(--ink);
+}
+.lotus-guide .shot .chrome {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 5px 8px;
+  border: 2.5px solid var(--line);
+  border-bottom: 0;
+  background: var(--v);
+  font: 700 11.5px var(--f-mono);
+}
+.lotus-guide .shot .chrome i {
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--line);
+  background: var(--card);
+  display: inline-block;
+  flex: none;
+}
+.lotus-guide .shot .chrome span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lotus-guide .shot .pic {
+  border: 2.5px solid var(--line);
+  background: var(--card);
+}
+.lotus-guide .shot .pic.scroll {
+  max-height: 560px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-color: var(--ink) var(--bg);
+}
+.lotus-guide .shot .pic.scroll::-webkit-scrollbar {
+  width: 12px;
+}
+.lotus-guide .shot .pic.scroll::-webkit-scrollbar-thumb {
+  background: var(--ink);
+  border: 2px solid var(--bg);
+}
+.lotus-guide .shot .pic.scroll::-webkit-scrollbar-track {
+  background: var(--bg);
+  border-left: 2px solid var(--line);
+}
+.lotus-guide .shot img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.lotus-guide .phones {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
+  gap: 18px;
+}
+.lotus-guide .phone .dev {
+  border: 3px solid var(--line);
+  background: var(--ink);
+  padding: 18px 6px 8px;
+  max-width: 320px;
+  margin-inline: auto;
+  box-shadow: 4px 4px 0 var(--acc);
+}
+.lotus-guide .phone .scr {
+  height: 540px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 2px solid var(--line);
+  background: var(--card);
+}
+.lotus-guide .phone .scr img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.lotus-guide .phone figcaption {
+  text-align: center;
+}
+.lotus-guide .scrollhint {
+  font: 700 11px var(--f-mono);
+  color: var(--bg);
+  text-align: center;
+  margin-top: 5px;
+  letter-spacing: 0.08em;
+}
+.lotus-guide .dgw {
+  overflow-x: auto;
+}
+.lotus-guide .dg {
+  width: 100%;
+  height: auto;
+  display: block;
+  margin: 0 auto;
+  overflow: visible;
+}
+.lotus-guide .dg text {
+  font-family: var(--f-body);
+  font-size: 12px;
+  fill: var(--ink);
+  font-weight: 500;
+}
+.lotus-guide .dg .b {
+  font-weight: 700;
+}
+.lotus-guide .dg .h {
+  font-family: var(--f-head);
+  font-weight: 400;
+}
+.lotus-guide .dg .s {
+  font-size: 10.5px;
+  fill: var(--mute);
+}
+.lotus-guide .dg .ad {
+  font-family: var(--f-mono);
+  font-weight: 700;
+  fill: var(--acc);
+}
+.lotus-guide .dg .mo {
+  font-family: var(--f-mono);
+  font-weight: 600;
+}
+.lotus-guide .dg .ik {
+  fill: var(--ink);
+}
+.lotus-guide .dg .k {
+  stroke: var(--line);
+  stroke-width: 2;
+  fill: none;
+}
+.lotus-guide .dg rect.k,
+.lotus-guide .dg circle.k,
+.lotus-guide .dg polygon.k {
+  stroke: var(--line);
+  stroke-width: 2;
+}
+.lotus-guide .dg .dsh {
+  stroke-dasharray: 5 4;
+}
+.lotus-guide .dg .life {
+  stroke: var(--line);
+  stroke-width: 2;
+  stroke-dasharray: 3 5;
+}
+.lotus-guide .dg .sh {
+  fill: var(--sh);
+}
+.lotus-guide .dg .ahd {
+  fill: var(--line);
+}
+.lotus-guide .dg .f0 {
+  fill: var(--card);
+}
+.lotus-guide .dg .f1 {
+  fill: var(--y);
+}
+.lotus-guide .dg .f2 {
+  fill: var(--p);
+}
+.lotus-guide .dg .f3 {
+  fill: var(--c);
+}
+.lotus-guide .dg .f4 {
+  fill: var(--g);
+}
+.lotus-guide .dg .f5 {
+  fill: var(--o);
+}
+.lotus-guide .dg .f6 {
+  fill: var(--v);
+}
+.lotus-guide .dg .fb {
+  fill: var(--bg);
+}
+.lotus-guide .dg .bad {
+  fill: var(--acc);
+  font-weight: 800;
+}
+.lotus-guide .dg .hot {
+  stroke: var(--acc);
+  stroke-width: 4;
+  fill: none;
+}
+.lotus-guide .mx {
+  overflow-x: auto;
+  margin: 10px 0;
+  padding: 10px 12px;
+  background: var(--bg);
+  border: 2px dashed var(--line);
+  font: 600 14.5px/1.7 var(--f-mono);
+  white-space: pre;
+}
+.lotus-guide .mx .c {
+  color: var(--mute);
+  font-weight: 500;
+}
+.lotus-guide .ledger {
+  overflow-x: auto;
+  margin: 10px 0;
+  padding: 10px 12px;
+  background: #111;
+  color: #eaf7f3;
+  border: 2.5px solid var(--line);
+  box-shadow: 4px 4px 0 var(--sh);
+  font: 500 13px/1.6 var(--f-mono);
+  white-space: pre;
+}
+.lotus-guide .ledger .k {
+  color: #8ee3f5;
+}
+.lotus-guide .ledger .c {
+  color: #9b9b9b;
+}
+.lotus-guide .ledger .x {
+  color: #ffe066;
+}
+.lotus-guide .qa {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr));
+  gap: 0 20px;
+}
+.lotus-guide .qa .q {
+  margin: 12px 0;
+}
+.lotus-guide .qa .q h4 {
+  font-size: 17.5px;
+  padding-top: 12px;
+}
+.lotus-guide .qa .ans {
+  font-size: 15.5px;
+}
+.lotus-guide dl.gloss {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: 12px;
+  margin: 16px 0 0;
+}
+.lotus-guide dl.gloss div {
+  border: 2.5px solid var(--line);
+  background: var(--card);
+  padding: 10px 12px;
+  box-shadow: 3px 3px 0 var(--sh);
+}
+.lotus-guide dl.gloss dt {
+  font-weight: 800;
+}
+.lotus-guide dl.gloss dd {
+  margin: 2px 0 0;
+  font-size: 14.5px;
+  color: var(--mute);
+}
+.lotus-guide .refs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 460px), 1fr));
+  gap: 0 20px;
+}
+.lotus-guide .refs .q {
+  margin: 12px 0;
+}
+.lotus-guide .refs .q h4 {
+  font-size: 17px;
+  padding-top: 12px;
+}
+.lotus-guide .refs .who {
+  padding: 0 16px;
+  font-size: 14.5px;
+  color: var(--mute);
+  font-weight: 600;
+}
+.lotus-guide .refs .use {
+  margin: 8px 16px 0;
+  padding: 8px 10px;
+  border: 2px dashed var(--line);
+  background: var(--bg);
+  font-size: 14.5px;
+}
+.lotus-guide .refs .use b {
+  font: 700 11px var(--f-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  margin-right: 6px;
+}
+.lotus-guide .refs .link {
+  display: block;
+  padding: 10px 16px 14px;
+  font: 600 13px var(--f-mono);
+  overflow-wrap: anywhere;
+}
+.lotus-guide .refs .link a {
+  text-decoration: none;
+  border-bottom: 2px solid var(--acc);
+}
+.lotus-guide .refs .link a:hover {
+  background: var(--y);
+}
+.lotus-guide .refn {
+  font: 400 20px/1 var(--f-head);
+  background: var(--card);
+  border: 2.5px solid var(--line);
+  padding: 3px 8px;
+}
+.lotus-guide footer {
+  margin-top: 50px;
+  padding-top: 20px;
+  border-top: 3px solid var(--line);
+  font-size: 14px;
+  color: var(--mute);
+}
+
+.lotus-guide {
+  min-height: 100vh;
+}
+.lotus-guide [id] {
+  scroll-margin-top: 84px;
+}
+.lotus-guide ul {
+  list-style: disc;
+}
+.lotus-guide ol {
+  list-style: decimal;
+}
+.lotus-guide pre.mx,
+.lotus-guide pre.ledger {
+  tab-size: 2;
+}
+.lotus-guide figure {
+  margin: 0;
+}
+.lotus-guide .back {
+  text-decoration: none;
+  font-weight: 800;
+  font-size: 13.5px;
+  padding: 5px 10px;
+  border: 2px solid var(--line);
+  background: var(--ink);
+  color: var(--bg);
+  box-shadow: 3px 3px 0 var(--acc);
+  white-space: nowrap;
+}
+.lotus-guide .back:hover {
+  background: var(--acc);
+  color: #fff;
+}

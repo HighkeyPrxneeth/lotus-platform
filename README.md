@@ -49,7 +49,7 @@ npm run network:up        # about 20 seconds once images are pulled
 npm run start:fabric
 ```
 
-Open <http://127.0.0.1:8787>. The first staff sign-in sets up the operator account. Patients start at `/patient`, guardians at `/guardian`, and anyone can check a pack at `/verify`.
+Open <http://127.0.0.1:8787>. The first staff sign-in sets up the operator account. Patients start at `/patient`, guardians at `/guardian`, anyone can check a pack at `/verify`, and `/guide` explains how the whole system works.
 
 | Command                                  | Purpose                                                      |
 | ---------------------------------------- | ------------------------------------------------------------ |
