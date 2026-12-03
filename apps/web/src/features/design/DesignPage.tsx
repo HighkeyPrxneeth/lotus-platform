@@ -84,7 +84,7 @@ export default function DesignPage() {
           <ArrowLeft className="size-3.5" aria-hidden />
           Back to LOTUS
         </Link>
-        <h1 className="mt-4 text-3xl font-semibold tracking-tight text-fg">Clinical precision</h1>
+        <h1 className="mt-4 text-3xl font-bold tracking-[-0.025em] text-fg">LOTUS design system</h1>
         <p className="mt-2 max-w-2xl text-lg text-fg-muted">
           Tokens and components for every LOTUS screen. Import from{" "}
           <code className="font-mono text-base">@/design</code>; tokens live in{" "}

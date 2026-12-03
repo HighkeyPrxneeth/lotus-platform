@@ -1,6 +1,25 @@
-import { Archive, Info, Lock, Palette, RotateCcw, Users } from "lucide-react";
+import {
+  Archive,
+  Contrast,
+  Info,
+  Lock,
+  Palette,
+  RotateCcw,
+  Type,
+  Users,
+  Vibrate,
+} from "lucide-react";
 import { useState } from "react";
-import { Select, Switch, ThemeSegmented } from "@/design";
+import {
+  Select,
+  Switch,
+  ThemeSegmented,
+  cn,
+  haptic,
+  hapticsEnabled,
+  setHapticsEnabled,
+  useTheme,
+} from "@/design";
 import { LANGUAGES, type Language, type MessageKey } from "@/lib/i18n";
 import { backupStatus } from "@/lib/patient/vault";
 import { Row, RowGroup, ScreenHeader } from "../ui";
@@ -19,6 +38,7 @@ export default function SettingsScreen() {
   const wallet = useWallet();
   const { language, setLanguage, lock } = useVault();
   const backup = backupStatus(wallet).state;
+  const { contrast, setContrast } = useTheme();
   return (
     <>
       <ScreenHeader title={t("settingsTitle")} />
@@ -40,8 +60,26 @@ export default function SettingsScreen() {
             <Palette className="size-4 text-fg-subtle" aria-hidden />
             {t("settingsAppearance")}
           </span>
-          <ThemeSegmented />
+          <ThemeSegmented className="w-full" />
         </div>
+        <div className="px-4 py-3">
+          <Switch
+            label={
+              <span className="flex items-center gap-2 text-lg">
+                <Contrast className="size-4 text-fg-subtle" aria-hidden />
+                {t("settingsContrast")}
+              </span>
+            }
+            description={t("settingsContrastBody")}
+            checked={contrast}
+            onCheckedChange={(on) => {
+              haptic("selection");
+              setContrast(on);
+            }}
+          />
+        </div>
+        <TextSizeRow />
+        <HapticsRow />
         <NotificationsRow />
       </RowGroup>
       <RowGroup title={t("settingsRecovery")}>
@@ -77,6 +115,74 @@ export default function SettingsScreen() {
         <Row icon={<Info aria-hidden />} title={t("settingsAbout")} to="/patient/settings/about" />
       </RowGroup>
     </>
+  );
+}
+
+function TextSizeRow() {
+  const t = useT();
+  const { textSize, setTextSize } = useTheme();
+  const options = [
+    { value: "default", label: t("textSizeDefault"), className: "text-sm" },
+    { value: "large", label: t("textSizeLarge"), className: "text-lg" },
+  ] as const;
+  return (
+    <div className="grid gap-2 px-4 py-3">
+      <span id="text-size" className="flex items-center gap-2 text-lg text-fg">
+        <Type className="size-4 text-fg-subtle" aria-hidden />
+        {t("settingsTextSize")}
+      </span>
+      <div
+        role="radiogroup"
+        aria-labelledby="text-size"
+        className="flex rounded-md bg-surface-2 p-1"
+      >
+        {options.map((option) => (
+          <button
+            key={option.value}
+            type="button"
+            role="radio"
+            aria-checked={textSize === option.value}
+            onClick={() => {
+              haptic("selection");
+              setTextSize(option.value);
+            }}
+            className={cn(
+              "h-9 flex-1 rounded-[8px] font-medium text-fg-muted transition-colors",
+              option.className,
+              textSize === option.value ? "bg-surface text-fg shadow-sm" : "hover:text-fg",
+            )}
+          >
+            {option.label}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function HapticsRow() {
+  const t = useT();
+  const [on, setOn] = useState(hapticsEnabled);
+  const supported = typeof navigator !== "undefined" && typeof navigator.vibrate === "function";
+  if (!supported) return null;
+  return (
+    <div className="px-4 py-3">
+      <Switch
+        label={
+          <span className="flex items-center gap-2 text-lg">
+            <Vibrate className="size-4 text-fg-subtle" aria-hidden />
+            {t("settingsHaptics")}
+          </span>
+        }
+        description={t("hapticsBody")}
+        checked={on}
+        onCheckedChange={(next) => {
+          setHapticsEnabled(next);
+          setOn(next);
+          if (next) haptic("success");
+        }}
+      />
+    </div>
   );
 }
 

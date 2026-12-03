@@ -27,10 +27,11 @@ The API serves `dist/` in production (`npm start` at the root).
 src/
   main.tsx              entry: providers + router, registers the service worker in production
   styles.css            Tailwind entry: fonts, tokens, base layer
-  design/               the design system ("Clinical precision")
-    tokens.css          color, type, radius and motion tokens, light + dark
+  design/               the design system, shared with the mobile design in /mobile
+    tokens.css          color, type, radius, motion and role tokens: light, dark, high contrast
     fonts.css           self-hosted Inter and JetBrains Mono (Latin subsets)
-    theme.tsx           ThemeProvider / useTheme (light | dark | system, persisted)
+    theme.tsx           ThemeProvider / useTheme (theme, high contrast, text size; persisted)
+    haptics.ts          the eight haptic patterns and the on/off setting
     components/         one component per file; import everything from "@/design"
   lib/
     api/                typed client, endpoint functions, TanStack Query hooks, response types

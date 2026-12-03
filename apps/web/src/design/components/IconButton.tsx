@@ -15,7 +15,7 @@ export interface IconButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonEle
   ref?: Ref<HTMLButtonElement>;
 }
 
-const sizes = { sm: "size-7", md: "size-8", lg: "size-10" };
+const sizes = { sm: "size-8", md: "size-9 max-sm:size-11", lg: "size-11" };
 const variants = {
   ghost: "text-fg-muted hover:bg-surface-2 hover:text-fg",
   secondary: "border border-border-strong bg-surface text-fg shadow-xs hover:bg-surface-2",

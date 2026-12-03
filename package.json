@@ -1,7 +1,7 @@
 {
   "name": "lotus",
   "private": true,
-  "description": "LOTUS \u2014 Lot-Oriented Traceability for Unlinkable Subjects",
+  "description": "LOTUS: Lot-Oriented Traceability for Unlinkable Subjects",
   "type": "module",
   "engines": {
     "node": ">=22.18"

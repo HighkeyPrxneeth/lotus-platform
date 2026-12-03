@@ -1,5 +1,5 @@
 import { Lock, RotateCcw } from "lucide-react";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Navigate, Outlet, useLocation, useNavigate } from "react-router";
 import { Button, Callout, EmptyState, Sheet, SheetContent, Skeleton, cn, toast } from "@/design";
 import { errorMessage } from "@/lib/api/client";
@@ -8,12 +8,29 @@ import { LedgerStreamProvider } from "@/lib/ledger";
 import { readStored, writeStored } from "@/lib/storage";
 import { roleName } from "@/lib/roles";
 import { CommandPalette, useCommandPaletteShortcut } from "./CommandPalette";
+import { ConsoleTabBar } from "./ConsoleTabBar";
 import { sectionsFor } from "./sections";
 import { Sidebar } from "./Sidebar";
 import { TopBar } from "./TopBar";
 import { useConsoleSection } from "./useConsoleSection";
 
 const COLLAPSED_KEY = "lotus.sidebar-collapsed";
+
+/** True from the desktop breakpoint up; tablets get the icon rail, phones the tab bar. */
+function useDesktop() {
+  const query = "(min-width: 1024px)";
+  const [desktop, setDesktop] = useState(
+    () => typeof window === "undefined" || !window.matchMedia || window.matchMedia(query).matches,
+  );
+  useEffect(() => {
+    const media = window.matchMedia?.(query);
+    if (!media) return;
+    const onChange = () => setDesktop(media.matches);
+    media.addEventListener("change", onChange);
+    return () => media.removeEventListener("change", onChange);
+  }, []);
+  return desktop;
+}
 
 function ShellSkeleton() {
   return (
@@ -47,6 +64,7 @@ export default function ConsoleShell() {
   const location = useLocation();
   const section = useConsoleSection();
   const [collapsed, setCollapsed] = useState(() => readStored(COLLAPSED_KEY) === "1");
+  const desktop = useDesktop();
   const [mobileNav, setMobileNav] = useState(false);
   const [palette, setPalette] = useState(false);
   const togglePalette = useCallback(() => setPalette((open) => !open), []);
@@ -89,7 +107,7 @@ export default function ConsoleShell() {
 
   return (
     <LedgerStreamProvider>
-      <div className="flex min-h-dvh bg-bg">
+      <div className="flex min-h-dvh bg-bg" data-role={user.role}>
         <a
           href="#console-main"
           className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-3 focus:z-50 focus:rounded-md focus:bg-surface focus:px-3 focus:py-2"
@@ -98,16 +116,20 @@ export default function ConsoleShell() {
         </a>
         <aside
           className={cn(
-            "hidden shrink-0 border-r border-border bg-surface transition-[width] duration-200 ease-out lg:block",
-            collapsed ? "w-14" : "w-60",
+            "hidden shrink-0 border-r border-border bg-surface transition-[width] duration-200 ease-out md:block",
+            !desktop || collapsed ? "w-16" : "w-64",
           )}
         >
           <div className="sticky top-0 h-dvh">
-            <Sidebar {...sidebarProps} collapsed={collapsed} onToggleCollapsed={toggleCollapsed} />
+            <Sidebar
+              {...sidebarProps}
+              collapsed={!desktop || collapsed}
+              onToggleCollapsed={desktop ? toggleCollapsed : undefined}
+            />
           </div>
         </aside>
         <Sheet open={mobileNav} onOpenChange={setMobileNav}>
-          <SheetContent title="Navigation" side="left" className="p-0">
+          <SheetContent title="All sections" side="bottom" className="p-0">
             <Sidebar {...sidebarProps} onNavigate={() => setMobileNav(false)} />
           </SheetContent>
         </Sheet>
@@ -117,13 +139,12 @@ export default function ConsoleShell() {
             user={user}
             organization={organization}
             section={section}
-            onOpenNavigation={() => setMobileNav(true)}
             onOpenPalette={() => setPalette(true)}
             onSignOut={signOut}
           />
           <main
             id="console-main"
-            className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8 lg:px-8"
+            className="mx-auto w-full max-w-6xl flex-1 px-4 pt-6 pb-[calc(104px+env(safe-area-inset-bottom))] sm:px-6 sm:pt-8 md:pb-8 lg:px-8"
           >
             {workspace.isError && (
               <Callout
@@ -161,6 +182,12 @@ export default function ConsoleShell() {
             )}
           </main>
         </div>
+        <ConsoleTabBar
+          role={user.role}
+          sections={visible}
+          workspace={workspace.data}
+          onOpenMore={() => setMobileNav(true)}
+        />
         <CommandPalette
           open={palette}
           onOpenChange={setPalette}

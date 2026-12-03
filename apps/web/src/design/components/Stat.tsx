@@ -13,6 +13,13 @@ export interface StatProps {
   className?: string;
 }
 
+const iconTones = {
+  default: "bg-surface-2 text-fg-muted",
+  warning: "bg-warning-soft text-warning-text",
+  danger: "bg-danger-soft text-danger-text",
+  success: "bg-success-soft text-success-text",
+};
+
 const valueTones = {
   default: "text-fg",
   warning: "text-warning-text",
@@ -32,18 +39,30 @@ export function Stat({
 }: StatProps) {
   return (
     <div
-      className={cn("min-w-0 rounded-lg border border-border bg-surface p-4 shadow-xs", className)}
+      className={cn(
+        "min-w-0 rounded-lg border border-border bg-surface p-4 shadow-sm sm:p-5",
+        className,
+      )}
     >
-      <div className="flex items-center justify-between gap-2 text-sm text-fg-muted">
-        <span className="truncate">{label}</span>
-        {icon && <span className="text-fg-subtle [&_svg]:size-4">{icon}</span>}
+      <div className="flex items-start justify-between gap-2">
+        <span className="line-clamp-2 text-sm font-medium text-fg-muted">{label}</span>
+        {icon && (
+          <span
+            className={cn(
+              "flex size-8 shrink-0 items-center justify-center rounded-[10px] [&_svg]:size-4",
+              iconTones[tone],
+            )}
+          >
+            {icon}
+          </span>
+        )}
       </div>
       {loading ? (
-        <Skeleton className="mt-2.5 h-7 w-20" />
+        <Skeleton className="mt-2.5 h-8 w-20" />
       ) : (
         <div
           className={cn(
-            "mt-1.5 text-2xl font-semibold tracking-tight tabular-nums",
+            "mt-2 text-3xl font-bold tracking-[-0.02em] tabular-nums",
             valueTones[tone],
           )}
         >

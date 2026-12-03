@@ -1,4 +1,5 @@
 import { useCallback, useRef, useState } from "react";
+import { haptic } from "@/design";
 import { isApiError } from "@/lib/api/client";
 import { submitSignal, type ProofKind, type SubmitResult } from "@/lib/patient/proofs";
 
@@ -26,10 +27,12 @@ export function useSignal(kind: ProofKind, onSettled: (result: SubmitResult) => 
         const result = await submitSignal(kind, payload);
         pending.current = null;
         await onSettled(result);
+        haptic("success");
         setState({ step: "idle" });
       } catch (error) {
         const canResend = isApiError(error) && error.retryable;
         if (!canResend) pending.current = null;
+        haptic("error");
         setState({ step: "failed", error, canResend });
       }
     },
@@ -40,10 +43,14 @@ export function useSignal(kind: ProofKind, onSettled: (result: SubmitResult) => 
     async (build: Build) => {
       setState({ step: "running", stage: "preparing" });
       try {
-        const payload = await build((stage) => setState({ step: "running", stage }));
+        const payload = await build((stage) => {
+          haptic("tick");
+          setState({ step: "running", stage });
+        });
         pending.current = payload;
         await send(payload);
       } catch (error) {
+        haptic("error");
         setState({ step: "failed", error, canResend: false });
       }
     },

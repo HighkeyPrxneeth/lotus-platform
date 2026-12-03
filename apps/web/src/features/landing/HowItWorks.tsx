@@ -48,7 +48,7 @@ export function HowItWorks() {
     <section aria-labelledby="how-title" className="mx-auto w-full max-w-6xl px-4 sm:px-6">
       <div className="max-w-2xl">
         <p className="text-sm font-medium text-accent-text">How it works</p>
-        <h2 id="how-title" className="mt-2 text-3xl font-semibold tracking-tight text-fg">
+        <h2 id="how-title" className="mt-2 text-3xl font-bold tracking-[-0.025em] text-fg">
           The supply chain is shared. Who took what stays private.
         </h2>
         <p className="mt-3 text-lg text-fg-muted">

@@ -15,15 +15,15 @@ const tones = {
   accent: "border-accent/40",
 };
 
-/** A surface on a 1px hairline, 12px radius. Compose with CardHeader / CardBody / CardFooter. */
+/** A white surface on a 1px hairline with a soft shadow, 14px radius. Compose with CardHeader / CardBody / CardFooter. */
 export function Card({ interactive, tone = "default", className, ...props }: CardProps) {
   return (
     <div
       className={cn(
-        "min-w-0 rounded-lg border bg-surface shadow-xs",
+        "min-w-0 rounded-lg border bg-surface shadow-sm",
         tones[tone],
         interactive &&
-          "transition-[border-color,box-shadow] duration-150 ease-out hover:border-border-strong hover:shadow-sm",
+          "transition-[border-color,box-shadow] duration-150 ease-out hover:border-border-strong hover:shadow-popover",
         className,
       )}
       {...props}

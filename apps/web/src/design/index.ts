@@ -1,5 +1,12 @@
 export { cn } from "./cn";
-export { ThemeProvider, useTheme, type ThemeChoice, type ResolvedTheme } from "./theme";
+export {
+  ThemeProvider,
+  useTheme,
+  type ThemeChoice,
+  type ResolvedTheme,
+  type TextSize,
+} from "./theme";
+export { haptic, hapticsEnabled, setHapticsEnabled, type HapticKind } from "./haptics";
 
 export { Badge, type BadgeProps, type Tone } from "./components/Badge";
 export { Button, buttonClasses, type ButtonProps } from "./components/Button";

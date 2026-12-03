@@ -39,7 +39,9 @@ export function NetworkStrip() {
             {offline ? "Network unreachable" : "Live network status"}
           </h2>
           <span className="font-mono text-xs text-fg-subtle">
-            {status.data?.network ?? feed.data?.network ?? "—"}
+            {status.data?.network ??
+              feed.data?.network ??
+              (loading ? "Connecting…" : "No network data")}
             {feed.data ? ` · checked ${formatTimeMs(feed.data.checkedAt)}` : ""}
           </span>
         </div>
@@ -60,10 +62,10 @@ export function NetworkStrip() {
             )}
           </Metric>
           <Metric label="Registered lots" loading={feed.isPending}>
-            {feed.data ? formatQuantity(feed.data.lots.length) : "—"}
+            {feed.data ? formatQuantity(feed.data.lots.length) : "Unavailable"}
           </Metric>
           <Metric label="Active recalls" loading={feed.isPending}>
-            {feed.data ? formatQuantity(feed.data.recalls.length) : "—"}
+            {feed.data ? formatQuantity(feed.data.recalls.length) : "Unavailable"}
           </Metric>
         </div>
       </div>

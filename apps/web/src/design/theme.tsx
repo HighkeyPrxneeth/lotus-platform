@@ -10,13 +10,22 @@ import {
 
 export type ThemeChoice = "light" | "dark" | "system";
 export type ResolvedTheme = "light" | "dark";
+export type TextSize = "default" | "large";
 
 const STORAGE_KEY = "lotus.theme";
+const CONTRAST_KEY = "lotus.contrast";
+const TEXT_KEY = "lotus.text-size";
 
 interface ThemeContextValue {
   choice: ThemeChoice;
   resolved: ResolvedTheme;
   setChoice: (choice: ThemeChoice) => void;
+  /** High contrast: black on white (or white on black), strong edges, no tints. */
+  contrast: boolean;
+  setContrast: (on: boolean) => void;
+  /** Larger text for the reading areas of the patient app and the console. */
+  textSize: TextSize;
+  setTextSize: (size: TextSize) => void;
 }
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
@@ -41,6 +50,23 @@ function writeChoice(choice: ThemeChoice) {
   }
 }
 
+function readFlag(key: string): string | null {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function writeFlag(key: string, value: string | null) {
+  try {
+    if (value === null) localStorage.removeItem(key);
+    else localStorage.setItem(key, value);
+  } catch {
+    // Not persisted; the in-memory value still applies for this visit.
+  }
+}
+
 function systemTheme(): ResolvedTheme {
   return typeof window !== "undefined" &&
     window.matchMedia?.("(prefers-color-scheme: dark)").matches
@@ -51,6 +77,10 @@ function systemTheme(): ResolvedTheme {
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [choice, setChoiceState] = useState<ThemeChoice>(readChoice);
   const [system, setSystem] = useState<ResolvedTheme>(systemTheme);
+  const [contrast, setContrastState] = useState(() => readFlag(CONTRAST_KEY) === "more");
+  const [textSize, setTextSizeState] = useState<TextSize>(() =>
+    readFlag(TEXT_KEY) === "large" ? "large" : "default",
+  );
 
   useEffect(() => {
     const query = window.matchMedia?.("(prefers-color-scheme: dark)");
@@ -68,12 +98,33 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     root.style.colorScheme = resolved;
   }, [resolved]);
 
+  useEffect(() => {
+    const root = document.documentElement;
+    if (contrast) root.dataset.contrast = "more";
+    else delete root.dataset.contrast;
+    if (textSize === "large") root.dataset.text = "large";
+    else delete root.dataset.text;
+  }, [contrast, textSize]);
+
   const setChoice = useCallback((next: ThemeChoice) => {
     writeChoice(next);
     setChoiceState(next);
   }, []);
 
-  const value = useMemo(() => ({ choice, resolved, setChoice }), [choice, resolved, setChoice]);
+  const setContrast = useCallback((on: boolean) => {
+    writeFlag(CONTRAST_KEY, on ? "more" : null);
+    setContrastState(on);
+  }, []);
+
+  const setTextSize = useCallback((size: TextSize) => {
+    writeFlag(TEXT_KEY, size === "large" ? "large" : null);
+    setTextSizeState(size);
+  }, []);
+
+  const value = useMemo(
+    () => ({ choice, resolved, setChoice, contrast, setContrast, textSize, setTextSize }),
+    [choice, resolved, setChoice, contrast, setContrast, textSize, setTextSize],
+  );
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 }
 

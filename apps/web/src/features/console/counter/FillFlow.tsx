@@ -1,7 +1,7 @@
 import { ListPlus, Pill, ScanLine, UserRoundCheck } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router";
-import { Button, Callout, QrScanner, buttonClasses, toast } from "@/design";
+import { Button, Callout, QrScanner, buttonClasses, haptic, toast } from "@/design";
 import { errorMessage } from "@/lib/api/client";
 import { useCommand } from "@/lib/api/queries";
 import type { Lot, SignedReceipt, Workspace } from "@/lib/api/types";
@@ -43,6 +43,10 @@ export function FillFlow({ workspace, mode, queue, onQueue }: FillFlowProps) {
   const review =
     code && liveLot && !receipt ? reviewFill(workspace, code, liveLot, batch ? queue : []) : null;
   const blocked = Boolean(review?.block);
+  // A block (recalled or expired lot, spent permit) is felt as well as shown.
+  useEffect(() => {
+    if (blocked) haptic("error");
+  }, [blocked]);
   const inputError = quantityError(quantity, review?.limit);
 
   const readCode = (text: string) => {

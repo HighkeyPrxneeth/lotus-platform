@@ -8,7 +8,7 @@ export function TabsList({ className, ...props }: ComponentProps<typeof RadixTab
   return (
     <RadixTabs.List
       className={cn(
-        "flex max-w-full items-center gap-4 overflow-x-auto border-b border-border [scrollbar-width:none]",
+        "inline-flex max-w-full items-center gap-1 overflow-x-auto rounded-md bg-surface-2 p-1 [scrollbar-width:none]",
         className,
       )}
       {...props}
@@ -24,9 +24,9 @@ export function TabsTrigger({ className, count, children, ...props }: TabsTrigge
   return (
     <RadixTabs.Trigger
       className={cn(
-        "relative -mb-px inline-flex h-9 shrink-0 items-center gap-1.5 border-b-2 border-transparent px-0.5 text-base font-medium text-fg-muted",
-        "transition-colors duration-150 ease-out hover:text-fg",
-        "data-[state=active]:border-accent data-[state=active]:text-fg",
+        "relative inline-flex h-8 shrink-0 items-center gap-1.5 rounded-[8px] px-3 text-base font-medium text-fg-muted",
+        "transition-[color,background-color,box-shadow] duration-150 ease-out hover:text-fg",
+        "data-[state=active]:bg-surface data-[state=active]:text-fg data-[state=active]:shadow-sm",
         "focus-visible:outline-offset-0 disabled:opacity-50",
         className,
       )}
@@ -34,7 +34,7 @@ export function TabsTrigger({ className, count, children, ...props }: TabsTrigge
     >
       {children}
       {count !== undefined && (
-        <span className="rounded-full bg-surface-2 px-1.5 text-xs tabular-nums text-fg-muted">
+        <span className="rounded-full bg-surface-3 px-1.5 text-xs tabular-nums text-fg-muted">
           {count}
         </span>
       )}

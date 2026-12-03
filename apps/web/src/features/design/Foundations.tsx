@@ -92,8 +92,8 @@ export function Foundations() {
         </div>
         <div>
           <h3 className="text-base font-semibold text-fg">Typefaces</h3>
-          <p className="mt-3 text-xl text-fg">Inter Variable — interface text</p>
-          <p className="mt-1 font-mono text-base text-fg">JetBrains Mono — 0x8f3a…b21c</p>
+          <p className="mt-3 text-xl text-fg">Inter Variable: interface text</p>
+          <p className="mt-1 font-mono text-base text-fg">JetBrains Mono: 0x8f3a…b21c</p>
           <p className="mt-2 text-sm text-fg-subtle">
             Monospace is only for hashes, tx ids, lot codes and commitments.
           </p>

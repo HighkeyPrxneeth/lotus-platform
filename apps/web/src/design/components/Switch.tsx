@@ -23,7 +23,7 @@ export function Switch({ label, description, id, className, ...props }: SwitchPr
       id={controlId}
       aria-describedby={description ? `${controlId}-description` : undefined}
       className={cn(
-        "relative inline-flex h-5 w-9 shrink-0 items-center rounded-full border border-transparent bg-surface-3",
+        "relative inline-flex h-7 w-12 shrink-0 items-center rounded-full border border-transparent bg-border-strong",
         "transition-colors duration-150 ease-out data-[state=checked]:bg-accent",
         "disabled:cursor-not-allowed disabled:opacity-50",
         !label && className,
@@ -32,8 +32,8 @@ export function Switch({ label, description, id, className, ...props }: SwitchPr
     >
       <RadixSwitch.Thumb
         className={cn(
-          "block size-4 translate-x-0.5 rounded-full bg-white shadow-sm ring-1 ring-black/5",
-          "transition-transform duration-150 ease-out data-[state=checked]:translate-x-[18px]",
+          "block size-6 translate-x-0.5 rounded-full bg-white shadow-sm ring-1 ring-black/5",
+          "transition-transform duration-150 ease-out data-[state=checked]:translate-x-[22px]",
         )}
       />
     </RadixSwitch.Root>

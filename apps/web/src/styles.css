@@ -36,8 +36,8 @@
   h2,
   h3,
   h4 {
-    letter-spacing: -0.012em;
-    font-weight: 600;
+    letter-spacing: -0.015em;
+    font-weight: 650;
   }
   code,
   kbd,
@@ -48,6 +48,11 @@
   button:not(:disabled),
   [role="button"]:not([aria-disabled="true"]) {
     cursor: pointer;
+  }
+  /* Larger text, set in Settings: the reading areas scale, the chrome around them stays put. */
+  [data-text="large"] #main,
+  [data-text="large"] #console-main {
+    zoom: 1.15;
   }
   /* Quantities line up in tables and stats. */
   .tabular {

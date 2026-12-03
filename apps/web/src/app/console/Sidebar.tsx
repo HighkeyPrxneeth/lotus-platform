@@ -1,5 +1,5 @@
 import { PanelLeftClose, PanelLeftOpen, ScanLine, Smartphone } from "lucide-react";
-import { Link, NavLink } from "react-router";
+import { Link, NavLink, useMatch } from "react-router";
 import { IconButton, LogoMark, Tooltip, cn } from "@/design";
 import type { Organization, User, Workspace } from "@/lib/api/types";
 import { roleName } from "@/lib/roles";
@@ -26,18 +26,23 @@ function NavItem({
   collapsed: boolean;
   onNavigate?: () => void;
 }) {
+  // Worked out here rather than in NavLink's className callback: the tooltip trigger merges
+  // class names as strings, which drops a callback, so the rail would lose its active state.
+  const isActive = Boolean(useMatch({ path: `/console/${section.id}`, end: false }));
   const link = (
     <NavLink
       to={`/console/${section.id}`}
       onClick={onNavigate}
-      className={({ isActive }) =>
-        cn(
-          "group flex h-8 items-center gap-2.5 rounded-md px-2 text-base text-fg-muted transition-colors duration-150",
-          "hover:bg-surface-2 hover:text-fg [&_svg]:size-4 [&_svg]:shrink-0",
-          isActive && "bg-surface-2 font-medium text-fg [&_svg]:text-accent-text",
-          collapsed && "justify-center px-0",
-        )
+      aria-label={
+        collapsed ? (count > 0 ? `${section.label}, ${count} pending` : section.label) : undefined
       }
+      className={cn(
+        "group flex h-9 items-center gap-2.5 rounded-md px-2.5 text-base text-fg-muted transition-colors duration-150",
+        "hover:bg-surface-2 hover:text-fg [&_svg]:size-[18px] [&_svg]:shrink-0",
+        isActive &&
+          "bg-accent-soft font-semibold text-accent-text hover:bg-accent-soft hover:text-accent-text",
+        collapsed && "justify-center px-0",
+      )}
     >
       {section.icon}
       {!collapsed && <span className="flex-1 truncate">{section.label}</span>}
@@ -46,7 +51,6 @@ function NavItem({
           {count}
         </span>
       )}
-      {collapsed && count > 0 && <span className="sr-only">{count} pending</span>}
     </NavLink>
   );
   return collapsed ? (
@@ -80,7 +84,7 @@ export function Sidebar({
     <div className="flex h-full flex-col">
       <div
         className={cn(
-          "flex h-12 shrink-0 items-center gap-2.5 px-3",
+          "flex h-14 shrink-0 items-center gap-2.5 px-3",
           collapsed && "justify-center px-0",
         )}
       >
@@ -92,7 +96,9 @@ export function Sidebar({
             <div className="truncate text-base font-semibold text-fg">
               {organization?.name ?? "Consortium"}
             </div>
-            <div className="truncate text-xs text-fg-subtle">{roleName(user.role)} workspace</div>
+            <span className="mt-0.5 inline-flex max-w-full items-center rounded-full bg-role px-2 py-px text-xs font-semibold text-on-role">
+              <span className="truncate">{roleName(user.role)}</span>
+            </span>
           </div>
         )}
       </div>
