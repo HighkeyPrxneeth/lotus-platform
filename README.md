@@ -81,7 +81,7 @@ Browser journeys need Chromium: set `CHROMIUM_PATH` if Playwright can't find it.
 | `bench`           | Caliper workloads                                                                          |
 | `research`        | Adversary simulations and the recall evaluation pipeline                                   |
 | `scripts`         | The dev runner, the demo, test runners and the shared seed                                 |
-| `docs`            | The full report, demo guide, benchmark results and figures                                 |
+| `docs`            | The full report, demo guide, benchmark results, figures and a standalone `guide/` page     |
 
 Each package has its own README. Start with [the report](docs/REPORT.md), which explains the whole system from the basics up.
 

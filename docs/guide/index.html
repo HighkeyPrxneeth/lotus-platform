@@ -1,0 +1,4117 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>How LOTUS works</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&family=Archivo+Black&family=JetBrains+Mono:wght@500;600;700&display=swap"
+    />
+    <!-- Standalone copy of the app's /guide page. Open this file directly, or serve docs/guide/ from any static host. -->
+    <style>
+      body {
+        margin: 0;
+      }
+      .lotus-guide {
+        --bg: #fcf7ea;
+        --card: #ffffff;
+        --ink: #111111;
+        --mute: #4a4a4a;
+        --line: #111111;
+        --sh: #111111;
+        --y: #ffe066;
+        --p: #ff9fb8;
+        --c: #8ee3f5;
+        --g: #bff29a;
+        --o: #ffbf80;
+        --v: #cdb9f2;
+        --acc: #c2185b;
+        --hl: #ffe066;
+        --s1: #1a9bb5;
+        --s2: #e0577f;
+        color-scheme: light;
+        --f-head: "Archivo Black", "Arial Black", Impact, sans-serif;
+        --f-body: "Archivo", "Helvetica Neue", Arial, system-ui, sans-serif;
+        --f-mono: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+      }
+      .lotus-guide * {
+        box-sizing: border-box;
+        min-width: 0;
+      }
+      @media (prefers-reduced-motion: reduce) {
+      }
+      .lotus-guide {
+        background: var(--bg);
+        color: var(--ink);
+        font: 16px/1.58 var(--f-body);
+        overflow-x: clip;
+      }
+      .lotus-guide a {
+        color: inherit;
+      }
+      .lotus-guide b,
+      .lotus-guide strong {
+        font-weight: 700;
+      }
+      .lotus-guide p {
+        margin: 8px 0;
+      }
+      .lotus-guide code,
+      .lotus-guide .mono {
+        font-family: var(--f-mono);
+        font-size: 0.86em;
+      }
+      .lotus-guide code {
+        background: var(--y);
+        padding: 0 4px;
+        border: 1.5px solid var(--line);
+        overflow-wrap: anywhere;
+      }
+      .lotus-guide .small {
+        font-size: 14px;
+        color: var(--mute);
+      }
+      .lotus-guide :focus-visible {
+        outline: 3px solid var(--acc);
+        outline-offset: 2px;
+      }
+      .lotus-guide .bar {
+        position: sticky;
+        top: env(safe-area-inset-top, 0px);
+        z-index: 20;
+        background: var(--bg);
+        border-bottom: 3px solid var(--line);
+        padding-block: 10px;
+        padding-left: max(16px, 2vw, env(safe-area-inset-left, 0px));
+        padding-right: max(16px, 2vw, env(safe-area-inset-right, 0px));
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px 14px;
+        align-items: center;
+      }
+      @media (max-width: 900px) {
+        .lotus-guide .bar {
+          position: static;
+        }
+      }
+      .lotus-guide .brand {
+        font: 400 19px var(--f-head);
+        letter-spacing: -0.01em;
+        white-space: nowrap;
+        text-decoration: none;
+      }
+      .lotus-guide .brand span {
+        background: var(--hl);
+        color: #111;
+        padding: 0 6px;
+        border: 2px solid var(--line);
+        margin-left: 4px;
+      }
+      .lotus-guide .units {
+        display: flex;
+        gap: 6px;
+        flex-wrap: wrap;
+      }
+      .lotus-guide .units a {
+        text-decoration: none;
+        font-weight: 800;
+        font-size: 13.5px;
+        padding: 5px 9px;
+        border: 2px solid var(--line);
+        background: var(--card);
+        box-shadow: 3px 3px 0 var(--sh);
+        transition:
+          transform 0.08s,
+          box-shadow 0.08s;
+      }
+      .lotus-guide .units a:hover {
+        background: var(--y);
+        transform: translate(-1px, -1px);
+        box-shadow: 4px 4px 0 var(--sh);
+      }
+      .lotus-guide .ctrl {
+        display: flex;
+        gap: 6px;
+        flex-wrap: wrap;
+        margin-left: auto;
+        align-items: center;
+      }
+      .lotus-guide .pill {
+        font-weight: 800;
+        font-size: 13px;
+        padding: 6px 10px;
+        border: 2px solid var(--line);
+        background: var(--card);
+        box-shadow: 2px 2px 0 var(--sh);
+        white-space: nowrap;
+      }
+      .lotus-guide .pill.ok {
+        background: var(--g);
+      }
+      .lotus-guide .pill.mono {
+        font-family: var(--f-mono);
+        font-weight: 700;
+      }
+      .lotus-guide .wrap {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .lotus-guide .side {
+        display: none;
+      }
+      @media (min-width: 1180px) {
+        .lotus-guide .side {
+          display: block;
+          position: sticky;
+          top: 64px;
+          align-self: start;
+          max-height: calc(100vh - 64px);
+          overflow: auto;
+          padding: 18px 12px 40px max(18px, env(safe-area-inset-left, 0px));
+          border-right: 3px solid var(--line);
+        }
+      }
+      .lotus-guide .side .tu {
+        margin-bottom: 14px;
+      }
+      .lotus-guide .side a {
+        display: block;
+        text-decoration: none;
+        font-size: 14px;
+        padding: 3px 6px;
+        border-left: 3px solid transparent;
+      }
+      .lotus-guide .side a:hover {
+        border-left-color: var(--acc);
+        background: var(--card);
+      }
+      .lotus-guide .side .tuh {
+        font: 400 14px var(--f-head);
+        margin-bottom: 4px;
+        border: 2px solid var(--line);
+        background: var(--y);
+        padding: 4px 8px;
+      }
+      .lotus-guide .side .tuh:hover {
+        background: var(--y);
+        border-left-color: var(--line);
+      }
+      .lotus-guide main {
+        padding-left: max(16px, 2vw, env(safe-area-inset-left, 0px));
+        padding-right: max(16px, 2vw, env(safe-area-inset-right, 0px));
+        padding-bottom: 60px;
+      }
+      .lotus-guide .hero {
+        display: grid;
+        grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+        gap: 26px;
+        padding: 30px 0 10px;
+        align-items: stretch;
+      }
+      @media (max-width: 960px) {
+        .lotus-guide .hero {
+          grid-template-columns: minmax(0, 1fr);
+        }
+      }
+      .lotus-guide .eyebrow {
+        font: 700 13px var(--f-mono);
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+      }
+      .lotus-guide .hero h1 {
+        font: 400 clamp(34px, 3.7vw, 58px)/1.08 var(--f-head);
+        margin: 10px 0 14px;
+        letter-spacing: -0.02em;
+        text-wrap: balance;
+      }
+      .lotus-guide .hero h1 mark {
+        background: var(--hl);
+        color: #111;
+        padding: 0 8px;
+        border: 3px solid var(--line);
+        box-shadow: 5px 5px 0 var(--sh);
+        box-decoration-break: clone;
+        -webkit-box-decoration-break: clone;
+      }
+      .lotus-guide .hero .lede {
+        font-size: 18px;
+        max-width: 64ch;
+      }
+      .lotus-guide .stats {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 12px;
+        margin-top: 18px;
+      }
+      @media (max-width: 640px) {
+        .lotus-guide .stats {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+      }
+      .lotus-guide .stat {
+        border: 3px solid var(--line);
+        background: var(--card);
+        box-shadow: 5px 5px 0 var(--sh);
+        padding: 10px 12px;
+      }
+      .lotus-guide .stat b {
+        display: block;
+        font: 400 30px/1.05 var(--f-head);
+        font-variant-numeric: tabular-nums;
+      }
+      .lotus-guide .stat span {
+        font-size: 13px;
+        font-weight: 600;
+        display: block;
+        margin-top: 2px;
+      }
+      .lotus-guide .legend {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 16px;
+        align-items: center;
+      }
+      .lotus-guide .panel {
+        border: 3px solid var(--line);
+        background: var(--card);
+        box-shadow: 7px 7px 0 var(--sh);
+        padding: 16px 18px;
+      }
+      .lotus-guide .panel h3 {
+        margin: 0 0 4px;
+        font: 400 20px var(--f-head);
+      }
+      .lotus-guide .cmp {
+        margin-top: 12px;
+        display: grid;
+        gap: 14px;
+      }
+      .lotus-guide .cmp .metric {
+        display: grid;
+        gap: 5px;
+      }
+      .lotus-guide .cmp .mname {
+        font-weight: 800;
+        font-size: 14px;
+      }
+      .lotus-guide .cmp .row {
+        display: grid;
+        grid-template-columns: 110px minmax(0, 1fr) 54px;
+        gap: 8px;
+        align-items: center;
+      }
+      .lotus-guide .cmp .row > span {
+        font-size: 13px;
+        font-weight: 700;
+      }
+      .lotus-guide .cmp .track {
+        height: 22px;
+        border: 2.5px solid var(--line);
+        background: var(--bg);
+        position: relative;
+      }
+      .lotus-guide .cmp .track i {
+        position: absolute;
+        inset: 0 auto 0 0;
+        border-right: 2.5px solid var(--line);
+      }
+      .lotus-guide .cmp .track i.s1 {
+        background: var(--s1);
+      }
+      .lotus-guide .cmp .track i.s2 {
+        background: repeating-linear-gradient(
+          45deg,
+          var(--s2) 0 6px,
+          color-mix(in srgb, var(--s2) 55%, var(--card)) 6px 9px
+        );
+      }
+      .lotus-guide .cmp em {
+        font-style: normal;
+        font-weight: 800;
+        font-size: 13.5px;
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+      }
+      .lotus-guide .cmp .row:hover .track {
+        outline: 2px solid var(--acc);
+        outline-offset: 2px;
+      }
+      .lotus-guide .key {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 13px;
+        font-weight: 700;
+        margin-right: 12px;
+      }
+      .lotus-guide .key i {
+        width: 18px;
+        height: 12px;
+        border: 2px solid var(--line);
+        display: inline-block;
+      }
+      .lotus-guide .key i.s1 {
+        background: var(--s1);
+      }
+      .lotus-guide .key i.s2 {
+        background: repeating-linear-gradient(
+          45deg,
+          var(--s2) 0 4px,
+          color-mix(in srgb, var(--s2) 55%, var(--card)) 4px 6px
+        );
+      }
+      .lotus-guide .unit {
+        margin-top: 40px;
+      }
+      .lotus-guide .uhead {
+        border: 3px solid var(--line);
+        background: var(--ink);
+        color: var(--bg);
+        padding: 14px 18px;
+        box-shadow: 7px 7px 0 var(--acc);
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px 18px;
+        align-items: baseline;
+      }
+      .lotus-guide .uhead h2 {
+        margin: 0;
+        font: 400 clamp(24px, 3vw, 38px)/1.1 var(--f-head);
+      }
+      .lotus-guide .uhead p {
+        margin: 0;
+        font-weight: 600;
+        font-size: 15px;
+        opacity: 0.88;
+      }
+      .lotus-guide .uhead .num {
+        font: 700 14px var(--f-mono);
+        border: 2px solid var(--bg);
+        padding: 1px 7px;
+      }
+      .lotus-guide .uhead code {
+        background: transparent;
+        color: var(--bg);
+        border-color: var(--bg);
+      }
+      .lotus-guide h3.sub {
+        font: 400 21px var(--f-head);
+        margin: 30px 0 12px;
+        display: inline-block;
+        background: var(--y);
+        border: 3px solid var(--line);
+        padding: 4px 12px;
+        box-shadow: 4px 4px 0 var(--sh);
+      }
+      .lotus-guide .grid {
+        display: grid;
+        gap: 18px;
+      }
+      .lotus-guide .g2 {
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+      }
+      .lotus-guide .g3 {
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+      }
+      .lotus-guide .g4 {
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+      }
+      .lotus-guide .duo {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 18px;
+        align-items: start;
+      }
+      @media (min-width: 1000px) {
+        .lotus-guide .duo {
+          grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+        }
+        .lotus-guide .duo.even {
+          grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        }
+        .lotus-guide .duo.phone-r {
+          grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+        }
+      }
+      .lotus-guide .q {
+        border: 3px solid var(--line);
+        background: var(--card);
+        box-shadow: 6px 6px 0 var(--sh);
+        margin: 18px 0 22px;
+      }
+      .lotus-guide .q header {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+        padding: 10px 14px;
+        border-bottom: 3px solid var(--line);
+        background: var(--card);
+      }
+      .lotus-guide .q.h-g header {
+        background: var(--g);
+      }
+      .lotus-guide .q.h-c header {
+        background: var(--c);
+      }
+      .lotus-guide .q.h-o header {
+        background: var(--o);
+      }
+      .lotus-guide .q.h-p header {
+        background: var(--p);
+      }
+      .lotus-guide .q.h-v header {
+        background: var(--v);
+      }
+      .lotus-guide .q.h-y header {
+        background: var(--y);
+      }
+      .lotus-guide .mk {
+        font: 400 22px/1 var(--f-head);
+        background: var(--card);
+        border: 2.5px solid var(--line);
+        padding: 4px 9px;
+        font-variant-numeric: tabular-nums;
+      }
+      .lotus-guide .tag {
+        font: 800 12px var(--f-body);
+        padding: 4px 8px;
+        border: 2px solid var(--line);
+        background: var(--card);
+        white-space: nowrap;
+      }
+      .lotus-guide .tag.dark {
+        background: var(--ink);
+        color: var(--bg);
+      }
+      .lotus-guide .src {
+        font: 700 12.5px var(--f-mono);
+        margin-left: auto;
+      }
+      .lotus-guide .q h4 {
+        margin: 0;
+        padding: 12px 16px 2px;
+        font: 800 20px/1.3 var(--f-body);
+        text-wrap: pretty;
+      }
+      .lotus-guide .ans {
+        padding: 4px 16px 16px;
+      }
+      .lotus-guide .ans ul,
+      .lotus-guide .ans ol {
+        margin: 6px 0;
+        padding-left: 22px;
+      }
+      .lotus-guide .ans li {
+        margin: 4px 0;
+      }
+      .lotus-guide .box {
+        border: 3px solid var(--line);
+        background: var(--card);
+        box-shadow: 5px 5px 0 var(--sh);
+        padding: 14px 16px;
+      }
+      .lotus-guide .box h3 {
+        margin: 0 0 6px;
+        font: 400 18px var(--f-head);
+      }
+      .lotus-guide .box.f-p {
+        background: var(--p);
+      }
+      .lotus-guide .note {
+        border: 3px solid var(--line);
+        background: var(--y);
+        padding: 10px 14px;
+        margin: 14px 0 4px;
+        box-shadow: 4px 4px 0 var(--sh);
+        font-size: 15.5px;
+      }
+      .lotus-guide .note b.k {
+        font: 700 12px var(--f-mono);
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        background: var(--ink);
+        color: var(--bg);
+        padding: 2px 6px;
+        margin-right: 6px;
+      }
+      .lotus-guide .health {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+        gap: 16px;
+        margin-top: 18px;
+      }
+      .lotus-guide .hc {
+        border: 3px solid var(--line);
+        background: var(--card);
+        box-shadow: 5px 5px 0 var(--sh);
+      }
+      .lotus-guide .hc .st {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 6px 12px;
+        border-bottom: 3px solid var(--line);
+        font: 700 12px var(--f-mono);
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+      }
+      .lotus-guide .hc.pass .st {
+        background: var(--g);
+      }
+      .lotus-guide .hc.warn .st {
+        background: var(--y);
+      }
+      .lotus-guide .hc.skip .st {
+        background: var(--o);
+      }
+      .lotus-guide .hc.todo .st {
+        background: var(--p);
+      }
+      .lotus-guide .hc .bd {
+        padding: 10px 12px 12px;
+      }
+      .lotus-guide .hc .big {
+        font: 400 28px/1.1 var(--f-head);
+        font-variant-numeric: tabular-nums;
+      }
+      .lotus-guide .hc p {
+        font-size: 14px;
+        margin: 6px 0 0;
+      }
+      .lotus-guide .tblw {
+        overflow-x: auto;
+      }
+      .lotus-guide table.t {
+        border-collapse: collapse;
+        width: 100%;
+        margin: 10px 0;
+        font-size: 15px;
+        background: var(--card);
+      }
+      .lotus-guide table.t th,
+      .lotus-guide table.t td {
+        border: 2px solid var(--line);
+        padding: 7px 10px;
+        text-align: left;
+        vertical-align: top;
+      }
+      .lotus-guide table.t th {
+        background: var(--y);
+        font-weight: 800;
+        white-space: nowrap;
+      }
+      .lotus-guide table.t td.n,
+      .lotus-guide table.t th.n {
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+        font-family: var(--f-mono);
+        font-size: 14px;
+      }
+      .lotus-guide table.t tr.hl td {
+        background: var(--g);
+        font-weight: 700;
+      }
+      @media (max-width: 600px) {
+        .lotus-guide table.t {
+          font-size: 13px;
+        }
+      }
+      .lotus-guide .fg {
+        margin: 0;
+        border: 2.5px solid var(--line);
+        background: var(--bg);
+        padding: 10px;
+        box-shadow: 4px 4px 0 var(--sh);
+      }
+      .lotus-guide .fg figcaption {
+        font-size: 13.5px;
+        font-weight: 600;
+        color: var(--mute);
+        margin-top: 8px;
+        border-top: 2px dashed var(--line);
+        padding-top: 6px;
+      }
+      .lotus-guide .fg figcaption b {
+        color: var(--ink);
+      }
+      .lotus-guide .shot .chrome {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        padding: 5px 8px;
+        border: 2.5px solid var(--line);
+        border-bottom: 0;
+        background: var(--v);
+        font: 700 11.5px var(--f-mono);
+      }
+      .lotus-guide .shot .chrome i {
+        width: 10px;
+        height: 10px;
+        border: 2px solid var(--line);
+        background: var(--card);
+        display: inline-block;
+        flex: none;
+      }
+      .lotus-guide .shot .chrome span {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .lotus-guide .shot .pic {
+        border: 2.5px solid var(--line);
+        background: var(--card);
+      }
+      .lotus-guide .shot .pic.scroll {
+        max-height: 560px;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        scrollbar-color: var(--ink) var(--bg);
+      }
+      .lotus-guide .shot .pic.scroll::-webkit-scrollbar {
+        width: 12px;
+      }
+      .lotus-guide .shot .pic.scroll::-webkit-scrollbar-thumb {
+        background: var(--ink);
+        border: 2px solid var(--bg);
+      }
+      .lotus-guide .shot .pic.scroll::-webkit-scrollbar-track {
+        background: var(--bg);
+        border-left: 2px solid var(--line);
+      }
+      .lotus-guide .shot img {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+      .lotus-guide .phones {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
+        gap: 18px;
+      }
+      .lotus-guide .phone .dev {
+        border: 3px solid var(--line);
+        background: var(--ink);
+        padding: 18px 6px 8px;
+        max-width: 320px;
+        margin-inline: auto;
+        box-shadow: 4px 4px 0 var(--acc);
+      }
+      .lotus-guide .phone .scr {
+        height: 540px;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        border: 2px solid var(--line);
+        background: var(--card);
+      }
+      .lotus-guide .phone .scr img {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+      .lotus-guide .phone figcaption {
+        text-align: center;
+      }
+      .lotus-guide .scrollhint {
+        font: 700 11px var(--f-mono);
+        color: var(--bg);
+        text-align: center;
+        margin-top: 5px;
+        letter-spacing: 0.08em;
+      }
+      .lotus-guide .dgw {
+        overflow-x: auto;
+      }
+      .lotus-guide .dg {
+        width: 100%;
+        height: auto;
+        display: block;
+        margin: 0 auto;
+        overflow: visible;
+      }
+      .lotus-guide .dg text {
+        font-family: var(--f-body);
+        font-size: 12px;
+        fill: var(--ink);
+        font-weight: 500;
+      }
+      .lotus-guide .dg .b {
+        font-weight: 700;
+      }
+      .lotus-guide .dg .h {
+        font-family: var(--f-head);
+        font-weight: 400;
+      }
+      .lotus-guide .dg .s {
+        font-size: 10.5px;
+        fill: var(--mute);
+      }
+      .lotus-guide .dg .ad {
+        font-family: var(--f-mono);
+        font-weight: 700;
+        fill: var(--acc);
+      }
+      .lotus-guide .dg .mo {
+        font-family: var(--f-mono);
+        font-weight: 600;
+      }
+      .lotus-guide .dg .ik {
+        fill: var(--ink);
+      }
+      .lotus-guide .dg .k {
+        stroke: var(--line);
+        stroke-width: 2;
+        fill: none;
+      }
+      .lotus-guide .dg rect.k,
+      .lotus-guide .dg circle.k,
+      .lotus-guide .dg polygon.k {
+        stroke: var(--line);
+        stroke-width: 2;
+      }
+      .lotus-guide .dg .dsh {
+        stroke-dasharray: 5 4;
+      }
+      .lotus-guide .dg .life {
+        stroke: var(--line);
+        stroke-width: 2;
+        stroke-dasharray: 3 5;
+      }
+      .lotus-guide .dg .sh {
+        fill: var(--sh);
+      }
+      .lotus-guide .dg .ahd {
+        fill: var(--line);
+      }
+      .lotus-guide .dg .f0 {
+        fill: var(--card);
+      }
+      .lotus-guide .dg .f1 {
+        fill: var(--y);
+      }
+      .lotus-guide .dg .f2 {
+        fill: var(--p);
+      }
+      .lotus-guide .dg .f3 {
+        fill: var(--c);
+      }
+      .lotus-guide .dg .f4 {
+        fill: var(--g);
+      }
+      .lotus-guide .dg .f5 {
+        fill: var(--o);
+      }
+      .lotus-guide .dg .f6 {
+        fill: var(--v);
+      }
+      .lotus-guide .dg .fb {
+        fill: var(--bg);
+      }
+      .lotus-guide .dg .bad {
+        fill: var(--acc);
+        font-weight: 800;
+      }
+      .lotus-guide .dg .hot {
+        stroke: var(--acc);
+        stroke-width: 4;
+        fill: none;
+      }
+      .lotus-guide .mx {
+        overflow-x: auto;
+        margin: 10px 0;
+        padding: 10px 12px;
+        background: var(--bg);
+        border: 2px dashed var(--line);
+        font: 600 14.5px/1.7 var(--f-mono);
+        white-space: pre;
+      }
+      .lotus-guide .mx .c {
+        color: var(--mute);
+        font-weight: 500;
+      }
+      .lotus-guide .ledger {
+        overflow-x: auto;
+        margin: 10px 0;
+        padding: 10px 12px;
+        background: #111;
+        color: #eaf7f3;
+        border: 2.5px solid var(--line);
+        box-shadow: 4px 4px 0 var(--sh);
+        font: 500 13px/1.6 var(--f-mono);
+        white-space: pre;
+      }
+      .lotus-guide .ledger .k {
+        color: #8ee3f5;
+      }
+      .lotus-guide .ledger .c {
+        color: #9b9b9b;
+      }
+      .lotus-guide .ledger .x {
+        color: #ffe066;
+      }
+      .lotus-guide .qa {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr));
+        gap: 0 20px;
+      }
+      .lotus-guide .qa .q {
+        margin: 12px 0;
+      }
+      .lotus-guide .qa .q h4 {
+        font-size: 17.5px;
+        padding-top: 12px;
+      }
+      .lotus-guide .qa .ans {
+        font-size: 15.5px;
+      }
+      .lotus-guide dl.gloss {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+        gap: 12px;
+        margin: 16px 0 0;
+      }
+      .lotus-guide dl.gloss div {
+        border: 2.5px solid var(--line);
+        background: var(--card);
+        padding: 10px 12px;
+        box-shadow: 3px 3px 0 var(--sh);
+      }
+      .lotus-guide dl.gloss dt {
+        font-weight: 800;
+      }
+      .lotus-guide dl.gloss dd {
+        margin: 2px 0 0;
+        font-size: 14.5px;
+        color: var(--mute);
+      }
+      .lotus-guide .refs {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 460px), 1fr));
+        gap: 0 20px;
+      }
+      .lotus-guide .refs .q {
+        margin: 12px 0;
+      }
+      .lotus-guide .refs .q h4 {
+        font-size: 17px;
+        padding-top: 12px;
+      }
+      .lotus-guide .refs .who {
+        padding: 0 16px;
+        font-size: 14.5px;
+        color: var(--mute);
+        font-weight: 600;
+      }
+      .lotus-guide .refs .use {
+        margin: 8px 16px 0;
+        padding: 8px 10px;
+        border: 2px dashed var(--line);
+        background: var(--bg);
+        font-size: 14.5px;
+      }
+      .lotus-guide .refs .use b {
+        font: 700 11px var(--f-mono);
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        margin-right: 6px;
+      }
+      .lotus-guide .refs .link {
+        display: block;
+        padding: 10px 16px 14px;
+        font: 600 13px var(--f-mono);
+        overflow-wrap: anywhere;
+      }
+      .lotus-guide .refs .link a {
+        text-decoration: none;
+        border-bottom: 2px solid var(--acc);
+      }
+      .lotus-guide .refs .link a:hover {
+        background: var(--y);
+      }
+      .lotus-guide .refn {
+        font: 400 20px/1 var(--f-head);
+        background: var(--card);
+        border: 2.5px solid var(--line);
+        padding: 3px 8px;
+      }
+      .lotus-guide footer {
+        margin-top: 50px;
+        padding-top: 20px;
+        border-top: 3px solid var(--line);
+        font-size: 14px;
+        color: var(--mute);
+      }
+
+      .lotus-guide {
+        min-height: 100vh;
+      }
+      .lotus-guide [id] {
+        scroll-margin-top: 84px;
+      }
+      .lotus-guide ul {
+        list-style: disc;
+      }
+      .lotus-guide ol {
+        list-style: decimal;
+      }
+      .lotus-guide pre.mx,
+      .lotus-guide pre.ledger {
+        tab-size: 2;
+      }
+      .lotus-guide figure {
+        margin: 0;
+      }
+      .lotus-guide .back {
+        text-decoration: none;
+        font-weight: 800;
+        font-size: 13.5px;
+        padding: 5px 10px;
+        border: 2px solid var(--line);
+        background: var(--ink);
+        color: var(--bg);
+        box-shadow: 3px 3px 0 var(--acc);
+        white-space: nowrap;
+      }
+      .lotus-guide .back:hover {
+        background: var(--acc);
+        color: #fff;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="lotus-guide" id="top">
+      <div class="bar" role="navigation" aria-label="Sections">
+        <a class="brand" href="#top">LOTUS<span>how it works</span></a>
+        <nav class="units">
+          <a href="#problem">Problem</a><a href="#idea">Idea</a><a href="#roles">Roles</a
+          ><a href="#arch">Architecture</a> <a href="#walk">Walkthrough</a
+          ><a href="#crypto">Crypto</a><a href="#new">What's new</a><a href="#results">Results</a
+          ><a href="#questions">Questions</a><a href="#limits">Limits</a><a href="#run">Run it</a
+          ><a href="#refs">References</a>
+        </nav>
+        <div class="ctrl">
+          <a class="back" href="../REPORT.md">Full report</a>
+          <a class="back" href="../DEMO.md">Demo guide</a>
+        </div>
+      </div>
+
+      <div class="wrap">
+        <main>
+          <!-- ================= HERO ================= -->
+          <section class="hero">
+            <div>
+              <div class="eyebrow">Lot-Oriented Traceability for Unlinkable Subjects</div>
+              <h1>Trace every medicine lot. <mark>Name no patient.</mark></h1>
+              <p class="lede">
+                LOTUS follows each lot from manufacturer to pharmacy counter on Hyperledger Fabric.
+                At dispensing, the ledger records a one-time code from the patient's phone, never a
+                name. When a lot is recalled, every phone checks itself, and an affected patient can
+                answer with a zero-knowledge proof that says "I got this lot" without saying who
+                they are.
+              </p>
+              <div class="stats">
+                <div class="stat">
+                  <b>99.8%</b><span>alert precision on 200 real FDA recalls</span>
+                </div>
+                <div class="stat">
+                  <b>8.07/s</b><span>fills on one lot shared by 10 pharmacies, 0 failed</span>
+                </div>
+                <div class="stat">
+                  <b>≥ 5</b><span>records before the ledger accepts any proof</span>
+                </div>
+                <div class="stat">
+                  <b>0 / 73</b><span>regulator-view fields that identify a patient</span>
+                </div>
+              </div>
+              <div class="legend">
+                <span class="tag">Fabric 3.1</span><span class="tag">FireFly</span
+                ><span class="tag">IPFS</span><span class="tag">Circom + Groth16</span
+                ><span class="tag">Poseidon</span><span class="tag">React 19 PWA</span
+                ><span class="tag">Caliper</span>
+              </div>
+            </div>
+            <div class="panel">
+              <h3>Who gets the alert?</h3>
+              <p class="small" style="margin-top: 0">
+                200 real FDA recalls replayed through the real engine. 5% lost phones, 0.5% wrong
+                scans, simulated patients.
+              </p>
+              <div>
+                <span class="key"><i class="s1"></i>LOTUS (exact lot)</span
+                ><span class="key"><i class="s2"></i>Product-code matching</span>
+              </div>
+              <div
+                class="cmp"
+                role="img"
+                aria-label="Precision: LOTUS 99.8%, product code 48.6%. Sensitivity: LOTUS 98.7%, product code 97.9%. Accuracy: LOTUS 99.3%, product code 49.1%."
+              >
+                <div class="metric">
+                  <span class="mname">Precision · alerts that reach someone affected</span>
+                  <div class="row" title="LOTUS precision 99.8%">
+                    <span>LOTUS</span>
+                    <div class="track"><i class="s1" style="width: 99.8%"></i></div>
+                    <em>99.8%</em>
+                  </div>
+                  <div class="row" title="Product-code precision 48.6%">
+                    <span>Product code</span>
+                    <div class="track"><i class="s2" style="width: 48.6%"></i></div>
+                    <em>48.6%</em>
+                  </div>
+                </div>
+                <div class="metric">
+                  <span class="mname">Sensitivity · affected people who are alerted</span>
+                  <div class="row" title="LOTUS sensitivity 98.7%">
+                    <span>LOTUS</span>
+                    <div class="track"><i class="s1" style="width: 98.7%"></i></div>
+                    <em>98.7%</em>
+                  </div>
+                  <div class="row" title="Product-code sensitivity 97.9%">
+                    <span>Product code</span>
+                    <div class="track"><i class="s2" style="width: 97.9%"></i></div>
+                    <em>97.9%</em>
+                  </div>
+                </div>
+                <div class="metric">
+                  <span class="mname">Accuracy · everyone handled correctly</span>
+                  <div class="row" title="LOTUS accuracy 99.3%">
+                    <span>LOTUS</span>
+                    <div class="track"><i class="s1" style="width: 99.3%"></i></div>
+                    <em>99.3%</em>
+                  </div>
+                  <div class="row" title="Product-code accuracy 49.1%">
+                    <span>Product code</span>
+                    <div class="track"><i class="s2" style="width: 49.1%"></i></div>
+                    <em>49.1%</em>
+                  </div>
+                </div>
+              </div>
+              <p class="small" style="margin-bottom: 0">
+                The win is precision. Sensitivity is close, and at worse failure rates LOTUS alone
+                reaches fewer people, which is why it supplements existing recall channels. Full
+                table in
+                <a href="#replay">Results</a>.
+              </p>
+            </div>
+          </section>
+
+          <!-- ================= PROBLEM ================= -->
+          <section class="unit" id="problem">
+            <div class="uhead">
+              <span class="num">01</span>
+              <h2>The problem</h2>
+              <p>Recalls rarely reach the patient, and the obvious fix is a privacy disaster</p>
+            </div>
+            <div class="grid g3" style="margin-top: 20px">
+              <article class="q h-p" style="margin: 0">
+                <header><span class="tag">Gap 1</span></header>
+                <h4>Patients are the hardest to reach</h4>
+                <div class="ans">
+                  <p>
+                    Prescriptions name the product, not the lot. Of 107 UK MHRA recalls that state
+                    their depth, only <b>8 (7.5%)</b> reached patient level. Gadgil et al. built
+                    automatic patient alerts and couldn't deploy them, because no audit trail linked
+                    a prescription to the lot actually dispensed.
+                  </p>
+                </div>
+              </article>
+              <article class="q h-o" style="margin: 0">
+                <header><span class="tag">Gap 2</span></header>
+                <h4>Alerting by product over-alerts</h4>
+                <div class="ans">
+                  <p>
+                    Across 4,717 FDA recall events, a recall names a median of <b>2 lots</b>, and
+                    only 6.7% cover every lot. "Everyone who got this product" is mostly the wrong
+                    people: <b>34–66% precision</b>, depending on lots per product.
+                  </p>
+                </div>
+              </article>
+              <article class="q h-v" style="margin: 0">
+                <header><span class="tag">Gap 3</span></header>
+                <h4>Recording the lot builds a registry</h4>
+                <div class="ans">
+                  <p>
+                    A central list of who received which lot reveals each person's medication and
+                    often their diagnosis. Supply-chain blockchains avoid it by stopping before the
+                    patient, so their recalls can't reach patients either.
+                  </p>
+                </div>
+              </article>
+            </div>
+
+            <h3 class="sub" id="idea">The idea: a cloakroom ticket</h3>
+            <div class="duo even">
+              <div class="box">
+                <p style="margin-top: 0">
+                  A cloakroom keeps each coat against a <b>ticket number</b>, not your name. If a
+                  coat is damaged, the number goes on a board, and only the person holding that
+                  ticket knows it's theirs.
+                </p>
+                <p>LOTUS works the same way, with two upgrades:</p>
+                <ol style="margin: 0; padding-left: 22px">
+                  <li>
+                    <b>The phone makes the ticket.</b> Every fill gets a fresh commitment, so nobody
+                    can link two tickets from one patient.
+                  </li>
+                  <li>
+                    <b>The patient can prove a ticket on the board is theirs</b> with a
+                    zero-knowledge proof, without showing which ticket.
+                  </li>
+                </ol>
+                <div class="note">
+                  <b class="k">Combines</b>blockchain recall (supply chain) + on-device matching
+                  (contact tracing) + one-time anonymous proofs (Zerocash, voting). Each exists
+                  alone; LOTUS joins them for medicine recall.
+                </div>
+              </div>
+              <div class="tblw">
+                <table class="t" style="margin: 0">
+                  <tr>
+                    <th>Step</th>
+                    <th>What happens</th>
+                    <th>Who learns what</th>
+                  </tr>
+                  <tr>
+                    <td><b>Prescribe</b></td>
+                    <td>Prescriber issues a permit</td>
+                    <td>Ledger stores only a hash of the permit's secret</td>
+                  </tr>
+                  <tr>
+                    <td><b>Dispense</b></td>
+                    <td>Pharmacy records the phone's commitment against the lot</td>
+                    <td>A unit of this lot went out, not to whom</td>
+                  </tr>
+                  <tr>
+                    <td><b>Recall</b></td>
+                    <td>Regulator recalls the lot</td>
+                    <td>Everyone, publicly</td>
+                  </tr>
+                  <tr class="hl">
+                    <td><b>Match</b></td>
+                    <td>Each phone checks the public feed</td>
+                    <td>Nobody. Nothing is sent.</td>
+                  </tr>
+                  <tr>
+                    <td><b>Respond</b></td>
+                    <td>Phone proves it got the lot, via a relay</td>
+                    <td>Some recipient responded, not which one</td>
+                  </tr>
+                </table>
+              </div>
+            </div>
+
+            <h3 class="sub" id="roles">Who's who</h3>
+            <div class="tblw">
+              <table class="t">
+                <tr>
+                  <th>Participant</th>
+                  <th>Does</th>
+                  <th>Can see</th>
+                  <th>Where</th>
+                </tr>
+                <tr>
+                  <td><b>Manufacturer</b></td>
+                  <td>Registers lots, ships them</td>
+                  <td>Its own lots and shipments</td>
+                  <td>Lots, shipments, inventory, returns, losses, documents</td>
+                </tr>
+                <tr>
+                  <td><b>Distributor</b></td>
+                  <td>Receives and forwards stock</td>
+                  <td>Its own stock and shipments</td>
+                  <td>Incoming, outgoing, inventory, returns, losses, documents</td>
+                </tr>
+                <tr>
+                  <td><b>Pharmacy</b></td>
+                  <td>Receives stock, dispenses against permits</td>
+                  <td>Its own stock; patients it serves in person</td>
+                  <td>Counter, incoming, inventory, returns, losses, transfers, documents</td>
+                </tr>
+                <tr>
+                  <td><b>Prescriber</b></td>
+                  <td>Issues prescriptions (permits)</td>
+                  <td>Permits it issued</td>
+                  <td>Issue permit, active permits</td>
+                </tr>
+                <tr>
+                  <td><b>Regulator</b></td>
+                  <td>Recalls lots, reads safety reports</td>
+                  <td>Recalls, encrypted reports, regional counts with cells under 5 hidden</td>
+                  <td>Investigations, recalls, regional view, recall sources, replay lab</td>
+                </tr>
+                <tr>
+                  <td><b>Auditor</b></td>
+                  <td>Reads the command journal</td>
+                  <td>Every operation, read only</td>
+                  <td>Inventory, integrations, audit</td>
+                </tr>
+                <tr>
+                  <td><b>Operator</b></td>
+                  <td>Approves organizations, invites staff</td>
+                  <td>Organizations and staff</td>
+                  <td>Organizations, staff access, integrations, audit</td>
+                </tr>
+                <tr>
+                  <td><b>Patient</b></td>
+                  <td>Keeps an encrypted vault on the phone</td>
+                  <td>Their own medicines and recalls</td>
+                  <td><code>/patient</code>, no account</td>
+                </tr>
+                <tr>
+                  <td><b>Guardian</b></td>
+                  <td>Holds 1 of 3 shares of a patient's secret</td>
+                  <td>One share, which reveals nothing alone</td>
+                  <td><code>/guardian</code></td>
+                </tr>
+                <tr>
+                  <td><b>Anyone</b></td>
+                  <td>Checks a pack</td>
+                  <td>Registration, expiry, recall, custody</td>
+                  <td><code>/verify</code>, no sign-in</td>
+                </tr>
+              </table>
+            </div>
+          </section>
+
+          <!-- ================= ARCHITECTURE ================= -->
+          <section class="unit" id="arch">
+            <div class="uhead">
+              <span class="num">02</span>
+              <h2>Architecture</h2>
+              <p>Browser → Express API → Fabric, FireFly and IPFS in Docker</p>
+            </div>
+            <h3 class="sub" id="arch-layers">Layers and paths</h3>
+            <figure class="fg">
+              <div class="dgw">
+                <svg
+                  class="dg"
+                  viewBox="0 0 1080 450"
+                  style="min-width: 760px"
+                  role="img"
+                  aria-label="Browsers talk to one Express API. Staff commands go through FireFly or the Fabric Gateway to two peers that both endorse; files go encrypted to IPFS. Patients only read the public feed and post proofs to the anonymous relay."
+                >
+                  <defs>
+                    <marker
+                      id="ah1"
+                      viewBox="0 0 10 10"
+                      refX="9"
+                      refY="5"
+                      markerWidth="7"
+                      markerHeight="7"
+                      orient="auto-start-reverse"
+                    >
+                      <path d="M0,0 L10,5 L0,10 z" class="ahd" />
+                    </marker>
+                  </defs>
+                  <text x="115" y="22" text-anchor="middle" class="h" style="font-size: 15px">
+                    BROWSER
+                  </text>
+                  <text x="440" y="22" text-anchor="middle" class="h" style="font-size: 15px">
+                    API · Express on Node 22
+                  </text>
+                  <text x="860" y="22" text-anchor="middle" class="h" style="font-size: 15px">
+                    DOCKER NETWORK
+                  </text>
+                  <rect x="24" y="44" width="184" height="54" class="sh" />
+                  <rect x="20" y="40" width="184" height="54" class="f6 k" />
+                  <text x="112" y="64" text-anchor="middle" class="b" style="font-size: 13px">
+                    Staff console
+                  </text>
+                  <text x="112" y="81" text-anchor="middle" class="s">cookie session + CSRF</text>
+                  <rect x="24" y="124" width="184" height="54" class="sh" />
+                  <rect x="20" y="120" width="184" height="54" class="f1 k" />
+                  <text x="112" y="144" text-anchor="middle" class="b" style="font-size: 13px">
+                    Patient app (PWA)
+                  </text>
+                  <text x="112" y="161" text-anchor="middle" class="s">
+                    vault · matcher · prover
+                  </text>
+                  <rect x="24" y="204" width="184" height="54" class="sh" />
+                  <rect x="20" y="200" width="184" height="54" class="f1 k" />
+                  <text x="112" y="231" text-anchor="middle" class="b" style="font-size: 13px">
+                    Guardian vault
+                  </text>
+                  <rect x="24" y="284" width="184" height="54" class="sh" />
+                  <rect x="20" y="280" width="184" height="54" class="f0 k" />
+                  <text x="112" y="311" text-anchor="middle" class="b" style="font-size: 13px">
+                    Public /verify
+                  </text>
+                  <rect x="304" y="44" width="272" height="314" class="sh" />
+                  <rect x="300" y="40" width="272" height="314" class="f0 k" />
+                  <rect x="316" y="54" width="240" height="40" class="f3 k" />
+                  <text x="436" y="79" text-anchor="middle" class="b">
+                    Sign-in · commands · documents
+                  </text>
+                  <rect x="316" y="106" width="240" height="40" class="f2 k" />
+                  <text x="436" y="131" text-anchor="middle" class="b">
+                    Anonymous relay (one identity)
+                  </text>
+                  <rect x="316" y="158" width="240" height="40" class="fb k" />
+                  <text x="436" y="183" text-anchor="middle" class="b">
+                    Public feed · 5 s cache
+                  </text>
+                  <rect x="316" y="210" width="240" height="40" class="f4 k" />
+                  <text x="436" y="235" text-anchor="middle" class="b">Sealer · every 2 s</text>
+                  <rect x="316" y="262" width="240" height="78" class="fb k" />
+                  <text x="436" y="290" text-anchor="middle" class="b">SQLite</text>
+                  <text x="436" y="308" text-anchor="middle" class="s">
+                    staff, sessions, invitations,
+                  </text>
+                  <text x="436" y="323" text-anchor="middle" class="s">
+                    encrypted files, journal. No patients.
+                  </text>
+                  <g class="k" marker-end="url(#ah1)">
+                    <line x1="204" y1="67" x2="312" y2="72" />
+                    <line x1="204" y1="140" x2="312" y2="128" />
+                    <line x1="204" y1="158" x2="312" y2="176" />
+                    <line x1="204" y1="307" x2="312" y2="186" />
+                  </g>
+                  <text x="256" y="60" text-anchor="middle" class="ad" style="font-size: 11px">
+                    commands
+                  </text>
+                  <text x="256" y="124" text-anchor="middle" class="ad" style="font-size: 11px">
+                    proofs
+                  </text>
+                  <text x="244" y="186" text-anchor="middle" class="ad" style="font-size: 11px">
+                    feed
+                  </text>
+                  <rect x="660" y="40" width="400" height="268" class="k dsh" />
+                  <text x="860" y="62" text-anchor="middle" class="b" style="font-size: 12.5px">
+                    Fabric 3.1 channel · both orgs must endorse
+                  </text>
+                  <rect x="684" y="82" width="168" height="52" class="sh" />
+                  <rect x="680" y="78" width="168" height="52" class="f3 k" />
+                  <text x="764" y="100" text-anchor="middle" class="b">Peer · Org1</text>
+                  <text x="764" y="117" text-anchor="middle" class="s">care and safety</text>
+                  <rect x="876" y="82" width="168" height="52" class="sh" />
+                  <rect x="872" y="78" width="168" height="52" class="f3 k" />
+                  <text x="956" y="100" text-anchor="middle" class="b">Peer · Org2</text>
+                  <text x="956" y="117" text-anchor="middle" class="s">supply</text>
+                  <rect x="684" y="154" width="360" height="54" class="sh" />
+                  <rect x="680" y="150" width="360" height="54" class="f4 k" />
+                  <text x="860" y="173" text-anchor="middle" class="b">Chaincode as a service</text>
+                  <text x="860" y="191" text-anchor="middle" class="s">
+                    certificate → actor, then packages/domain + Groth16 verifier
+                  </text>
+                  <rect x="684" y="228" width="360" height="54" class="sh" />
+                  <rect x="680" y="224" width="360" height="54" class="f0 k" />
+                  <text x="860" y="248" text-anchor="middle" class="b">Raft orderer</text>
+                  <text x="860" y="265" text-anchor="middle" class="s">
+                    blocks cut at least every second
+                  </text>
+                  <rect x="664" y="342" width="184" height="56" class="sh" />
+                  <rect x="660" y="338" width="184" height="56" class="f0 k" />
+                  <text x="752" y="362" text-anchor="middle" class="b">FireFly</text>
+                  <text x="752" y="379" text-anchor="middle" class="s">
+                    operation log · event stream
+                  </text>
+                  <rect x="880" y="342" width="184" height="56" class="sh" />
+                  <rect x="876" y="338" width="184" height="56" class="f0 k" />
+                  <text x="968" y="362" text-anchor="middle" class="b">IPFS (Kubo)</text>
+                  <text x="968" y="379" text-anchor="middle" class="s">ciphertext only</text>
+                  <g class="k" marker-end="url(#ah1)">
+                    <path d="M556 74 H612 V366 H656" />
+                    <path d="M556 126 H632 V104 H676" />
+                    <path d="M556 230 H646 V172 H676" />
+                    <path d="M752 338 V284" />
+                    <path d="M572 330 H600 V428 H968 V398" />
+                  </g>
+                  <text x="606" y="66" text-anchor="middle" class="ad" style="font-size: 11px">
+                    most commands
+                  </text>
+                  <text x="606" y="118" text-anchor="middle" class="ad" style="font-size: 11px">
+                    Gateway
+                  </text>
+                  <text x="606" y="222" text-anchor="middle" class="ad" style="font-size: 11px">
+                    seal
+                  </text>
+                  <text x="780" y="422" text-anchor="middle" class="ad" style="font-size: 11px">
+                    AES-256-GCM files
+                  </text>
+                </svg>
+              </div>
+              <figcaption>
+                <b>Two paths into Fabric.</b> Most staff commands go through FireFly for its
+                operation log. Anything carrying a permit secret, plus relayed proofs and seals,
+                goes straight through the Fabric Gateway, so the secret travels as transient data
+                and never lands in a block or in FireFly. Patients have no session at all.
+              </figcaption>
+            </figure>
+
+            <h3 class="sub" id="arch-engine">One rule engine, two ledgers</h3>
+            <div class="grid g2">
+              <div class="box">
+                <h3>Same rules in tests and on Fabric</h3>
+                <p>Every business rule lives in <code>packages/domain</code> as one function:</p>
+                <pre class="mx">
+execute(repository, actor, command, payload, requestId, options)</pre>
+                <p>
+                  A repository only offers <code>get</code>, <code>put</code>,
+                  <code>delete</code> and <code>list(prefix)</code>. Chaincode implements it over
+                  Fabric world state; the API implements it over SQLite. So rules can't drift
+                  between the two, and development needs no Docker.
+                </p>
+              </div>
+              <div class="box">
+                <h3>Every command runs five checks</h3>
+                <ol style="margin: 6px 0 0; padding-left: 22px">
+                  <li>The request id is well formed.</li>
+                  <li>
+                    Same id + same content → return the stored result. Same id + different content →
+                    refuse.
+                  </li>
+                  <li>The actor and their organization are registered and active.</li>
+                  <li>Run the command against a transaction-local view, staging writes.</li>
+                  <li>Store the command and its result, then write everything at once.</li>
+                </ol>
+                <p style="margin-bottom: 0">
+                  Any failure writes nothing. Read conflicts on Fabric are retried up to 6 times
+                  with growing random delay.
+                </p>
+              </div>
+            </div>
+          </section>
+
+          <!-- ================= WALKTHROUGH ================= -->
+          <section class="unit" id="walk">
+            <div class="uhead">
+              <span class="num">03</span>
+              <h2>Walkthrough</h2>
+              <p>
+                One pack of medicine, from the factory to an anonymous response. Real screens from
+                the browser journeys on the local ledger.
+              </p>
+            </div>
+
+            <h3 class="sub" id="seq">The whole flow on one page</h3>
+            <figure class="fg">
+              <div class="dgw">
+                <svg
+                  class="dg"
+                  viewBox="0 0 1100 640"
+                  style="min-width: 820px"
+                  role="img"
+                  aria-label="Sequence: the phone shows a code, the pharmacy dispenses to the ledger, the sealer folds fills into the lot tree, the regulator recalls, every phone reads the same public feed and matches locally, and an affected phone sends a proof through the relay which the chaincode checks before counting."
+                >
+                  <defs>
+                    <marker
+                      id="ah2"
+                      viewBox="0 0 10 10"
+                      refX="9"
+                      refY="5"
+                      markerWidth="7"
+                      markerHeight="7"
+                      orient="auto-start-reverse"
+                    >
+                      <path d="M0,0 L10,5 L0,10 z" class="ahd" />
+                    </marker>
+                  </defs>
+                  <rect x="44" y="14" width="140" height="44" class="sh" />
+                  <rect x="40" y="10" width="140" height="44" class="f1 k" />
+                  <text x="110" y="37" text-anchor="middle" class="h" style="font-size: 14px">
+                    Patient phone
+                  </text>
+                  <rect x="264" y="14" width="140" height="44" class="sh" />
+                  <rect x="260" y="10" width="140" height="44" class="f6 k" />
+                  <text x="330" y="37" text-anchor="middle" class="h" style="font-size: 14px">
+                    Pharmacy
+                  </text>
+                  <rect x="494" y="14" width="140" height="44" class="sh" />
+                  <rect x="490" y="10" width="140" height="44" class="f4 k" />
+                  <text x="560" y="37" text-anchor="middle" class="h" style="font-size: 14px">
+                    Ledger
+                  </text>
+                  <rect x="724" y="14" width="140" height="44" class="sh" />
+                  <rect x="720" y="10" width="140" height="44" class="f3 k" />
+                  <text x="790" y="37" text-anchor="middle" class="h" style="font-size: 14px">
+                    Sealer (API)
+                  </text>
+                  <rect x="944" y="14" width="140" height="44" class="sh" />
+                  <rect x="940" y="10" width="140" height="44" class="f2 k" />
+                  <text x="1010" y="37" text-anchor="middle" class="h" style="font-size: 14px">
+                    Regulator
+                  </text>
+                  <line x1="110" y1="58" x2="110" y2="630" class="life" />
+                  <line x1="330" y1="58" x2="330" y2="630" class="life" />
+                  <line x1="560" y1="58" x2="560" y2="630" class="life" />
+                  <line x1="790" y1="58" x2="790" y2="630" class="life" />
+                  <line x1="1010" y1="58" x2="1010" y2="630" class="life" />
+                  <text x="12" y="88" class="ad" style="font-size: 11px">DISPENSE</text>
+                  <text x="12" y="268" class="ad" style="font-size: 11px">SEAL</text>
+                  <text x="12" y="340" class="ad" style="font-size: 11px">RECALL</text>
+                  <text x="12" y="392" class="ad" style="font-size: 11px">MATCH</text>
+                  <text x="12" y="494" class="ad" style="font-size: 11px">RESPOND</text>
+                  <g class="k" marker-end="url(#ah2)">
+                    <line x1="110" y1="100" x2="326" y2="100" />
+                    <line x1="330" y1="140" x2="556" y2="140" />
+                    <line x1="560" y1="214" x2="334" y2="214" />
+                    <line x1="330" y1="240" x2="114" y2="240" />
+                    <line x1="790" y1="280" x2="564" y2="280" />
+                    <line x1="1010" y1="352" x2="564" y2="352" />
+                    <line x1="560" y1="404" x2="114" y2="404" class="k dsh" />
+                    <line x1="110" y1="510" x2="556" y2="510" />
+                    <line x1="560" y1="606" x2="1006" y2="606" />
+                  </g>
+                  <text x="222" y="92" text-anchor="middle" class="b">
+                    QR: permit + secret + cᵢ
+                  </text>
+                  <text x="445" y="132" text-anchor="middle" class="b">
+                    dispense(lot, permit, cᵢ)
+                  </text>
+                  <text x="445" y="158" text-anchor="middle" class="s">
+                    secret as transient data
+                  </text>
+                  <rect x="576" y="152" width="236" height="44" class="f0 k" />
+                  <text x="586" y="170" class="mo" style="font-size: 11px">
+                    writes pending:lot:cᵢ, used:cᵢ,
+                  </text>
+                  <text x="586" y="186" class="mo" style="font-size: 11px">
+                    receipt; permit and stock −n
+                  </text>
+                  <text x="445" y="206" text-anchor="middle" class="b">signed receipt</text>
+                  <text x="218" y="232" text-anchor="middle" class="b">
+                    receipt code → vault checks ECDSA
+                  </text>
+                  <text x="677" y="272" text-anchor="middle" class="b">
+                    seal(lot, [c…]) every 2 s
+                  </text>
+                  <rect x="576" y="292" width="300" height="30" class="f0 k" />
+                  <text x="586" y="312" class="mo" style="font-size: 11px">
+                    sort, append leaves, record root + size
+                  </text>
+                  <text x="785" y="344" text-anchor="middle" class="b">
+                    recall(lot, class, reason)
+                  </text>
+                  <text x="785" y="370" text-anchor="middle" class="s">
+                    permanent, public, blocks dispensing
+                  </text>
+                  <text x="335" y="396" text-anchor="middle" class="b">
+                    public feed: same bytes for every phone
+                  </text>
+                  <rect x="126" y="420" width="304" height="52" class="f1 k" />
+                  <text x="136" y="440" class="b" style="font-size: 11.5px">
+                    recompute own cᵢ, look them up in the feed
+                  </text>
+                  <text x="136" y="458" class="ik" style="font-size: 10.5px">
+                    match in a recalled lot → alert. Nothing is sent.
+                  </text>
+                  <text x="335" y="502" text-anchor="middle" class="b">
+                    Groth16 proof + nullifier, via relay
+                  </text>
+                  <rect x="576" y="516" width="300" height="58" class="f2 k" />
+                  <text x="586" y="535" class="mo" style="font-size: 11px">
+                    root recorded for this lot?
+                  </text>
+                  <text x="586" y="551" class="mo" style="font-size: 11px">
+                    root covers ≥ 5 records?
+                  </text>
+                  <text x="586" y="567" class="mo" style="font-size: 11px">
+                    nullifier unused? proof valid?
+                  </text>
+                  <text x="785" y="598" text-anchor="middle" class="b">
+                    response count +1 (no identity)
+                  </text>
+                </svg>
+              </div>
+              <figcaption>
+                <b
+                  >Only one arrow carries anything patient-specific, and it goes to the pharmacy in
+                  person.</b
+                >
+                The ledger only ever receives commitments and proofs, the feed is identical for
+                every phone, and the regulator only gets counts.
+              </figcaption>
+            </figure>
+
+            <!-- step 0 -->
+            <article class="q h-v" id="s0">
+              <header>
+                <span class="mk">0</span><span class="tag">Operator</span
+                ><span class="src">createOrganization · registerActor</span>
+              </header>
+              <h4>Set up the network</h4>
+              <div class="ans">
+                <div class="duo">
+                  <div>
+                    <ul>
+                      <li>
+                        The first sign-in creates the operator account, and only from the computer
+                        running LOTUS.
+                      </li>
+                      <li>
+                        The operator registers each organization with its type, region and facility.
+                      </li>
+                      <li>
+                        Staff join by <b>single-use invitation</b>. Each gets a ledger identity, so
+                        every action is signed as that person.
+                      </li>
+                      <li>
+                        Passwords: scrypt with per-user salt. Sessions: cookies + CSRF tokens. 300
+                        requests a minute per address.
+                      </li>
+                    </ul>
+                    <figure class="fg shot" style="margin-top: 14px">
+                      <div class="chrome"><i></i><span>/login</span></div>
+                      <div class="pic">
+                        <img
+                          src="shots/login-light.webp"
+                          alt="Staff sign-in with the LOTUS brand panel"
+                          loading="lazy"
+                        />
+                      </div>
+                      <figcaption><b>Staff sign-in.</b> Patients never need an account.</figcaption>
+                    </figure>
+                  </div>
+                  <div class="grid" style="gap: 16px">
+                    <figure class="fg shot">
+                      <div class="chrome"><i></i><span>127.0.0.1:8787/</span></div>
+                      <div class="pic">
+                        <img
+                          src="shots/landing-light.webp"
+                          alt="Public landing page"
+                          loading="lazy"
+                        />
+                      </div>
+                      <figcaption>
+                        <b>Landing page</b>, with the patient app and pack check one click away.
+                      </figcaption>
+                    </figure>
+                    <figure class="fg shot">
+                      <div class="chrome"><i></i><span>/console/staff</span></div>
+                      <div class="pic">
+                        <img
+                          src="shots/c-staff-invite-light.webp"
+                          alt="Operator inviting staff"
+                          loading="lazy"
+                        />
+                      </div>
+                      <figcaption><b>Staff access:</b> a single-use invitation link.</figcaption>
+                    </figure>
+                  </div>
+                </div>
+              </div>
+            </article>
+
+            <!-- step 1 -->
+            <article class="q h-c" id="s1">
+              <header>
+                <span class="mk">1</span><span class="tag">Manufacturer</span
+                ><span class="src">registerLot</span>
+              </header>
+              <h4>Register a lot</h4>
+              <div class="ans">
+                <div class="duo">
+                  <div>
+                    <ul>
+                      <li>
+                        Product code (NDC, GTIN or local), lot number, quantity, expiry, optional
+                        certificate.
+                      </li>
+                      <li>
+                        Lot id =
+                        <code
+                          >"0x" + SHA-256(manufacturer \0 codeType \0 productCode \0
+                          lotNumber)</code
+                        >, so a lot can't be registered twice.
+                      </li>
+                      <li>The quantity becomes the manufacturer's <b>available</b> stock.</li>
+                      <li>Identity, expiry and recall status are public. Quantities are not.</li>
+                    </ul>
+                    <pre class="ledger"><span class="c">// world state after registerLot</span>
+<span class="k">lot:</span>0x82fd…e   { name, code, lotNumber: <span class="x">"TB23K118"</span>,
+                expiry, quantity: 20000, recall: null }
+<span class="k">stock:</span>0x82fd…e:meridian   { available: 20000,
+                quarantine: 0, inTransit: 0, … }</pre>
+                  </div>
+                  <div class="grid" style="gap: 16px">
+                    <figure class="fg shot">
+                      <div class="chrome"><i></i><span>Register lot</span></div>
+                      <div class="pic">
+                        <img
+                          src="shots/s-register-lot-light.webp"
+                          alt="Register lot form"
+                          loading="lazy"
+                        />
+                      </div>
+                      <figcaption><b>Register lot</b> form.</figcaption>
+                    </figure>
+                    <figure class="fg shot">
+                      <div class="chrome"><i></i><span>Lot detail</span></div>
+                      <div class="pic">
+                        <img
+                          src="shots/s-lot-detail-light.webp"
+                          alt="Lot detail with stock buckets and custody"
+                          loading="lazy"
+                        />
+                      </div>
+                      <figcaption><b>Lot detail:</b> stock buckets and custody trail.</figcaption>
+                    </figure>
+                  </div>
+                </div>
+              </div>
+            </article>
+
+            <!-- step 2 -->
+            <article class="q h-c" id="s2">
+              <header>
+                <span class="mk">2</span><span class="tag">Manufacturer</span
+                ><span class="tag">Distributor</span><span class="tag">Pharmacy</span
+                ><span class="src">ship · receive · shrinkage · quarantine</span>
+              </header>
+              <h4>Hand custody over, signed by both sides</h4>
+              <div class="ans">
+                <div class="duo">
+                  <div>
+                    <ul>
+                      <li>The sender <b>ships</b>: units move into <i>in transit</i>.</li>
+                      <li>
+                        The receiver <b>accepts</b> (credited) or <b>rejects</b> (units go back).
+                        Each side signs its own step.
+                      </li>
+                      <li>
+                        Recalled or expired stock can only move as a <b>return</b>, quarantine
+                        first.
+                      </li>
+                      <li>Losses need a reason and evidence, and can't be edited.</li>
+                    </ul>
+                  </div>
+                  <div class="grid" style="gap: 16px">
+                    <figure class="fg shot">
+                      <div class="chrome"><i></i><span>New shipment</span></div>
+                      <div class="pic">
+                        <img
+                          src="shots/s-new-shipment-light.webp"
+                          alt="New shipment form"
+                          loading="lazy"
+                        />
+                      </div>
+                      <figcaption><b>Ship:</b> manufacturer to distributor.</figcaption>
+                    </figure>
+                    <figure class="fg shot">
+                      <div class="chrome"><i></i><span>Incoming</span></div>
+                      <div class="pic">
+                        <img
+                          src="shots/s-incoming-light.webp"
+                          alt="Incoming shipments to accept or reject"
+                          loading="lazy"
+                        />
+                      </div>
+                      <figcaption><b>Receive:</b> the distributor accepts or rejects.</figcaption>
+                    </figure>
+                  </div>
+                </div>
+                <figure class="fg" style="margin-top: 16px">
+                  <div class="dgw">
+                    <svg
+                      class="dg"
+                      viewBox="0 0 640 250"
+                      style="min-width: 560px; max-width: 900px"
+                      role="img"
+                      aria-label="Units move from the sender's available bucket into transit when shipped. Accepting credits the receiver's available bucket; rejecting returns them to the sender. Recalled or expired stock goes to quarantine and can only leave as a return."
+                    >
+                      <defs>
+                        <marker
+                          id="ah5"
+                          viewBox="0 0 10 10"
+                          refX="9"
+                          refY="5"
+                          markerWidth="7"
+                          markerHeight="7"
+                          orient="auto"
+                        >
+                          <path d="M0,0 L10,5 L0,10 z" class="ahd" />
+                        </marker>
+                      </defs>
+                      <text x="80" y="18" text-anchor="middle" class="h" style="font-size: 12px">
+                        SENDER
+                      </text>
+                      <text x="540" y="18" text-anchor="middle" class="h" style="font-size: 12px">
+                        RECEIVER
+                      </text>
+                      <rect x="14" y="44" width="136" height="46" class="sh" />
+                      <rect x="10" y="40" width="136" height="46" class="f4 k" />
+                      <text x="78" y="68" text-anchor="middle" class="b">available</text>
+                      <text x="78" y="81" text-anchor="middle" class="s">sender</text>
+                      <rect x="244" y="44" width="136" height="46" class="sh" />
+                      <rect x="240" y="40" width="136" height="46" class="f1 k" />
+                      <text x="308" y="62" text-anchor="middle" class="b">in transit</text>
+                      <text x="308" y="78" text-anchor="middle" class="s">
+                        = receiver's inbound
+                      </text>
+                      <rect x="474" y="44" width="136" height="46" class="sh" />
+                      <rect x="470" y="40" width="136" height="46" class="f4 k" />
+                      <text x="538" y="68" text-anchor="middle" class="b">available</text>
+                      <text x="538" y="81" text-anchor="middle" class="s">receiver</text>
+                      <rect x="474" y="164" width="136" height="46" class="sh" />
+                      <rect x="470" y="160" width="136" height="46" class="f0 k" />
+                      <text x="538" y="182" text-anchor="middle" class="b">dispensed</text>
+                      <text x="538" y="198" text-anchor="middle" class="s">pharmacy fills</text>
+                      <rect x="244" y="164" width="136" height="46" class="sh" />
+                      <rect x="240" y="160" width="136" height="46" class="f2 k" />
+                      <text x="308" y="182" text-anchor="middle" class="b">quarantine</text>
+                      <text x="308" y="198" text-anchor="middle" class="s">
+                        leaves only as a return
+                      </text>
+                      <g class="k" marker-end="url(#ah5)">
+                        <line x1="146" y1="63" x2="236" y2="63" />
+                        <line x1="376" y1="63" x2="466" y2="63" />
+                        <path d="M308 86 V118 H78 V90" />
+                        <line x1="580" y1="86" x2="580" y2="156" />
+                        <path d="M490 86 V183 H384" />
+                      </g>
+                      <text x="191" y="56" text-anchor="middle" class="ad" style="font-size: 11px">
+                        ship
+                      </text>
+                      <text x="421" y="56" text-anchor="middle" class="ad" style="font-size: 11px">
+                        accept
+                      </text>
+                      <text x="193" y="134" text-anchor="middle" class="ad" style="font-size: 11px">
+                        reject → back
+                      </text>
+                      <text x="482" y="128" text-anchor="end" class="ad" style="font-size: 11px">
+                        recall /
+                      </text>
+                      <text x="482" y="142" text-anchor="end" class="ad" style="font-size: 11px">
+                        expiry
+                      </text>
+                      <text x="588" y="128" class="ad" style="font-size: 11px">fill</text>
+                      <text x="10" y="240" class="s">
+                        Every arrow is a ledger command signed by the side that acts. Shrinkage
+                        (losses) can leave any bucket, with a reason.
+                      </text>
+                    </svg>
+                  </div>
+                  <figcaption>
+                    <b>Stock buckets.</b> A unit is always in exactly one bucket of exactly one
+                    holder, so custody can be audited end to end.
+                  </figcaption>
+                </figure>
+                <div class="note">
+                  <b class="k">Why</b>With one-sided records any party could rewrite where stock
+                  went. A pharmacy can also never account for more units than it accepted; the
+                  ledger checks that on every fill.
+                </div>
+              </div>
+            </article>
+
+            <!-- step 3 -->
+            <article class="q h-y" id="s3">
+              <header>
+                <span class="mk">3</span><span class="tag">Prescriber</span
+                ><span class="tag">Patient</span><span class="src">issuePermit</span>
+              </header>
+              <h4>Issue a prescription (a "permit") and open it on the phone</h4>
+              <div class="ans">
+                <div class="duo phone-r">
+                  <div>
+                    <ul>
+                      <li>
+                        Permit = product, quantity, expiry. Its <b>secret</b> goes to the patient as
+                        a private link.
+                      </li>
+                      <li>
+                        The secret sits after the <code>#</code> in the link, the part browsers
+                        never send to a server.
+                      </li>
+                      <li>
+                        The ledger stores only <code>Keccak-256(secret)</code>, the holder
+                        commitment.
+                      </li>
+                      <li>
+                        The patient makes a vault with a passphrase (12+ characters). No account, no
+                        name. Vault = AES-256-GCM, key from PBKDF2-SHA-256 at 600,000 rounds, kept
+                        in IndexedDB.
+                      </li>
+                      <li>
+                        Can be filled in parts. The first pharmacy is bound to it; moving it needs
+                        the patient's credential.
+                      </li>
+                    </ul>
+                    <figure class="fg shot" style="margin-top: 14px">
+                      <div class="chrome"><i></i><span>Issue permit → handover</span></div>
+                      <div class="pic">
+                        <img
+                          src="shots/c-prescribe-handover-light.webp"
+                          alt="Prescriber handover with private link and QR"
+                          loading="lazy"
+                        />
+                      </div>
+                      <figcaption>
+                        <b>Prescriber handover:</b> the private link and QR for the patient.
+                      </figcaption>
+                    </figure>
+                    <div class="note">
+                      <b class="k">Why</b>A hash lets the ledger check the secret without storing
+                      it, so a leaked ledger can't be used to fill prescriptions.
+                    </div>
+                  </div>
+                  <figure class="fg phone">
+                    <div class="dev">
+                      <div class="scr">
+                        <img
+                          src="shots/p-12-medicines-permit-light.webp"
+                          alt="Patient app with the imported prescription"
+                          loading="lazy"
+                        />
+                      </div>
+                      <div class="scrollhint">SCROLL</div>
+                    </div>
+                    <figcaption><b>Patient:</b> the prescription lands in the vault.</figcaption>
+                  </figure>
+                </div>
+              </div>
+            </article>
+
+            <!-- step 4 -->
+            <article class="q h-y" id="s4">
+              <header>
+                <span class="mk">4</span><span class="tag">Patient</span
+                ><span class="tag">Pharmacy</span><span class="src">dispense · dispenseBatch</span>
+              </header>
+              <h4>Dispense at the counter</h4>
+              <div class="ans">
+                <div class="duo phone-r">
+                  <div>
+                    <ul>
+                      <li>
+                        The <b>Code</b> tab shows a QR for 3 minutes:
+                        <code>{ v:1, permitId, permitSecret, commitment }</code>. No index, no
+                        patient identifier.
+                      </li>
+                      <li>
+                        The pharmacist scans it, picks the shelf lot, enters a quantity, presses
+                        <b>Dispense</b>. Batches of up to 50 are all-or-nothing.
+                      </li>
+                      <li>
+                        The fill checks: lot not recalled or expired · permit current, right
+                        product, unlocked by its secret, enough balance · commitment unused · stock
+                        never exceeds what this pharmacy accepted.
+                      </li>
+                      <li>
+                        The API signs the receipt with <b>ECDSA P-256</b>; the vault checks the
+                        signature.
+                      </li>
+                    </ul>
+                    <pre
+                      class="mx"
+                    ><span class="c">// fill number i = 0, 1, 2 … for this patient</span>
+nonce_i      = Poseidon(secret, i)
+commitment_i = Poseidon(secret, nonce_i)</pre>
+                    <figure class="fg shot" style="margin-top: 14px">
+                      <div class="chrome"><i></i><span>Dispensing counter → confirm</span></div>
+                      <div class="pic">
+                        <img
+                          src="shots/s-counter-confirm-light.webp"
+                          alt="Pharmacy counter confirm step"
+                          loading="lazy"
+                        />
+                      </div>
+                      <figcaption><b>Counter:</b> scanned code, chosen lot, quantity.</figcaption>
+                    </figure>
+                  </div>
+                  <figure class="fg phone">
+                    <div class="dev">
+                      <div class="scr">
+                        <img
+                          src="shots/p-14-code-shown-light.webp"
+                          alt="Patient one-time code"
+                          loading="lazy"
+                        />
+                      </div>
+                      <div class="scrollhint">SCROLL</div>
+                    </div>
+                    <figcaption><b>Patient code,</b> valid 3 minutes.</figcaption>
+                  </figure>
+                </div>
+                <div class="duo" style="margin-top: 16px">
+                  <pre
+                    class="ledger"
+                    style="margin: 0"
+                  ><span class="c">// a fill touches only keys of its own</span>
+<span class="k">pending:</span>&lt;lot&gt;:&lt;commitment&gt;   <span class="c">new; waits for the seal</span>
+<span class="k">used:</span>&lt;commitment&gt;           <span class="c">blocks replay</span>
+<span class="k">receipt:</span>&lt;id&gt;               <span class="c">pharmacy + regulator only</span>
+<span class="k">permit:</span>&lt;id&gt;                <span class="c">balance −n</span>
+<span class="k">stock:</span>&lt;lot&gt;:&lt;pharmacy&gt;     <span class="c">available −n, dispensed +n</span>
+
+<span class="c">// permit secret = Fabric transient data:</span>
+<span class="c">// checked by chaincode, never written to a block</span></pre>
+                  <figure class="fg shot">
+                    <div class="chrome"><i></i><span>Receipt</span></div>
+                    <div class="pic">
+                      <img
+                        src="shots/s-counter-receipt-light.webp"
+                        alt="Signed dispense receipt"
+                        loading="lazy"
+                      />
+                    </div>
+                    <figcaption>
+                      <b>Signed receipt.</b> It shows the stored commitment, and names nobody.
+                    </figcaption>
+                  </figure>
+                </div>
+                <div class="note">
+                  <b class="k">Why</b>Poseidon keeps the proof in step 8 cheap. Deriving each
+                  commitment from the secret, rather than fresh randomness, is what lets a recovered
+                  phone find its old fills again.
+                </div>
+              </div>
+            </article>
+
+            <!-- step 5 -->
+            <article class="q h-g" id="s5">
+              <header>
+                <span class="mk">5</span><span class="tag">API sealer</span
+                ><span class="src">seal</span>
+              </header>
+              <h4>Seal fills into the lot's Merkle tree</h4>
+              <div class="ans">
+                <div class="duo even">
+                  <div>
+                    <ul>
+                      <li>
+                        Every 2 s the sealer reads pending fills through a small dedicated query and
+                        sends a <b>seal</b> per lot, up to 200 fills.
+                      </li>
+                      <li>
+                        The seal sorts commitments numerically, appends each that is still pending,
+                        records the new <b>root</b> with its size and time, and deletes the pending
+                        records.
+                      </li>
+                      <li>Sealing twice does nothing, so a stale list is harmless.</li>
+                      <li>New tree segment every 65,536 leaves (depth 16).</li>
+                    </ul>
+                  </div>
+                  <div>
+                    <div class="note" style="margin-top: 0">
+                      <b class="k">Why sort</b>Commitments are random numbers, so sorted order is
+                      random order. A leaf's position no longer reveals when it was dispensed.
+                    </div>
+                    <div class="note">
+                      <b class="k">Why a separate step</b>If every fill updated the lot's tree,
+                      pharmacies sharing a lot would collide on one key. See
+                      <a href="#twophase">Two-phase accumulation</a>.
+                    </div>
+                    <div class="note">
+                      <b class="k">No waiting</b>Phones also match pending fills, so an alert never
+                      waits for a seal.
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </article>
+
+            <!-- step 6 -->
+            <article class="q h-p" id="s6">
+              <header>
+                <span class="mk">6</span><span class="tag">Regulator</span
+                ><span class="src">recall</span>
+              </header>
+              <h4>Recall the lot</h4>
+              <div class="ans">
+                <div class="duo even">
+                  <div>
+                    <ul>
+                      <li>
+                        Class I, II or III, a reason, patient instructions, optional notice
+                        document.
+                      </li>
+                      <li>
+                        Permanent and public. It <b>blocks dispensing immediately</b>: a fill racing
+                        the recall read the lot before it changed, so Fabric invalidates it.
+                      </li>
+                      <li>
+                        Can also start from a <b>safety signal</b> (step 9) or an imported outside
+                        notice.
+                      </li>
+                      <li>
+                        The replay lab (sandbox only) shows how many records a product-wide recall
+                        would reach vs the exact lots.
+                      </li>
+                    </ul>
+                    <figure class="fg shot" style="margin-top: 14px">
+                      <div class="chrome"><i></i><span>Issue a recall</span></div>
+                      <div class="pic">
+                        <img
+                          src="shots/c-recalls-issue-light.webp"
+                          alt="Issue recall form"
+                          loading="lazy"
+                        />
+                      </div>
+                      <figcaption>
+                        <b>Issue a recall.</b> The regulator holds no patient list and needs none.
+                      </figcaption>
+                    </figure>
+                  </div>
+                  <figure class="fg shot">
+                    <div class="chrome"><i></i><span>Counter · recalled lot</span></div>
+                    <div class="pic">
+                      <img
+                        src="shots/s-counter-recalled-light.webp"
+                        alt="Counter refusing a recalled lot"
+                        loading="lazy"
+                      />
+                    </div>
+                    <figcaption>
+                      <b>The counter refuses</b> the recalled lot, and stock moves to quarantine for
+                      return.
+                    </figcaption>
+                  </figure>
+                </div>
+              </div>
+            </article>
+
+            <!-- step 7 -->
+            <article class="q h-p" id="s7">
+              <header>
+                <span class="mk">7</span><span class="tag">Patient phone</span
+                ><span class="src">GET /public/feed</span>
+              </header>
+              <h4>The phone finds out, privately</h4>
+              <div class="ans">
+                <ul>
+                  <li>
+                    While open, the app downloads the <b>same public feed every phone gets</b>:
+                    lots, recalls, sealed leaves, pending fills, roots. Every 30 s, or every 3 s
+                    while one of its own fills awaits a seal.
+                  </li>
+                  <li>
+                    It recomputes its own commitments and looks them up. A match in a recalled lot
+                    turns
+                    <b>Home</b> into an action alert.
+                  </li>
+                  <li>
+                    Nothing about the patient is sent, so the server can't tell who matched. This is
+                    the contact-tracing pattern (DP-3T, CrowdNotifier) applied to dispensing
+                    records.
+                  </li>
+                  <li>
+                    Public recall notices show even while the vault is <b>locked</b>; only the
+                    private match says whether it affects you.
+                  </li>
+                </ul>
+                <div class="phones" style="margin-top: 14px">
+                  <figure class="fg phone">
+                    <div class="dev">
+                      <div class="scr">
+                        <img
+                          src="shots/p-24-home-action-light.webp"
+                          alt="Home with action alert"
+                          loading="lazy"
+                        />
+                      </div>
+                      <div class="scrollhint">SCROLL</div>
+                    </div>
+                    <figcaption><b>Home</b> becomes an action alert.</figcaption>
+                  </figure>
+                  <figure class="fg phone">
+                    <div class="dev">
+                      <div class="scr">
+                        <img src="shots/p-25-alert-light.webp" alt="Alert detail" loading="lazy" />
+                      </div>
+                      <div class="scrollhint">SCROLL</div>
+                    </div>
+                    <figcaption><b>Alert:</b> what to do, and why.</figcaption>
+                  </figure>
+                  <figure class="fg phone">
+                    <div class="dev">
+                      <div class="scr">
+                        <img
+                          src="shots/p-27b-locked-notices-light.webp"
+                          alt="Locked app showing public notices"
+                          loading="lazy"
+                        />
+                      </div>
+                      <div class="scrollhint">SCROLL</div>
+                    </div>
+                    <figcaption><b>Locked:</b> public notices still show.</figcaption>
+                  </figure>
+                </div>
+              </div>
+            </article>
+
+            <!-- step 8 -->
+            <article class="q h-p" id="s8">
+              <header>
+                <span class="mk">8</span><span class="tag">Patient</span
+                ><span class="tag">Relay</span><span class="tag">Chaincode</span
+                ><span class="src">acknowledge</span>
+              </header>
+              <h4>Respond anonymously with a zero-knowledge proof</h4>
+              <div class="ans">
+                <div class="duo even">
+                  <div>
+                    <ul>
+                      <li>
+                        The patient picks an action: stopped it, returned it, or consulted a
+                        professional.
+                      </li>
+                      <li>
+                        A background worker builds a <b>Groth16 proof</b> from the circuit's
+                        WebAssembly and proving key, which the app keeps offline. 2.8 s on a desktop
+                        browser.
+                      </li>
+                      <li>
+                        The proof goes to the <b>relay</b>, which submits everything as one shared
+                        identity.
+                      </li>
+                    </ul>
+                    <table class="t">
+                      <tr>
+                        <th>Chaincode check, in order</th>
+                        <th>If it fails</th>
+                      </tr>
+                      <tr>
+                        <td>Root was recorded for this lot</td>
+                        <td>refused: unknown root</td>
+                      </tr>
+                      <tr class="hl">
+                        <td>Root covers ≥ 5 records (the floor)</td>
+                        <td><code>ANONYMITY_FLOOR</code></td>
+                      </tr>
+                      <tr>
+                        <td>Nullifier not used before</td>
+                        <td>refused as a duplicate</td>
+                      </tr>
+                      <tr>
+                        <td>Groth16 proof verifies</td>
+                        <td>refused as invalid</td>
+                      </tr>
+                      <tr>
+                        <td>Store nullifier, count response</td>
+                        <td>&mdash;</td>
+                      </tr>
+                    </table>
+                  </div>
+                  <div class="phones">
+                    <figure class="fg phone">
+                      <div class="dev">
+                        <div class="scr">
+                          <img
+                            src="shots/p-26-alert-proving-light.webp"
+                            alt="Phone generating the proof"
+                            loading="lazy"
+                          />
+                        </div>
+                        <div class="scrollhint">SCROLL</div>
+                      </div>
+                      <figcaption><b>Proving</b> on the device.</figcaption>
+                    </figure>
+                    <figure class="fg phone">
+                      <div class="dev">
+                        <div class="scr">
+                          <img
+                            src="shots/p-27-alert-responded-light.webp"
+                            alt="Response sent"
+                            loading="lazy"
+                          />
+                        </div>
+                        <div class="scrollhint">SCROLL</div>
+                      </div>
+                      <figcaption>
+                        <b>Sent.</b> A second try reuses the nullifier and is refused.
+                      </figcaption>
+                    </figure>
+                  </div>
+                </div>
+                <figure class="fg shot" style="margin-top: 16px">
+                  <div class="chrome"><i></i><span>Recalls → detail (regulator)</span></div>
+                  <div class="pic">
+                    <img
+                      src="shots/c-recalls-detail-light.webp"
+                      alt="Regulator recall detail with response counts"
+                      loading="lazy"
+                    />
+                  </div>
+                  <figcaption>
+                    <b>What the regulator sees:</b> responses by action, dispensed units, safety
+                    reports. Counts, never names. The screen itself says records aren't people, so
+                    it shows no response rate.
+                  </figcaption>
+                </figure>
+              </div>
+            </article>
+
+            <!-- step 9 -->
+            <article class="q h-o" id="s9">
+              <header>
+                <span class="mk">9</span><span class="tag">Patient</span
+                ><span class="tag">Regulator</span><span class="src">report</span>
+              </header>
+              <h4>Side-effect reports and the safety picture</h4>
+              <div class="ans">
+                <div class="duo phone-r">
+                  <div>
+                    <ul>
+                      <li>Severity 1–5 + description, for any medicine in the vault.</li>
+                      <li>
+                        <b>Hybrid encryption:</b> text encrypted with a fresh AES key; that key
+                        wrapped with the authority's RSA-OAEP public key. Only the authority can
+                        read it.
+                      </li>
+                      <li>
+                        Uploaded anonymously and bound to a proof by its hash. The nullifier topic
+                        is the
+                        <b>lot</b>, so one report per patient per lot.
+                      </li>
+                      <li>
+                        3 reports on a lot raise a <b>safety signal</b>, which can start a recall.
+                      </li>
+                      <li>
+                        Regional counts hide any region under 5, and the next-smallest too if one
+                        alone is hidden, so nobody can subtract it from the total.
+                      </li>
+                    </ul>
+                    <figure class="fg shot" style="margin-top: 14px">
+                      <div class="chrome"><i></i><span>Regional view</span></div>
+                      <div class="pic">
+                        <img
+                          src="shots/c-regions-light.webp"
+                          alt="Regional view with suppressed cells"
+                          loading="lazy"
+                        />
+                      </div>
+                      <figcaption><b>Regional view</b> with small cells suppressed.</figcaption>
+                    </figure>
+                  </div>
+                  <figure class="fg phone">
+                    <div class="dev">
+                      <div class="scr">
+                        <img
+                          src="shots/p-28-report-sheet-light.webp"
+                          alt="Report a side effect"
+                          loading="lazy"
+                        />
+                      </div>
+                      <div class="scrollhint">SCROLL</div>
+                    </div>
+                    <figcaption><b>Report a side effect.</b></figcaption>
+                  </figure>
+                </div>
+                <figure class="fg shot" style="margin-top: 16px">
+                  <div class="chrome"><i></i><span>Investigations → report</span></div>
+                  <div class="pic">
+                    <img
+                      src="shots/c-investigations-report-light.webp"
+                      alt="Regulator reading a decrypted report"
+                      loading="lazy"
+                    />
+                  </div>
+                  <figcaption><b>Decrypted only for the authority.</b></figcaption>
+                </figure>
+              </div>
+            </article>
+
+            <!-- step 10 -->
+            <article class="q h-v" id="s10">
+              <header>
+                <span class="mk">10</span><span class="tag">Patient</span
+                ><span class="tag">Guardians</span><span class="src">Shamir 2-of-3</span>
+              </header>
+              <h4>Lose the phone, keep the alerts</h4>
+              <div class="ans">
+                <ul>
+                  <li>
+                    The secret is split <b>2-of-3</b>; each guardian keeps one share in their own
+                    browser vault. An encrypted backup holds permits and receipts.
+                  </li>
+                  <li>Recovery: a fresh browser + any two shares + the backup.</li>
+                  <li>
+                    Fills made after the backup are found again by computing
+                    <code>commitment_i</code> for i = 0, 1, 2… and stopping after
+                    <b>20 misses in a row</b>, like wallet address discovery.
+                  </li>
+                  <li>
+                    No central account to reset, on purpose: that would be a registry by another
+                    name.
+                  </li>
+                </ul>
+                <div class="phones" style="margin-top: 14px">
+                  <figure class="fg phone">
+                    <div class="dev">
+                      <div class="scr">
+                        <img
+                          src="shots/p-21-guardians-list-light.webp"
+                          alt="Guardians list"
+                          loading="lazy"
+                        />
+                      </div>
+                      <div class="scrollhint">SCROLL</div>
+                    </div>
+                    <figcaption><b>Three guardians</b> set up.</figcaption>
+                  </figure>
+                  <figure class="fg phone">
+                    <div class="dev">
+                      <div class="scr">
+                        <img
+                          src="shots/p-39-recovery-light.webp"
+                          alt="Recovery with two shares"
+                          loading="lazy"
+                        />
+                      </div>
+                      <div class="scrollhint">SCROLL</div>
+                    </div>
+                    <figcaption><b>Recover</b> from two shares.</figcaption>
+                  </figure>
+                  <figure class="fg phone">
+                    <div class="dev">
+                      <div class="scr">
+                        <img
+                          src="shots/p-42-recovered-medicines-light.webp"
+                          alt="Recovered medicines"
+                          loading="lazy"
+                        />
+                      </div>
+                      <div class="scrollhint">SCROLL</div>
+                    </div>
+                    <figcaption><b>Medicines back,</b> including later fills.</figcaption>
+                  </figure>
+                </div>
+              </div>
+            </article>
+
+            <!-- step 11 -->
+            <article class="q h-c" id="s11">
+              <header>
+                <span class="mk">11</span><span class="tag">Anyone</span
+                ><span class="src">GET /public/verify</span>
+              </header>
+              <h4>Check a pack at /verify</h4>
+              <div class="ans">
+                <div class="duo">
+                  <div>
+                    <ul>
+                      <li>
+                        No sign-in. Scan the pack, paste a pack link, or type code type, product
+                        code and lot number.
+                      </li>
+                      <li>
+                        Shows registration, expiry, recall status and custody by <b>kind</b> of
+                        organization.
+                      </li>
+                      <li>
+                        Organization names, quantities and anything about patients stay private.
+                      </li>
+                      <li>Honest about its limit: a copied label passes a registry check.</li>
+                    </ul>
+                  </div>
+                  <figure class="fg shot">
+                    <div class="chrome">
+                      <i></i><span>/verify?code=SMPL-2002-30&amp;lot=TB23K118</span>
+                    </div>
+                    <div class="pic">
+                      <img
+                        src="shots/verify-recalled-light.webp"
+                        alt="Public verify of a recalled lot"
+                        loading="lazy"
+                      />
+                    </div>
+                    <figcaption><b>A recalled lot,</b> as anyone sees it.</figcaption>
+                  </figure>
+                </div>
+              </div>
+            </article>
+
+            <!-- step 12 -->
+            <article class="q h-v" id="s12">
+              <header>
+                <span class="mk">12</span><span class="tag">Operator</span
+                ><span class="tag">Auditor</span><span class="src">GET /integrations · /audit</span>
+              </header>
+              <h4>See the plumbing</h4>
+              <div class="ans">
+                <p>
+                  Integrations shows Fabric, FireFly and IPFS health. The audit journal lists every
+                  command with its Fabric transaction id. The console never shows success before the
+                  ledger commits, keeps one request id across retries, and follows the ledger live
+                  over server-sent events.
+                </p>
+                <div class="grid g2">
+                  <figure class="fg shot">
+                    <div class="chrome"><i></i><span>Integrations</span></div>
+                    <div class="pic">
+                      <img
+                        src="shots/c-integrations-light.webp"
+                        alt="Integrations page"
+                        loading="lazy"
+                      />
+                    </div>
+                    <figcaption><b>Integrations.</b></figcaption>
+                  </figure>
+                  <figure class="fg shot">
+                    <div class="chrome"><i></i><span>Audit journal · scroll ↓</span></div>
+                    <div
+                      class="pic scroll"
+                      tabindex="0"
+                      aria-label="Audit journal screenshot, scrollable"
+                    >
+                      <img src="shots/c-audit-light.webp" alt="Audit journal" loading="lazy" />
+                    </div>
+                    <figcaption>
+                      <b>Audit journal,</b> auditor view. Scroll inside the frame to see every
+                      operation.
+                    </figcaption>
+                  </figure>
+                </div>
+              </div>
+            </article>
+          </section>
+
+          <!-- ================= CRYPTO ================= -->
+          <section class="unit" id="crypto">
+            <div class="uhead">
+              <span class="num">04</span>
+              <h2>The crypto</h2>
+              <p>Six building blocks, the formulas, and what the proof actually says</p>
+            </div>
+            <div class="grid g3" style="margin-top: 20px">
+              <div class="box">
+                <span class="tag dark">Hashes</span>
+                <h3 style="margin-top: 8px">Three hashes, three jobs</h3>
+                <p>
+                  <b>SHA-256</b>: files, lot ids, command fingerprints. <b>Keccak-256</b>: permit
+                  secrets, topics, signals. <b>Poseidon</b>: commitments, nullifiers, trees.
+                  Poseidon is hundreds of times cheaper than SHA-256 inside a proof.
+                </p>
+              </div>
+              <div class="box">
+                <span class="tag dark">Commitment</span>
+                <h3 style="margin-top: 8px">A sealed envelope</h3>
+                <p>
+                  A hash of a secret and a value. Without the secret, two commitments look
+                  unrelated. Only the patient's phone recognises its own.
+                </p>
+              </div>
+              <div class="box">
+                <span class="tag dark">Merkle tree</span>
+                <h3 style="margin-top: 8px">One root, many leaves</h3>
+                <p>
+                  Prove one value is included without showing the others. The path is one hash per
+                  level: 16 for 65,536 leaves. The ledger stores only the frontier.
+                </p>
+              </div>
+              <div class="box">
+                <span class="tag dark">zk-SNARK</span>
+                <h3 style="margin-top: 8px">Groth16</h3>
+                <p>
+                  Three curve points, a few hundred bytes, checked in constant time. Circuit in
+                  Circom over BN254. Needs a one-time trusted setup; this one was local.
+                </p>
+              </div>
+              <div class="box">
+                <span class="tag dark">Nullifier</span>
+                <h3 style="margin-top: 8px">One answer per topic</h3>
+                <p>
+                  Same secret + same recall gives the same value, so a repeat is refused. Different
+                  recalls give unlinkable values. The idea comes from Zerocash.
+                </p>
+              </div>
+              <div class="box">
+                <span class="tag dark">Shamir</span>
+                <h3 style="margin-top: 8px">A line through the secret</h3>
+                <p>
+                  The secret is where a line crosses the y-axis; each guardian gets one point. Two
+                  points fix the line. One point fits every line, so reveals nothing.
+                </p>
+              </div>
+            </div>
+
+            <h3 class="sub" id="formulas">Formulas</h3>
+            <pre
+              class="mx"
+            >lotId          = "0x" + SHA-256(manufacturer \0 codeType \0 productCode \0 lotNumber)
+holder         = Keccak-256(permitSecret)                         <span class="c">// stored on the permit</span>
+commitment_i   = Poseidon(secret, Poseidon(secret, i))            <span class="c">// one per fill, i = 0,1,2…</span>
+topic          = Keccak-256("LOTUS:v2:&lt;network&gt;:&lt;ack|report&gt;:&lt;recallId|lotId&gt;") mod p
+nullifier      = Poseidon(secret, topic)                          <span class="c">// one per patient per topic</span>
+signal         = Keccak-256(abi(kind, value, reportDigest)) mod p  <span class="c">// binds the answer to the proof</span></pre>
+            <p class="small">
+              p is the BN254 scalar field prime. Putting the network name in the topic makes proofs
+              from one network useless on another.
+            </p>
+
+            <div class="duo even" style="margin-top: 20px">
+              <figure class="fg" id="merkle">
+                <div class="dgw">
+                  <svg
+                    class="dg"
+                    viewBox="0 0 520 290"
+                    style="min-width: 440px"
+                    role="img"
+                    aria-label="Merkle proof for leaf c3: the siblings c4 and H(c1,c2) are enough to recompute the root."
+                  >
+                    <rect x="204" y="18" width="120" height="40" class="sh" />
+                    <rect x="200" y="14" width="120" height="40" class="f3 k" />
+                    <text x="260" y="39" text-anchor="middle" class="h" style="font-size: 14px">
+                      root
+                    </text>
+                    <g class="k">
+                      <line x1="136" y1="104" x2="236" y2="54" />
+                      <line x1="76" y1="200" x2="116" y2="144" />
+                      <line x1="196" y1="200" x2="156" y2="144" />
+                      <line x1="446" y1="200" x2="406" y2="144" />
+                    </g>
+                    <line x1="326" y1="200" x2="366" y2="144" class="hot" />
+                    <line x1="386" y1="104" x2="286" y2="54" class="hot" />
+                    <rect x="74" y="108" width="132" height="40" class="sh" />
+                    <rect x="70" y="104" width="132" height="40" class="f2 k" />
+                    <text x="136" y="129" text-anchor="middle" class="mo">H(c1, c2)</text>
+                    <rect x="324" y="108" width="132" height="40" class="sh" />
+                    <rect x="320" y="104" width="132" height="40" class="f0 k" />
+                    <text x="386" y="129" text-anchor="middle" class="mo">H(c3, c4)</text>
+                    <rect x="34" y="204" width="84" height="38" class="sh" />
+                    <rect x="30" y="200" width="84" height="38" class="f0 k" />
+                    <text x="72" y="224" text-anchor="middle" class="mo">c1</text>
+                    <rect x="154" y="204" width="84" height="38" class="sh" />
+                    <rect x="150" y="200" width="84" height="38" class="f0 k" />
+                    <text x="192" y="224" text-anchor="middle" class="mo">c2</text>
+                    <rect x="284" y="204" width="84" height="38" class="sh" />
+                    <rect x="280" y="200" width="84" height="38" class="f1 k" />
+                    <text x="322" y="224" text-anchor="middle" class="mo">c3 (mine)</text>
+                    <rect x="404" y="204" width="84" height="38" class="sh" />
+                    <rect x="400" y="200" width="84" height="38" class="f2 k" />
+                    <text x="442" y="224" text-anchor="middle" class="mo">c4</text>
+                    <rect x="30" y="262" width="16" height="12" class="f2 k" />
+                    <text x="52" y="272" class="s">sibling in the path (private input)</text>
+                    <rect x="270" y="262" width="16" height="12" class="f1 k" />
+                    <text x="292" y="272" class="s">my leaf (never revealed)</text>
+                  </svg>
+                </div>
+                <figcaption>
+                  <b>Merkle proof for c3.</b> With c4 and H(c1,c2) you can recompute the root along
+                  the highlighted path. The proof does this <i>inside</i> the circuit, so the
+                  verifier sees the root but not the leaf or the path. Lean incremental tree: a node
+                  with no right sibling is carried up unchanged.
+                </figcaption>
+              </figure>
+
+              <figure class="fg" id="circuit">
+                <div class="dgw">
+                  <svg
+                    class="dg"
+                    viewBox="0 0 560 300"
+                    style="min-width: 480px"
+                    role="img"
+                    aria-label="The circuit takes private secret, index and path, and public root, nullifier, topic and signal, and proves they are consistent."
+                  >
+                    <defs>
+                      <marker
+                        id="ah3"
+                        viewBox="0 0 10 10"
+                        refX="9"
+                        refY="5"
+                        markerWidth="7"
+                        markerHeight="7"
+                        orient="auto"
+                      >
+                        <path d="M0,0 L10,5 L0,10 z" class="ahd" />
+                      </marker>
+                    </defs>
+                    <rect x="14" y="14" width="150" height="270" class="sh" />
+                    <rect x="10" y="10" width="150" height="270" class="f1 k" />
+                    <text x="85" y="34" text-anchor="middle" class="h" style="font-size: 13px">
+                      PRIVATE
+                    </text>
+                    <text x="85" y="50" text-anchor="middle" class="ik" style="font-size: 10.5px">
+                      stays on the phone
+                    </text>
+                    <text x="22" y="86" class="mo">secret</text>
+                    <text x="22" y="114" class="mo">index i</text>
+                    <text x="22" y="142" class="mo">depth</text>
+                    <text x="22" y="170" class="mo">pathElements[16]</text>
+                    <text x="22" y="198" class="mo">pathIndices[16]</text>
+                    <rect x="204" y="14" width="168" height="270" class="sh" />
+                    <rect x="200" y="10" width="168" height="270" class="f0 k" />
+                    <text x="284" y="34" text-anchor="middle" class="h" style="font-size: 13px">
+                      CIRCUIT
+                    </text>
+                    <text x="284" y="50" text-anchor="middle" class="s">
+                      lotus_membership.circom
+                    </text>
+                    <text x="212" y="84" class="ik" style="font-size: 10.5px">
+                      1. leaf = Poseidon(s, Poseidon(s, i))
+                    </text>
+                    <text x="212" y="118" class="ik" style="font-size: 10.5px">
+                      2. walk 16 levels; node at
+                    </text>
+                    <text x="226" y="132" class="ik" style="font-size: 10.5px">
+                      depth must equal root
+                    </text>
+                    <text x="212" y="166" class="ik" style="font-size: 10.5px">
+                      3. Poseidon(s, topic)
+                    </text>
+                    <text x="226" y="180" class="ik" style="font-size: 10.5px">
+                      must equal nullifier
+                    </text>
+                    <text x="212" y="214" class="ik" style="font-size: 10.5px">
+                      4. signal² in a constraint,
+                    </text>
+                    <text x="226" y="228" class="ik" style="font-size: 10.5px">
+                      so the answer can't be swapped
+                    </text>
+                    <rect x="412" y="14" width="140" height="270" class="sh" />
+                    <rect x="408" y="10" width="140" height="270" class="f3 k" />
+                    <text x="478" y="34" text-anchor="middle" class="h" style="font-size: 13px">
+                      PUBLIC
+                    </text>
+                    <text x="478" y="50" text-anchor="middle" class="ik" style="font-size: 10.5px">
+                      seen by chaincode
+                    </text>
+                    <text x="420" y="86" class="mo">root</text>
+                    <text x="420" y="114" class="mo">nullifierHash</text>
+                    <text x="420" y="142" class="mo">topic</text>
+                    <text x="420" y="170" class="mo">signalHash</text>
+                    <text x="478" y="250" text-anchor="middle" class="b" style="font-size: 11px">
+                      + proof (3 points)
+                    </text>
+                    <g class="k" marker-end="url(#ah3)">
+                      <line x1="160" y1="145" x2="196" y2="145" />
+                      <line x1="404" y1="145" x2="372" y2="145" />
+                    </g>
+                  </svg>
+                </div>
+                <figcaption>
+                  <b>What the proof says:</b> "I know a secret whose fill commitment is a leaf under
+                  this lot's recorded root, and this nullifier came from the same secret." Nothing
+                  else leaks, not even which leaf.
+                </figcaption>
+              </figure>
+            </div>
+          </section>
+
+          <!-- ================= WHAT'S NEW ================= -->
+          <section class="unit" id="new">
+            <div class="uhead">
+              <span class="num">05</span>
+              <h2>What's new</h2>
+              <p>The two contributions the paper rests on</p>
+            </div>
+
+            <h3 class="sub" id="floor">Contribution 1 · An anonymity floor the ledger enforces</h3>
+            <div class="duo even">
+              <div class="box f-p">
+                <p style="margin-top: 0">
+                  A proof hides its sender among the lot's records and no further. If a lot reached
+                  4 people, a response hides among 4.
+                </p>
+                <p>
+                  So the chaincode <b>refuses any proof whose root covers fewer than 5 records</b>,
+                  and checks this <i>before</i> verifying the proof. A modified app can't skip it,
+                  because it isn't in the app.
+                </p>
+                <p style="margin-bottom: 0">
+                  The phone checks the same rule first. If a lot is too small, or a fill is still
+                  pending, it says so in plain language and sends the patient to their pharmacist.
+                  Five matches the rule LOTUS already uses for regional counts.
+                </p>
+              </div>
+              <div>
+                <div class="tblw">
+                  <table class="t" style="margin-top: 0">
+                    <tr>
+                      <th>Enrolled share of a lot's packs</th>
+                      <th class="n">Lots &lt; 5</th>
+                      <th class="n">&lt; 20</th>
+                      <th class="n">&lt; 100</th>
+                    </tr>
+                    <tr>
+                      <td>1%</td>
+                      <td class="n">21.2%</td>
+                      <td class="n">38.5%</td>
+                      <td class="n">72.0%</td>
+                    </tr>
+                    <tr class="hl">
+                      <td>5%</td>
+                      <td class="n">12.8%</td>
+                      <td class="n">20.2%</td>
+                      <td class="n">38.5%</td>
+                    </tr>
+                    <tr>
+                      <td>25%</td>
+                      <td class="n">5.0%</td>
+                      <td class="n">11.8%</td>
+                      <td class="n">20.2%</td>
+                    </tr>
+                    <tr>
+                      <td>100%</td>
+                      <td class="n">2.3%</td>
+                      <td class="n">5.0%</td>
+                      <td class="n">12.8%</td>
+                    </tr>
+                  </table>
+                </div>
+                <p class="small">
+                  642 FDA prescription recalls naming one lot with a pack count. Median lot: 4,058
+                  packs; smallest tenth: 50 or fewer. While enrolment is low, many lots would give a
+                  response almost no cover. That's the evidence for the floor.
+                </p>
+              </div>
+            </div>
+
+            <h3 class="sub" id="twophase">Contribution 2 · Two-phase accumulation</h3>
+            <figure class="fg">
+              <div class="dgw">
+                <svg
+                  class="dg"
+                  viewBox="0 0 1080 360"
+                  style="min-width: 820px"
+                  role="img"
+                  aria-label="Before: three pharmacies all write the lot's tree key in one block, so two fail with read conflicts. After: each writes its own pending key, and a seal folds them into the tree later."
+                >
+                  <defs>
+                    <marker
+                      id="ah4"
+                      viewBox="0 0 10 10"
+                      refX="9"
+                      refY="5"
+                      markerWidth="7"
+                      markerHeight="7"
+                      orient="auto"
+                    >
+                      <path d="M0,0 L10,5 L0,10 z" class="ahd" />
+                    </marker>
+                  </defs>
+                  <rect x="10" y="8" width="510" height="340" class="fb k" />
+                  <rect x="560" y="8" width="510" height="340" class="fb k" />
+                  <rect x="10" y="8" width="510" height="34" class="f2 k" />
+                  <text x="265" y="31" text-anchor="middle" class="h" style="font-size: 15px">
+                    BEFORE · one phase
+                  </text>
+                  <rect x="560" y="8" width="510" height="34" class="f4 k" />
+                  <text x="815" y="31" text-anchor="middle" class="h" style="font-size: 15px">
+                    AFTER · two phases
+                  </text>
+                  <rect x="38" y="76" width="130" height="44" class="sh" />
+                  <rect x="34" y="72" width="130" height="44" class="f6 k" />
+                  <text x="99" y="99" text-anchor="middle" class="b">Pharmacy A</text>
+                  <rect x="38" y="166" width="130" height="44" class="sh" />
+                  <rect x="34" y="162" width="130" height="44" class="f6 k" />
+                  <text x="99" y="189" text-anchor="middle" class="b">Pharmacy B</text>
+                  <rect x="38" y="256" width="130" height="44" class="sh" />
+                  <rect x="34" y="252" width="130" height="44" class="f6 k" />
+                  <text x="99" y="279" text-anchor="middle" class="b">Pharmacy C</text>
+                  <rect x="344" y="156" width="150" height="62" class="sh" />
+                  <rect x="340" y="152" width="150" height="62" class="f1 k" />
+                  <text x="415" y="178" text-anchor="middle" class="mo">tree:&lt;lot&gt;</text>
+                  <text x="415" y="198" text-anchor="middle" class="ik" style="font-size: 10.5px">
+                    one shared key
+                  </text>
+                  <g class="k" marker-end="url(#ah4)">
+                    <line x1="164" y1="94" x2="336" y2="168" />
+                    <line x1="164" y1="184" x2="336" y2="184" />
+                    <line x1="164" y1="274" x2="336" y2="200" />
+                  </g>
+                  <text x="250" y="116" text-anchor="middle" class="b">✓ first one wins</text>
+                  <text x="250" y="176" text-anchor="middle" class="bad">✗ MVCC conflict</text>
+                  <text x="250" y="258" text-anchor="middle" class="bad">✗ MVCC conflict</text>
+                  <text x="265" y="330" text-anchor="middle" class="b">
+                    ≈ 1 fill per block per lot · 214 of 240 rejected
+                  </text>
+                  <rect x="584" y="76" width="120" height="44" class="sh" />
+                  <rect x="580" y="72" width="120" height="44" class="f6 k" />
+                  <text x="640" y="99" text-anchor="middle" class="b">Pharmacy A</text>
+                  <rect x="584" y="166" width="120" height="44" class="sh" />
+                  <rect x="580" y="162" width="120" height="44" class="f6 k" />
+                  <text x="640" y="189" text-anchor="middle" class="b">Pharmacy B</text>
+                  <rect x="584" y="256" width="120" height="44" class="sh" />
+                  <rect x="580" y="252" width="120" height="44" class="f6 k" />
+                  <text x="640" y="279" text-anchor="middle" class="b">Pharmacy C</text>
+                  <rect x="730" y="72" width="126" height="44" class="f0 k" />
+                  <text x="793" y="99" text-anchor="middle" class="mo" style="font-size: 11px">
+                    pending:…:cA
+                  </text>
+                  <rect x="730" y="162" width="126" height="44" class="f0 k" />
+                  <text x="793" y="189" text-anchor="middle" class="mo" style="font-size: 11px">
+                    pending:…:cB
+                  </text>
+                  <rect x="730" y="252" width="126" height="44" class="f0 k" />
+                  <text x="793" y="279" text-anchor="middle" class="mo" style="font-size: 11px">
+                    pending:…:cC
+                  </text>
+                  <rect x="914" y="156" width="140" height="62" class="sh" />
+                  <rect x="910" y="152" width="140" height="62" class="f1 k" />
+                  <text x="980" y="178" text-anchor="middle" class="mo">tree:&lt;lot&gt;</text>
+                  <text x="980" y="198" text-anchor="middle" class="ik" style="font-size: 10.5px">
+                    sorted append
+                  </text>
+                  <g class="k" marker-end="url(#ah4)">
+                    <line x1="700" y1="94" x2="726" y2="94" />
+                    <line x1="700" y1="184" x2="726" y2="184" />
+                    <line x1="700" y1="274" x2="726" y2="274" />
+                    <path d="M856 94 H880 V170 H906" />
+                    <path d="M856 184 H906" />
+                    <path d="M856 274 H880 V200 H906" />
+                  </g>
+                  <rect x="866" y="120" width="96" height="22" class="f3 k" />
+                  <text x="914" y="135" text-anchor="middle" class="b" style="font-size: 11px">
+                    seal · 2 s
+                  </text>
+                  <text x="815" y="330" text-anchor="middle" class="b">
+                    no shared key · 8.07 fills/s · 0 of 160 failed
+                  </text>
+                </svg>
+              </div>
+              <figcaption>
+                <b>The difference is one key.</b> Fabric marks a transaction invalid if a key it
+                read changed earlier in the same block. Before, every fill read and wrote the lot's
+                tree key. Now a fill writes only keys of its own, and the seal reads each named fill
+                directly rather than by range scan, because Fabric re-runs range scans at validation
+                and a late arrival would break the seal.
+              </figcaption>
+            </figure>
+            <div class="tblw" style="margin-top: 16px">
+              <table class="t">
+                <tr>
+                  <th>Pharmacies on one lot</th>
+                  <th class="n">Send rate</th>
+                  <th class="n">Fills/s, one phase</th>
+                  <th class="n">Fills/s, two phases</th>
+                  <th class="n">Failed, two phases</th>
+                </tr>
+                <tr>
+                  <td>4</td>
+                  <td class="n">4 TPS</td>
+                  <td class="n">0.5</td>
+                  <td class="n">2.59</td>
+                  <td class="n">28 of 80</td>
+                </tr>
+                <tr>
+                  <td>4</td>
+                  <td class="n">8 TPS</td>
+                  <td class="n">0.82</td>
+                  <td class="n">3.19</td>
+                  <td class="n">96 of 160</td>
+                </tr>
+                <tr>
+                  <td>10</td>
+                  <td class="n">4 TPS</td>
+                  <td class="n">not measured</td>
+                  <td class="n">4.31</td>
+                  <td class="n">0 of 80</td>
+                </tr>
+                <tr class="hl">
+                  <td>10</td>
+                  <td class="n">8 TPS</td>
+                  <td class="n">not measured</td>
+                  <td class="n">8.07</td>
+                  <td class="n">0 of 160</td>
+                </tr>
+              </table>
+            </div>
+            <p class="small">
+              All 430 fills in the ten-pharmacy run were sealed, with no failed seal. The new limit
+              is about one fill per pharmacy per block, because each fill still updates that
+              pharmacy's own stock record. Real traffic is about 18 prescription forms per pharmacy
+              per hour.
+            </p>
+
+            <h3 class="sub" id="pertree">The alternative that was rejected</h3>
+            <figure class="fg">
+              <div class="dgw">
+                <svg
+                  class="dg"
+                  viewBox="0 0 1000 250"
+                  style="min-width: 760px"
+                  role="img"
+                  aria-label="One tree for the whole lot hides a proof among all 12 recipients. One tree per pharmacy also avoids conflicts, but a proof reveals its pharmacy's tree and hides among only 4."
+                >
+                  <rect x="10" y="8" width="470" height="232" class="fb k" />
+                  <rect x="520" y="8" width="470" height="232" class="fb k" />
+                  <rect x="10" y="8" width="470" height="32" class="f4 k" />
+                  <text x="245" y="30" text-anchor="middle" class="h" style="font-size: 14px">
+                    LOTUS · one tree per lot
+                  </text>
+                  <rect x="520" y="8" width="470" height="32" class="f2 k" />
+                  <text x="755" y="30" text-anchor="middle" class="h" style="font-size: 14px">
+                    Rejected · one tree per pharmacy
+                  </text>
+                  <rect x="194" y="62" width="100" height="34" class="f3 k" />
+                  <text x="244" y="84" text-anchor="middle" class="b">lot root</text>
+                  <g class="k">
+                    <line x1="244" y1="96" x2="244" y2="122" />
+                    <line x1="53" y1="122" x2="405" y2="122" />
+                    <line x1="53" y1="122" x2="53" y2="134" />
+                    <line x1="85" y1="122" x2="85" y2="134" />
+                    <line x1="117" y1="122" x2="117" y2="134" />
+                    <line x1="149" y1="122" x2="149" y2="134" />
+                    <line x1="181" y1="122" x2="181" y2="134" />
+                    <line x1="213" y1="122" x2="213" y2="134" />
+                    <line x1="245" y1="122" x2="245" y2="134" />
+                    <line x1="277" y1="122" x2="277" y2="134" />
+                    <line x1="309" y1="122" x2="309" y2="134" />
+                    <line x1="341" y1="122" x2="341" y2="134" />
+                    <line x1="373" y1="122" x2="373" y2="134" />
+                    <line x1="405" y1="122" x2="405" y2="134" />
+                  </g>
+                  <rect x="40" y="134" width="26" height="26" class="f6 k" />
+                  <rect x="72" y="134" width="26" height="26" class="f1 k" />
+                  <rect x="104" y="134" width="26" height="26" class="f5 k" />
+                  <rect x="136" y="134" width="26" height="26" class="f6 k" />
+                  <rect x="168" y="134" width="26" height="26" class="f5 k" />
+                  <rect x="200" y="134" width="26" height="26" class="f1 k" />
+                  <rect x="232" y="134" width="26" height="26" class="f1 k" />
+                  <rect x="264" y="134" width="26" height="26" class="f6 k" />
+                  <rect x="296" y="134" width="26" height="26" class="f5 k" />
+                  <rect x="328" y="134" width="26" height="26" class="f6 k" />
+                  <rect x="360" y="134" width="26" height="26" class="f1 k" />
+                  <rect x="392" y="134" width="26" height="26" class="f5 k" />
+                  <text x="245" y="186" text-anchor="middle" class="b">
+                    leaves from A, B, C mixed (sorted by commitment)
+                  </text>
+                  <text x="245" y="220" text-anchor="middle" class="h" style="font-size: 15px">
+                    proof hides among 12
+                  </text>
+                  <rect x="562" y="62" width="100" height="34" class="f6 k" />
+                  <text x="612" y="84" text-anchor="middle" class="b">root A</text>
+                  <rect x="706" y="62" width="100" height="34" class="f1 k" />
+                  <text x="756" y="84" text-anchor="middle" class="b">root B</text>
+                  <rect x="850" y="62" width="100" height="34" class="f5 k" />
+                  <text x="900" y="84" text-anchor="middle" class="b">root C</text>
+                  <g class="k">
+                    <line x1="612" y1="96" x2="612" y2="130" />
+                    <line x1="756" y1="96" x2="756" y2="128" />
+                    <line x1="900" y1="96" x2="900" y2="130" />
+                  </g>
+                  <rect x="564" y="134" width="22" height="26" class="f6 k" />
+                  <rect x="588" y="134" width="22" height="26" class="f6 k" />
+                  <rect x="612" y="134" width="22" height="26" class="f6 k" />
+                  <rect x="636" y="134" width="22" height="26" class="f6 k" />
+                  <rect x="708" y="134" width="22" height="26" class="f1 k" />
+                  <rect x="732" y="134" width="22" height="26" class="f1 k" />
+                  <rect x="756" y="134" width="22" height="26" class="f1 k" />
+                  <rect x="780" y="134" width="22" height="26" class="f1 k" />
+                  <rect x="852" y="134" width="22" height="26" class="f5 k" />
+                  <rect x="876" y="134" width="22" height="26" class="f5 k" />
+                  <rect x="900" y="134" width="22" height="26" class="f5 k" />
+                  <rect x="924" y="134" width="22" height="26" class="f5 k" />
+                  <rect x="700" y="56" width="112" height="112" class="hot" />
+                  <text x="755" y="186" text-anchor="middle" class="b">
+                    the root in a proof names the pharmacy
+                  </text>
+                  <text x="755" y="220" text-anchor="middle" class="h" style="font-size: 15px">
+                    proof hides among 4
+                  </text>
+                  <rect x="40" y="246" width="0" height="0" />
+                </svg>
+              </div>
+              <figcaption>
+                <b>Both designs remove the conflicts; only one keeps the crowd.</b> Colours are
+                pharmacies A, B and C. A proof publishes the root it was made against. With
+                per-pharmacy trees that root tells everyone which pharmacy served the sender, so the
+                anonymity set shrinks to that pharmacy's patients. Two-phase accumulation keeps the
+                whole lot as the crowd.
+              </figcaption>
+            </figure>
+          </section>
+
+          <!-- ================= RESULTS ================= -->
+          <section class="unit" id="results">
+            <div class="uhead">
+              <span class="num">06</span>
+              <h2>Results</h2>
+              <p>Correctness, real recalls, performance, attacks and real-world data</p>
+            </div>
+
+            <h3 class="sub" id="replay">Recall replay on 200 real FDA recalls</h3>
+            <div class="tblw">
+              <table class="t">
+                <tr>
+                  <th>Method</th>
+                  <th class="n">Lost phones</th>
+                  <th class="n">Wrong scans</th>
+                  <th class="n">Precision</th>
+                  <th class="n">Sensitivity</th>
+                  <th class="n">Accuracy</th>
+                </tr>
+                <tr>
+                  <td>Product-code matching</td>
+                  <td class="n">5%</td>
+                  <td class="n">0.5%</td>
+                  <td class="n">48.6%</td>
+                  <td class="n">97.9%</td>
+                  <td class="n">49.1%</td>
+                </tr>
+                <tr class="hl">
+                  <td>LOTUS</td>
+                  <td class="n">5%</td>
+                  <td class="n">0.5%</td>
+                  <td class="n">99.8%</td>
+                  <td class="n">98.7%</td>
+                  <td class="n">99.3%</td>
+                </tr>
+                <tr>
+                  <td>LOTUS + existing channels</td>
+                  <td class="n">5%</td>
+                  <td class="n">0.5%</td>
+                  <td class="n">99.8%</td>
+                  <td class="n">100.0%</td>
+                  <td class="n">99.9%</td>
+                </tr>
+                <tr>
+                  <td>Product-code matching</td>
+                  <td class="n">20%</td>
+                  <td class="n">2%</td>
+                  <td class="n">48.4%</td>
+                  <td class="n">98.1%</td>
+                  <td class="n">48.9%</td>
+                </tr>
+                <tr class="hl">
+                  <td>LOTUS</td>
+                  <td class="n">20%</td>
+                  <td class="n">2%</td>
+                  <td class="n">99.2%</td>
+                  <td class="n">95.5%</td>
+                  <td class="n">97.5%</td>
+                </tr>
+                <tr>
+                  <td>LOTUS + existing channels</td>
+                  <td class="n">20%</td>
+                  <td class="n">2%</td>
+                  <td class="n">99.2%</td>
+                  <td class="n">99.9%</td>
+                  <td class="n">99.6%</td>
+                </tr>
+              </table>
+            </div>
+            <div class="grid g3">
+              <div class="note">
+                <b class="k">Real</b>Which lots each recall covered (FDA reports), lot structure,
+                and pharmacy volumes. Wrong scans are written to the ledger as wrong records; lost
+                phones go through the real restore path.
+              </div>
+              <div class="note">
+                <b class="k">Simulated</b>150 patients per recall, 1–6 fills each, 12 equal lots per
+                product, guardians recover 80% of lost phones, product-code finds 85% of fills.
+              </div>
+              <div class="note">
+                <b class="k">Read carefully</b>The win is precision, not sensitivity. Sensitivity
+                assumes every patient is enrolled. With 6 or 24 lots per product, product-code
+                precision moves 66.0%–33.8%; LOTUS stays 99.8%. With no failures injected, LOTUS
+                scores exactly 100%.
+              </div>
+            </div>
+
+            <h3 class="sub" id="perf">Performance (Caliper, one laptop, 1-second blocks)</h3>
+            <div class="duo even">
+              <div class="tblw">
+                <table class="t" style="margin-top: 0">
+                  <tr>
+                    <th>Operation</th>
+                    <th class="n">Sustained</th>
+                    <th class="n">p95</th>
+                  </tr>
+                  <tr>
+                    <td>Recall check, one lot</td>
+                    <td class="n">800 TPS</td>
+                    <td class="n">8 ms</td>
+                  </tr>
+                  <tr>
+                    <td>Register a lot</td>
+                    <td class="n">200 TPS</td>
+                    <td class="n">141 ms</td>
+                  </tr>
+                  <tr>
+                    <td>Dispense, separate lots</td>
+                    <td class="n">100 TPS</td>
+                    <td class="n">224 ms</td>
+                  </tr>
+                  <tr>
+                    <td>Dispense, 25-fill batch</td>
+                    <td class="n">≈ 51 fills/s</td>
+                    <td class="n">1581 ms</td>
+                  </tr>
+                  <tr>
+                    <td>Shared lot, 4 pharmacies</td>
+                    <td class="n">≈ 3 TPS</td>
+                    <td class="n">1050 ms</td>
+                  </tr>
+                  <tr>
+                    <td>Shared lot, 10 pharmacies</td>
+                    <td class="n">8 TPS</td>
+                    <td class="n">1090 ms</td>
+                  </tr>
+                  <tr>
+                    <td>Public feed, 221 lots</td>
+                    <td class="n">80 TPS</td>
+                    <td class="n">26 ms</td>
+                  </tr>
+                  <tr>
+                    <td>Public feed, 9001 lots</td>
+                    <td class="n">4 TPS</td>
+                    <td class="n">1750 ms</td>
+                  </tr>
+                </table>
+              </div>
+              <div>
+                <div class="tblw">
+                  <table class="t" style="margin-top: 0">
+                    <tr>
+                      <th>Test suite</th>
+                      <th class="n">Tests</th>
+                      <th>Runs against</th>
+                    </tr>
+                    <tr>
+                      <td>Rule engine</td>
+                      <td class="n">49</td>
+                      <td>Engine, with real proofs</td>
+                    </tr>
+                    <tr>
+                      <td>Zero knowledge</td>
+                      <td class="n">16</td>
+                      <td>Real circuit and prover</td>
+                    </tr>
+                    <tr>
+                      <td>Chaincode</td>
+                      <td class="n">10</td>
+                      <td>The Fabric contract</td>
+                    </tr>
+                    <tr>
+                      <td>API</td>
+                      <td class="n">36</td>
+                      <td>HTTP API, local ledger</td>
+                    </tr>
+                    <tr>
+                      <td>Web</td>
+                      <td class="n">171</td>
+                      <td>Components, client logic</td>
+                    </tr>
+                    <tr>
+                      <td>Live Fabric</td>
+                      <td class="n">11</td>
+                      <td>Running network, Gateway + FireFly</td>
+                    </tr>
+                    <tr>
+                      <td>Browser journeys</td>
+                      <td class="n">3</td>
+                      <td>Every role, real UI</td>
+                    </tr>
+                  </table>
+                </div>
+                <p class="small">
+                  One test records every ledger key two fills at different pharmacies read and
+                  write, and confirms they share none. The feed was 4.95 MB (≈ 1.0 MB compressed)
+                  after the full benchmark.
+                </p>
+              </div>
+            </div>
+
+            <h3 class="sub" id="redteam">Red-team simulations</h3>
+            <div class="tblw">
+              <table class="t">
+                <tr>
+                  <th>Attack</th>
+                  <th>Result</th>
+                  <th>Finding</th>
+                </tr>
+                <tr>
+                  <td>Link two fills of one patient</td>
+                  <td><b>Resisted</b></td>
+                  <td>Best classifier 51.0%, against 50% for guessing</td>
+                </tr>
+                <tr>
+                  <td>Match a counter visit by timing</td>
+                  <td><b>Residual risk</b></td>
+                  <td>
+                    64.5% of instant fills are unique in time at NHS volumes; 1.7% with 15-minute
+                    batches
+                  </td>
+                </tr>
+                <tr>
+                  <td>Identify a rare drug in a small region</td>
+                  <td><b>Mitigated</b></td>
+                  <td>Cells under 5 hidden, none recoverable by subtraction</td>
+                </tr>
+                <tr>
+                  <td>Pharmacy + prescriber pool guardian shares</td>
+                  <td><b>Trust boundary</b></td>
+                  <td>Only works if the patient names both as guardians</td>
+                </tr>
+                <tr>
+                  <td>One patient files many reports</td>
+                  <td><b>Resisted</b></td>
+                  <td>Second proof shares a nullifier and is refused</td>
+                </tr>
+                <tr>
+                  <td>Regulator view leaks an identifier</td>
+                  <td><b>Resisted</b></td>
+                  <td>None in 73 fields inspected</td>
+                </tr>
+              </table>
+            </div>
+
+            <h3 class="sub" id="realdata">Real-world data</h3>
+            <div class="grid g2">
+              <figure class="fg">
+                <img
+                  src="shots/fig-anonymity.webp"
+                  alt="Share of recalled lots below the anonymity floor by enrolment level"
+                  loading="lazy"
+                  style="
+                    display: block;
+                    width: 100%;
+                    height: auto;
+                    background: #fff;
+                    border: 2px solid var(--line);
+                  "
+                />
+                <figcaption>
+                  <b>Recalled lots below the floor, by enrolment.</b> From 642 FDA single-lot
+                  recalls with pack counts.
+                </figcaption>
+              </figure>
+              <figure class="fg">
+                <img
+                  src="shots/fig-timing.webp"
+                  alt="Share of fills identifiable by timing at real NHS pharmacy volumes"
+                  loading="lazy"
+                  style="
+                    display: block;
+                    width: 100%;
+                    height: auto;
+                    background: #fff;
+                    border: 2px solid var(--line);
+                  "
+                />
+                <figcaption>
+                  <b>Timing risk at real volumes.</b> 11,092 NHS pharmacies, median 17.6 forms per
+                  open hour. A quiet pharmacy needs ≈ 36-minute batches to stay under 1%.
+                </figcaption>
+              </figure>
+            </div>
+            <div class="tblw" style="margin-top: 16px">
+              <table class="t">
+                <tr>
+                  <th>Source</th>
+                  <th>Used for</th>
+                  <th>Key number</th>
+                </tr>
+                <tr>
+                  <td>FDA drug recall reports (openFDA)</td>
+                  <td>Lots per recall; packs in a recalled lot</td>
+                  <td>Median 2 lots per recall; parser right on 55 of 60 hand-checked</td>
+                </tr>
+                <tr>
+                  <td>NHS England pharmacy dispensing</td>
+                  <td>Real dispensing volume per pharmacy</td>
+                  <td>12 months, 11,092 pharmacies</td>
+                </tr>
+                <tr>
+                  <td>MHRA recall notices</td>
+                  <td>How often a recall reaches patients</td>
+                  <td>8 of 107 (7.5%) at patient level</td>
+                </tr>
+              </table>
+            </div>
+            <p class="small">
+              Every file's address, retrieval date and checksum is in
+              <code>research/real-world-reports/SOURCES.json</code>.
+            </p>
+          </section>
+
+          <!-- ================= QUESTIONS ================= -->
+          <section class="unit" id="questions">
+            <div class="uhead">
+              <span class="num">07</span>
+              <h2>Common questions</h2>
+              <p>The questions people ask most, answered in two or three lines</p>
+            </div>
+            <div class="qa">
+              <article class="q h-p">
+                <header><span class="tag dark">Design</span></header>
+                <h4>Why Fabric and not Ethereum?</h4>
+                <div class="ans">
+                  Participants are known licensed organizations, supply data shouldn't be public,
+                  and patients shouldn't pay fees. The trade-off is trust in a consortium: outsiders
+                  can't verify the ledger themselves. Medicine supply already runs through
+                  regulators, so that's acceptable.
+                </div>
+              </article>
+              <article class="q h-p">
+                <header><span class="tag dark">Privacy</span></header>
+                <h4>How does the regulator recall without knowing who's affected?</h4>
+                <div class="ans">
+                  The ledger holds only commitments against lots. The regulator publishes the
+                  recall; each phone matches the public feed locally. Responses arrive through one
+                  relay identity as ZK proofs, so the regulator learns counts, not people.
+                </div>
+              </article>
+              <article class="q h-p">
+                <header><span class="tag dark">Privacy</span></header>
+                <h4>Why commitments, not a pseudonymous patient ID?</h4>
+                <div class="ans">
+                  A pseudonym links all of a patient's fills into a profile. Commitments use a
+                  different index each fill, so they can't be linked; the best classifier in the red
+                  team managed 51.0%, basically a coin flip.
+                </div>
+              </article>
+              <article class="q h-o">
+                <header><span class="tag dark">Security</span></header>
+                <h4>What stops one patient responding 100 times?</h4>
+                <div class="ans">
+                  The nullifier, <code>Poseidon(secret, topic)</code>. Same patient + same recall
+                  always gives the same value, which the chaincode stores. A repeat is refused, even
+                  though nobody knows who sent either.
+                </div>
+              </article>
+              <article class="q h-o">
+                <header><span class="tag dark">Security</span></header>
+                <h4>Can someone fake a proof?</h4>
+                <div class="ans">
+                  Not without a real secret under a recorded root, by Groth16 soundness. One caveat:
+                  the trusted setup was local, and whoever kept its randomness could forge proofs.
+                  Production needs a public multi-party ceremony.
+                </div>
+              </article>
+              <article class="q h-g">
+                <header><span class="tag dark">Contribution</span></header>
+                <h4>What is the anonymity floor and why 5?</h4>
+                <div class="ans">
+                  A proof hides among the lot's records only. The chaincode refuses roots covering
+                  fewer than 5, before verifying. Five matches the regional suppression rule. Limit:
+                  it counts records, not people.
+                </div>
+              </article>
+              <article class="q h-g">
+                <header><span class="tag dark">Contribution</span></header>
+                <h4>Why a separate seal transaction?</h4>
+                <div class="ans">
+                  Fabric rejects a transaction if a key it read changed in the same block. With one
+                  tree key per lot, pharmacies sharing a lot collided: 214 of 240 fills rejected.
+                  Writing a pending key per fill and sealing later gave 8.07 fills/s, 0 failed, with
+                  10 pharmacies.
+                </div>
+              </article>
+              <article class="q h-g">
+                <header><span class="tag dark">Contribution</span></header>
+                <h4>Why not one tree per pharmacy?</h4>
+                <div class="ans">
+                  It also removes conflicts, but the root in a proof would reveal the pharmacy,
+                  shrinking the crowd to its patients. One tree per lot keeps everyone who got the
+                  lot as the crowd.
+                </div>
+              </article>
+              <article class="q h-v">
+                <header><span class="tag dark">Choice</span></header>
+                <h4>Why Poseidon and not SHA-256?</h4>
+                <div class="ans">
+                  The proof must recompute the hash inside the circuit. SHA-256 costs hundreds of
+                  times more constraints there; Poseidon is designed for it, which keeps proving
+                  fast enough for a phone.
+                </div>
+              </article>
+              <article class="q h-v">
+                <header><span class="tag dark">Usability</span></header>
+                <h4>What if the patient loses their phone?</h4>
+                <div class="ans">
+                  2-of-3 Shamir shares with guardians plus an encrypted backup. A new browser with
+                  two shares recovers the secret, then recomputes commitments until 20 misses in a
+                  row to find later fills.
+                </div>
+              </article>
+              <article class="q h-y">
+                <header><span class="tag dark">Evaluation</span></header>
+                <h4>How did you measure accuracy without patient data?</h4>
+                <div class="ans">
+                  Replayed 200 real FDA recalls through the real engine and the app's matching code,
+                  with simulated patients and injected failures. Recalls and lot structure are real;
+                  who received what and the failure rates are assumptions, and the report says so.
+                </div>
+              </article>
+              <article class="q h-y">
+                <header><span class="tag dark">Limits</span></header>
+                <h4>Can the pharmacy still identify the patient?</h4>
+                <div class="ans">
+                  Yes, it saw them at the counter. LOTUS stops that becoming a shared, searchable
+                  registry. Timing could link a fill to a visit, so batching fills is the
+                  mitigation, especially at quiet pharmacies.
+                </div>
+              </article>
+            </div>
+          </section>
+
+          <!-- ================= LIMITS ================= -->
+          <section class="unit" id="limits">
+            <div class="uhead">
+              <span class="num">08</span>
+              <h2>Limits &amp; future work</h2>
+              <p>Where it stops, said plainly</p>
+            </div>
+            <div class="grid g4" style="margin-top: 20px">
+              <div class="box">
+                <h3>Pharmacy knows</h3>
+                <p>
+                  A pharmacist sees the patient and the lot. LOTUS can't erase that, only keep it
+                  from becoming a registry.
+                </p>
+              </div>
+              <div class="box">
+                <h3>Records ≠ people</h3>
+                <p>
+                  One patient with five fills looks like five records. A dishonest pharmacy could
+                  pad a lot, at the cost of real permits and stock.
+                </p>
+              </div>
+              <div class="box">
+                <h3>Small lots stay small</h3>
+                <p>
+                  Dispensing stops at recall, so a lot under 5 can never get anonymous responses.
+                  The app sends them to the pharmacist.
+                </p>
+              </div>
+              <div class="box">
+                <h3>Timing</h3>
+                <p>
+                  Instant submits can be matched to visits. Batching fixes it; quiet pharmacies need
+                  it most.
+                </p>
+              </div>
+              <div class="box">
+                <h3>Relay metadata</h3>
+                <p>
+                  The relay sees each request's address, time and size. No anonymizing network is
+                  included.
+                </p>
+              </div>
+              <div class="box">
+                <h3>Guardian collusion</h3>
+                <p>
+                  Pharmacist + prescriber as two guardians can recover the secret. One family
+                  guardian removes the risk.
+                </p>
+              </div>
+              <div class="box">
+                <h3>App must be open</h3>
+                <p>
+                  Matching runs only while the app is open, so LOTUS supplements recall channels
+                  rather than replacing them.
+                </p>
+              </div>
+              <div class="box">
+                <h3>Single host</h3>
+                <p><code>cryptogen</code> identities, one orderer, local trusted setup.</p>
+              </div>
+              <div class="box">
+                <h3>Simulated patients</h3>
+                <p>US and UK data only, no Indian data. Failure rates are assumed, not measured.</p>
+              </div>
+              <div class="box">
+                <h3>Feed only grows</h3>
+                <p>
+                  Every phone downloads every leaf and root: ≈ 1 MB compressed after the benchmark.
+                </p>
+              </div>
+              <div class="box">
+                <h3>Phone proving untested</h3>
+                <p>
+                  2.8 s is a desktop-browser figure. Translations (HI, KN, TE) await native review.
+                </p>
+              </div>
+              <div class="box">
+                <h3>Novelty search open</h3>
+                <p>
+                  OpenAlex, Crossref and web found nothing combining these parts. IEEE Xplore,
+                  Scopus, ACM and patents still to check.
+                </p>
+              </div>
+            </div>
+            <h3 class="sub">Future work</h3>
+            <div class="tblw">
+              <table class="t">
+                <tr>
+                  <th>#</th>
+                  <th>Next step</th>
+                  <th>Fixes</th>
+                </tr>
+                <tr>
+                  <td>1</td>
+                  <td>Respond across several lots of one recall</td>
+                  <td>Small lots blocking anonymous responses</td>
+                </tr>
+                <tr>
+                  <td>2</td>
+                  <td>Incremental feed</td>
+                  <td>Every phone downloading everything</td>
+                </tr>
+                <tr>
+                  <td>3</td>
+                  <td>Measure wrong-scan rates in real pharmacies</td>
+                  <td>Assumed failure rates</td>
+                </tr>
+                <tr>
+                  <td>4</td>
+                  <td>Proving time on low-end phones</td>
+                  <td>Desktop-only timing</td>
+                </tr>
+                <tr>
+                  <td>5</td>
+                  <td>Usability study with pharmacists and patients</td>
+                  <td>Adoption, the hardest part</td>
+                </tr>
+                <tr>
+                  <td>6</td>
+                  <td>Public trusted setup on independent organizations</td>
+                  <td>Local setup and single host</td>
+                </tr>
+              </table>
+            </div>
+          </section>
+
+          <!-- ================= RUN ================= -->
+          <section class="unit" id="run">
+            <div class="uhead">
+              <span class="num">09</span>
+              <h2>Code map &amp; commands</h2>
+              <p>Where things live and how to run them</p>
+            </div>
+            <div class="duo even" style="margin-top: 20px">
+              <div class="tblw">
+                <table class="t" style="margin-top: 0">
+                  <tr>
+                    <th>Path</th>
+                    <th>Contents</th>
+                  </tr>
+                  <tr>
+                    <td><code>packages/domain</code></td>
+                    <td>
+                      Every rule. Floor in <code>commands/signals.ts</code>, seal in
+                      <code>commands/seal.ts</code>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td><code>packages/zk</code></td>
+                    <td>Circuit, proving files, Merkle tree, commitments, Shamir</td>
+                  </tr>
+                  <tr>
+                    <td><code>chaincode</code></td>
+                    <td>Thin Fabric contract around the engine</td>
+                  </tr>
+                  <tr>
+                    <td><code>apps/api</code></td>
+                    <td>
+                      Express: auth, commands, relay, sealer (<code>services/sealer.ts</code>),
+                      adapters
+                    </td>
+                  </tr>
+                  <tr>
+                    <td><code>apps/web</code></td>
+                    <td>Console, patient PWA (EN/HI/KN/TE), guardian vault, /verify</td>
+                  </tr>
+                  <tr>
+                    <td><code>network</code></td>
+                    <td>Docker Compose network + lifecycle CLI</td>
+                  </tr>
+                  <tr>
+                    <td><code>bench</code></td>
+                    <td>Caliper workloads</td>
+                  </tr>
+                  <tr>
+                    <td><code>research</code></td>
+                    <td>Red team, FDA/NHS/MHRA pipeline, recall replay</td>
+                  </tr>
+                  <tr>
+                    <td><code>docs</code></td>
+                    <td><code>REPORT.md</code>, <code>DEMO.md</code>, benchmarks, figures</td>
+                  </tr>
+                </table>
+              </div>
+              <div class="tblw">
+                <table class="t" style="margin-top: 0">
+                  <tr>
+                    <th>Command</th>
+                    <th>Does</th>
+                  </tr>
+                  <tr>
+                    <td><code>npm run demo</code></td>
+                    <td>Seeded story on the local ledger, no Docker</td>
+                  </tr>
+                  <tr>
+                    <td><code>npm run demo -- --fabric</code></td>
+                    <td>Same story on Fabric, FireFly, IPFS (≈ 4 min)</td>
+                  </tr>
+                  <tr>
+                    <td><code>npm run demo:refill</code></td>
+                    <td>New lot + prescription for another rehearsal</td>
+                  </tr>
+                  <tr>
+                    <td><code>npm run demo:phone</code></td>
+                    <td>Open the demo to a phone over Tailscale</td>
+                  </tr>
+                  <tr>
+                    <td><code>npm run network:up</code> / <code>status</code></td>
+                    <td>Start or inspect the Fabric network</td>
+                  </tr>
+                  <tr>
+                    <td><code>npm test</code> · <code>typecheck</code></td>
+                    <td>Unit + API tests · types everywhere</td>
+                  </tr>
+                  <tr>
+                    <td><code>npm run test:e2e</code></td>
+                    <td>3 browser journeys, local ledger</td>
+                  </tr>
+                  <tr>
+                    <td><code>npm run test:fabric</code> · <code>test:e2e:fabric</code></td>
+                    <td>Live network tests · journeys on Fabric</td>
+                  </tr>
+                  <tr>
+                    <td><code>npm run bench</code> · <code>research</code></td>
+                    <td>Caliper · red team and figures</td>
+                  </tr>
+                </table>
+              </div>
+            </div>
+            <div class="note">
+              <b class="k">Demo</b>Run <code>npm run demo</code>, then open
+              <code>http://127.0.0.1:8787</code>. Password for every account:
+              <code>Lotus-demo-passphrase-2026</code>. Pharmacy <code>northside@lotus.test</code> ·
+              regulator <code>authority@lotus.test</code> · auditor
+              <code>reviewer@lotus.test</code> · operator <code>operator@lotus.test</code>. Dispense
+              lot <code>TB23K119</code>, then recall it. Use a private window for staff.
+              <code>docs/DEMO.md</code> walks through the whole story.
+            </div>
+
+            <h3 class="sub" id="glossary">Glossary</h3>
+            <dl class="gloss">
+              <div>
+                <dt>Anonymity floor</dt>
+                <dd>Fewest records (5) a lot's tree must hold before a proof is accepted.</dd>
+              </div>
+              <div>
+                <dt>Anonymity set</dt>
+                <dd>The crowd a proof hides among: the lot's records.</dd>
+              </div>
+              <div>
+                <dt>Chaincode</dt>
+                <dd>Fabric's name for a smart contract.</dd>
+              </div>
+              <div>
+                <dt>Commitment</dt>
+                <dd>
+                  Hash of the secret and a fill number; only the secret's holder recognises it.
+                </dd>
+              </div>
+              <div>
+                <dt>Endorsement</dt>
+                <dd>
+                  A peer's signature on a transaction's result. LOTUS needs both organizations.
+                </dd>
+              </div>
+              <div>
+                <dt>Feed</dt>
+                <dd>
+                  Public lots, recalls, leaves, pending fills and roots that every phone downloads.
+                </dd>
+              </div>
+              <div>
+                <dt>MVCC conflict</dt>
+                <dd>
+                  Fabric rejecting a transaction because a key it read changed before validation.
+                </dd>
+              </div>
+              <div>
+                <dt>Nullifier</dt>
+                <dd>Per-topic hash of the secret, stored to stop a second response.</dd>
+              </div>
+              <div>
+                <dt>Pending fill</dt>
+                <dd>A fill on the ledger not yet sealed into its lot's tree.</dd>
+              </div>
+              <div>
+                <dt>Permit</dt>
+                <dd>A prescription on the ledger, unlocked by a secret the patient holds.</dd>
+              </div>
+              <div>
+                <dt>Poseidon</dt>
+                <dd>A hash designed to be cheap inside zero-knowledge proofs.</dd>
+              </div>
+              <div>
+                <dt>Relay</dt>
+                <dd>One shared API identity that submits every patient's proof.</dd>
+              </div>
+              <div>
+                <dt>Seal</dt>
+                <dd>The transaction that folds pending fills into a lot's tree.</dd>
+              </div>
+              <div>
+                <dt>Signal</dt>
+                <dd>A hash binding the response's content to its proof.</dd>
+              </div>
+              <div>
+                <dt>Topic</dt>
+                <dd>What a nullifier is scoped to: a recall (ack) or a lot (report).</dd>
+              </div>
+              <div>
+                <dt>Transient data</dt>
+                <dd>Chaincode input that is never written into a block.</dd>
+              </div>
+              <div>
+                <dt>Trusted setup</dt>
+                <dd>One-time generation of Groth16's proving and verification keys.</dd>
+              </div>
+              <div>
+                <dt>World state</dt>
+                <dd>Fabric's current value for every key.</dd>
+              </div>
+            </dl>
+          </section>
+
+          <!-- ================= REFERENCES ================= -->
+          <section class="unit" id="refs">
+            <div class="uhead">
+              <span class="num">10</span>
+              <h2>References</h2>
+              <p>Every publication and dataset the report cites, with how LOTUS uses each</p>
+            </div>
+
+            <h3 class="sub">How they fit together</h3>
+            <div class="tblw">
+              <table class="t">
+                <tr>
+                  <th>Role</th>
+                  <th>References</th>
+                  <th>What LOTUS takes from them</th>
+                </tr>
+                <tr>
+                  <td><b>The problem</b></td>
+                  <td>[1], [10]</td>
+                  <td>Recalls rarely reach patients, because the dispensed lot isn't recorded</td>
+                </tr>
+                <tr>
+                  <td><b>Prior systems</b></td>
+                  <td>[2], [3], [4]</td>
+                  <td>
+                    Blockchain traceability and recall that stops before the patient: the gap LOTUS
+                    fills
+                  </td>
+                </tr>
+                <tr>
+                  <td><b>Borrowed techniques</b></td>
+                  <td>[5], [6], [7]</td>
+                  <td>
+                    Nullifiers from anonymous payments; on-device matching from contact and presence
+                    tracing
+                  </td>
+                </tr>
+                <tr>
+                  <td><b>Evaluation data</b></td>
+                  <td>[8], [9], [10]</td>
+                  <td>Real recall structure, real dispensing volume, real recall depth</td>
+                </tr>
+              </table>
+            </div>
+
+            <h3 class="sub">Publications</h3>
+            <div class="refs">
+              <article class="q h-p">
+                <header>
+                  <span class="refn">[1]</span><span class="tag">Problem evidence</span>
+                </header>
+                <h4>
+                  Automating Individualized Notification of Drug Recalls to Patients: Complex
+                  Challenges and Qualitative Evaluation
+                </h4>
+                <div class="who">Gadgil MD, et al. · <i>JMIRx Med</i></div>
+                <div class="use">
+                  <b>In LOTUS</b>The core motivation. They built automatic patient recall alerts at
+                  a large health system but couldn't deploy them, because nothing traced a
+                  prescription to the lot a community pharmacy actually dispensed.
+                </div>
+                <span class="link"
+                  ><a href="https://doi.org/10.2196/68345" target="_blank" rel="noopener"
+                    >doi:10.2196/68345</a
+                  ></span
+                >
+              </article>
+              <article class="q h-c">
+                <header><span class="refn">[2]</span><span class="tag">Prior system</span></header>
+                <h4>
+                  A robust drug recall supply chain management system using Hyperledger blockchain
+                  ecosystem
+                </h4>
+                <div class="who">
+                  Agrawal D, et al. · <i>Computers in Biology and Medicine</i>, 2022
+                </div>
+                <div class="use">
+                  <b>In LOTUS</b>Prior Fabric-based recall work. Like other supply-chain
+                  blockchains, it keeps patients private by stopping before them, so its recalls
+                  can't reach patients.
+                </div>
+                <span class="link"
+                  ><a
+                    href="https://doi.org/10.1016/j.compbiomed.2021.105100"
+                    target="_blank"
+                    rel="noopener"
+                    >doi:10.1016/j.compbiomed.2021.105100</a
+                  ></span
+                >
+              </article>
+              <article class="q h-c">
+                <header><span class="refn">[3]</span><span class="tag">Prior system</span></header>
+                <h4>
+                  Zero-Knowledge Proof-Based Privacy-Preserving Pharmaceutical Traceability and
+                  Recall Using Blockchain
+                </h4>
+                <div class="who">Sitaula A, et al. · <i>Blockchains</i>, 2026</div>
+                <div class="use">
+                  <b>In LOTUS</b>Recent work pairing zero-knowledge proofs with pharmaceutical
+                  traceability and recall. Cited with [2] and [4] as supply-chain systems that stop
+                  before the patient.
+                </div>
+                <span class="link"
+                  ><a
+                    href="https://doi.org/10.3390/blockchains4020005"
+                    target="_blank"
+                    rel="noopener"
+                    >doi:10.3390/blockchains4020005</a
+                  ></span
+                >
+              </article>
+              <article class="q h-c">
+                <header><span class="refn">[4]</span><span class="tag">Prior system</span></header>
+                <h4>Blockchain Medledger</h4>
+                <div class="who">
+                  Uddin M, et al. · <i>International Journal of Pharmaceutics</i>, 2021
+                </div>
+                <div class="use">
+                  <b>In LOTUS</b>Blockchain medicine-supply tracking. The third example of the gap
+                  LOTUS fills: traceability that ends at the pharmacy.
+                </div>
+                <span class="link"
+                  ><a
+                    href="https://doi.org/10.1016/j.ijpharm.2021.120235"
+                    target="_blank"
+                    rel="noopener"
+                    >doi:10.1016/j.ijpharm.2021.120235</a
+                  ></span
+                >
+              </article>
+              <article class="q h-g">
+                <header>
+                  <span class="refn">[5]</span><span class="tag">Technique borrowed</span>
+                </header>
+                <h4>Zerocash: Decentralized Anonymous Payments from Bitcoin</h4>
+                <div class="who">
+                  Ben-Sasson E, et al. · <i>IEEE Symposium on Security and Privacy</i>, 2014
+                </div>
+                <div class="use">
+                  <b>In LOTUS</b>The nullifier idea. Zerocash uses it to stop an anonymous coin
+                  being spent twice; LOTUS uses <code>Poseidon(secret, topic)</code> to stop a
+                  patient responding twice.
+                </div>
+                <span class="link"
+                  ><a href="https://doi.org/10.1109/sp.2014.36" target="_blank" rel="noopener"
+                    >doi:10.1109/sp.2014.36</a
+                  ></span
+                >
+              </article>
+              <article class="q h-g">
+                <header>
+                  <span class="refn">[6]</span><span class="tag">Technique borrowed</span>
+                </header>
+                <h4>Decentralized Privacy-Preserving Proximity Tracing (DP-3T)</h4>
+                <div class="who">Troncoso C, et al. · 2020</div>
+                <div class="use">
+                  <b>In LOTUS</b>On-device matching. Phones download a public list and check
+                  themselves, so the server never learns who matched. LOTUS applies this to
+                  dispensing records.
+                </div>
+                <span class="link"
+                  ><a href="https://doi.org/10.3929/ethz-b-000448853" target="_blank" rel="noopener"
+                    >doi:10.3929/ethz-b-000448853</a
+                  ></span
+                >
+              </article>
+              <article class="q h-g">
+                <header>
+                  <span class="refn">[7]</span><span class="tag">Technique borrowed</span>
+                </header>
+                <h4>CrowdNotifier: Decentralized Privacy-Preserving Presence Tracing</h4>
+                <div class="who">
+                  Lueks W, et al. · <i>Proceedings on Privacy Enhancing Technologies</i>, 2021
+                </div>
+                <div class="use">
+                  <b>In LOTUS</b>Presence tracing for venues: notify people who were somewhere,
+                  without a central list of visitors. The closest analogue to notifying people who
+                  received a lot.
+                </div>
+                <span class="link"
+                  ><a href="https://doi.org/10.2478/popets-2021-0074" target="_blank" rel="noopener"
+                    >doi:10.2478/popets-2021-0074</a
+                  ></span
+                >
+              </article>
+            </div>
+
+            <h3 class="sub">Datasets</h3>
+            <div class="refs">
+              <article class="q h-y">
+                <header><span class="refn">[8]</span><span class="tag">Dataset</span></header>
+                <h4>openFDA drug enforcement reports</h4>
+                <div class="who">
+                  U.S. Food and Drug Administration · full export retrieved 1 Nov 2026
+                </div>
+                <div class="use">
+                  <b>In LOTUS</b>Lots per recall (median 2 across 4,717 events), packs per recalled
+                  lot (median 4,058 over 642 recalls), and the 200 recalls replayed for precision
+                  and accuracy.
+                </div>
+                <span class="link"
+                  ><a href="https://open.fda.gov" target="_blank" rel="noopener"
+                    >open.fda.gov</a
+                  ></span
+                >
+              </article>
+              <article class="q h-y">
+                <header><span class="refn">[9]</span><span class="tag">Dataset</span></header>
+                <h4>Pharmacy and appliance contractor dispensing data</h4>
+                <div class="who">
+                  NHS Business Services Authority · 12 monthly files, Aug 2025 – Jul 2026, retrieved
+                  1 Nov 2026
+                </div>
+                <div class="use">
+                  <b>In LOTUS</b>Real dispensing volume for 11,092 pharmacies (median 17.6 forms per
+                  open hour), used for the timing-attack analysis and batching advice.
+                </div>
+                <span class="link"
+                  ><a href="https://opendata.nhsbsa.net" target="_blank" rel="noopener"
+                    >opendata.nhsbsa.net</a
+                  ></span
+                >
+              </article>
+              <article class="q h-y">
+                <header><span class="refn">[10]</span><span class="tag">Dataset</span></header>
+                <h4>Drug and medical device alerts</h4>
+                <div class="who">
+                  Medicines and Healthcare products Regulatory Agency · retrieved 1 Nov 2026
+                </div>
+                <div class="use">
+                  <b>In LOTUS</b>How deep recalls go: of 107 notices that state their depth, 8
+                  (7.5%) reached patient level.
+                </div>
+                <span class="link"
+                  ><a href="https://www.gov.uk/drug-device-alerts" target="_blank" rel="noopener"
+                    >gov.uk/drug-device-alerts</a
+                  ></span
+                >
+              </article>
+            </div>
+            <p class="small">
+              Each data file's exact download address, retrieval date and SHA-256 checksum is
+              recorded in
+              <code>research/real-world-reports/SOURCES.json</code>, so the numbers can be
+              reproduced.
+            </p>
+          </section>
+
+          <footer>
+            Based on <code>docs/REPORT.md</code> and <code>docs/DEMO.md</code>. Screens come from
+            the browser journeys and the seeded demo on the local ledger; numbers come from the
+            report's evaluation.
+          </footer>
+        </main>
+      </div>
+    </div>
+  </body>
+</html>
