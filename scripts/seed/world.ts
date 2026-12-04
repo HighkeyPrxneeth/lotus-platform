@@ -1,3 +1,6 @@
+// The demo's cast and story: nine organizations with one staff member each, four lots moved
+// through real custody to pharmacies, and fills dispensed to simulated patients. Everything is
+// created through the HTTP API, so the ledger holds exactly what the app itself would write.
 import { readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { commitmentAt, newPatientSecret, newPermit } from "@lotus/zk";
@@ -10,6 +13,7 @@ export const demoDataDir = resolve(".lotus-demo-data");
 
 const patientLinkFile = resolve(demoDataDir, "patient-link.txt");
 
+/** Each staff member's role, organization and region (a number standing for a district). */
 const STAFF = {
   Maker: { role: "manufacturer", org: "Meridian Laboratories", region: 1 },
   Carrier: { role: "distributor", org: "Coastline Distribution", region: 1 },
@@ -25,6 +29,7 @@ const STAFF = {
 type StaffName = keyof typeof STAFF;
 type Pharmacy = "Northside" | "Harbour" | "Lakeview" | "Summit";
 
+/** A simulated patient: the secret their phone would hold, and the lot they received. */
 export interface Patient {
   secret: bigint;
   lotId: string;
@@ -37,16 +42,20 @@ interface SeededLot {
 }
 
 export interface World {
+  /** A signed-in API client per staff member. */
   staff: Record<StaffName, ApiClient>;
+  /** Organization ID per staff member. */
   orgs: Record<StaffName, string>;
   lots: { recalled: SeededLot; underReview: SeededLot; liquid: SeededLot; ointment: SeededLot };
+  /** Patients by lot ID, in the order they were served. */
   patients: Map<string, Patient[]>;
 }
 
 const inOneYear = () => Math.floor(Date.now() / 1000) + 365 * 86_400;
 
-async function enroll(base: string) {
-  const operator = apiClient(base);
+/** Claims the empty network as its operator, then creates each organization and its staff. */
+async function enrollStaff(baseUrl: string) {
+  const operator = apiClient(baseUrl);
   await operator.call("/setup", {
     email: operatorEmail,
     name: "Priya Nair",
@@ -69,7 +78,8 @@ async function enroll(base: string) {
       role,
       orgId: orgs[name],
     });
-    staff[name] = apiClient(base);
+    staff[name] = apiClient(baseUrl);
+    // The invitation URL ends in `?invite=<token>`; joining with the token creates the account.
     await staff[name].call("/join", {
       token: invitation.url.split("=")[1],
       password: PASSWORD,
@@ -79,11 +89,11 @@ async function enroll(base: string) {
 }
 
 /** Signs every staff account of a seeded network back in. */
-export async function signInStaff(base: string) {
+export async function signInStaff(baseUrl: string) {
   const staff = {} as World["staff"];
   const orgs = {} as World["orgs"];
   for (const name of Object.keys(STAFF) as StaffName[]) {
-    staff[name] = apiClient(base);
+    staff[name] = apiClient(baseUrl);
     const { user } = await staff[name].call("/login", {
       email: staffEmail(name),
       password: PASSWORD,
@@ -93,6 +103,10 @@ export async function signInStaff(base: string) {
   return { staff, orgs };
 }
 
+/**
+ * Registers a lot and moves it through two-sided custody (each shipment is accepted by its
+ * receiver): manufacturer to distributor, then 5,000 units to each pharmacy.
+ */
 export async function registerLot(
   world: Pick<World, "staff" | "orgs">,
   name: string,
@@ -133,8 +147,12 @@ export async function registerLot(
   return { id: lot.id, code, lotNumber };
 }
 
-/** Dispenses `records` fills at one pharmacy, each to a new patient with a fresh commitment. */
-async function dispense(
+/**
+ * Dispenses `records` fills of one lot at one pharmacy, all on one prescription, each to a new
+ * patient. A fill records only the patient's commitment, a one-way fingerprint of their secret
+ * (here its first one, index 0), so the ledger never learns who they are.
+ */
+async function dispenseToNewPatients(
   world: Pick<World, "staff" | "patients">,
   pharmacy: Pharmacy,
   lot: SeededLot,
@@ -162,10 +180,14 @@ async function dispense(
   }
 }
 
-/** A prescriber's private link for a lot's product. It carries the permit secret. */
+/**
+ * A prescriber's private link for a lot's product. It carries the permit secret after the `#`,
+ * in the part of a URL that browsers never send to a server. The link is also saved to disk for
+ * `npm run demo:phone`.
+ */
 export async function issuePatientLink(
   { staff }: Pick<World, "staff">,
-  base: string,
+  baseUrl: string,
   code: string,
 ) {
   const credential = newPermit();
@@ -176,6 +198,7 @@ export async function issuePatientLink(
     holderCommit: credential.holderCommit,
   });
   const { network } = await staff.Clinic.call("/session");
+  // `v: 2` is the version of the link format the patient app reads.
   const body = JSON.stringify({
     v: 2,
     id: permit.id,
@@ -184,44 +207,52 @@ export async function issuePatientLink(
     permitSecret: credential.permitSecret,
     network,
   });
-  const link = `${base}/patient/medicines#permit=${Buffer.from(body).toString("base64url")}`;
+  const link = `${baseUrl}/patient/medicines#permit=${Buffer.from(body).toString("base64url")}`;
   writeFileSync(patientLinkFile, link, { mode: 0o600 });
   return link;
 }
 
 export const savedPatientLink = () => readFileSync(patientLinkFile, "utf8");
 
-/** Organizations, staff, lots matching the sample notices and dispenses across four regions. */
-export async function seedWorld(base: string): Promise<World> {
-  const { staff, orgs } = await enroll(base);
-  const context = { staff, orgs };
+/**
+ * Organizations, staff, lots matching the sample recall notices, and dispenses across four
+ * regions. The regulator's regional counts hide any region with fewer than 5 records, and some
+ * of the small fill counts below fall under that line.
+ */
+export async function seedWorld(baseUrl: string): Promise<World> {
+  const { staff, orgs } = await enrollStaff(baseUrl);
+  const staffAndOrgs = { staff, orgs };
   const pharmacies: Pharmacy[] = ["Northside", "Harbour", "Lakeview", "Summit"];
   const lots = {
     recalled: await registerLot(
-      context,
+      staffAndOrgs,
       "Metrolene 500 mg tablets",
       "SMPL-2002-30",
       "TB23K118",
       pharmacies,
     ),
     underReview: await registerLot(
-      context,
+      staffAndOrgs,
       "Metrolene 500 mg tablets",
       "SMPL-2002-30",
       "TB23K119",
       ["Northside"],
     ),
     liquid: await registerLot(
-      context,
+      staffAndOrgs,
       "Ambrosyl oral liquid 100 mL",
       "SMPL-1001-01",
       "SMP24A01",
       pharmacies,
     ),
     // Registered under the notice's product code, but not the lot it names.
-    ointment: await registerLot(context, "Dermacort ointment 15 g", "SMPL-3003-15", "OT2405Y", [
-      "Northside",
-    ]),
+    ointment: await registerLot(
+      staffAndOrgs,
+      "Dermacort ointment 15 g",
+      "SMPL-3003-15",
+      "OT2405Y",
+      ["Northside"],
+    ),
   };
   const patients: World["patients"] = new Map();
   const world = { staff, orgs, lots, patients };
@@ -231,14 +262,14 @@ export async function seedWorld(base: string): Promise<World> {
     ["Lakeview", 3],
     ["Summit", 9],
   ] as const)
-    await dispense(world, pharmacy, lots.recalled, records);
-  await dispense(world, "Northside", lots.underReview, 5);
+    await dispenseToNewPatients(world, pharmacy, lots.recalled, records);
+  await dispenseToNewPatients(world, "Northside", lots.underReview, 5);
   for (const [pharmacy, records] of [
     ["Northside", 6],
     ["Harbour", 2],
     ["Lakeview", 2],
     ["Summit", 14],
   ] as const)
-    await dispense(world, pharmacy, lots.liquid, records);
+    await dispenseToNewPatients(world, pharmacy, lots.liquid, records);
   return world;
 }
