@@ -3,7 +3,6 @@ node_modules/
 apps/web/dist/
 .env
 .env.*
-!.env.example
 
 # zero-knowledge build intermediates (shipped artifacts live in packages/zk/artifacts)
 packages/zk/circuits/build/
@@ -14,7 +13,6 @@ packages/zk/circuits/build/
 # python
 __pycache__/
 .venv/
-research/evaluation/data/raw/
 research/evaluation/data/out/
 research/real-world-reports/*/*
 !research/real-world-reports/findings/*
