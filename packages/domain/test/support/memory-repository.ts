@@ -1,3 +1,4 @@
+/** An in-memory store for tests, so the domain runs without a ledger. */
 import type { Repository } from "../../src/index.ts";
 
 /** In-memory Repository that also records which prefixes were listed. */

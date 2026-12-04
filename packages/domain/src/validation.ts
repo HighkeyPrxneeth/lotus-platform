@@ -1,13 +1,24 @@
+/**
+ * Checks for command payload fields. Each helper returns the cleaned value or throws a
+ * DomainError with a message the person at the screen can act on.
+ */
 import { fail } from "./errors.ts";
 import type { ActorIdentity, ActorRole } from "./model.ts";
 
 /** Command payloads arrive as parsed JSON, so every field is validated before use. */
 export type Payload = Readonly<Record<string, unknown>>;
 
+/** A SHA-256 digest: 64 lowercase hex digits. */
 export const HEX_DIGEST = /^[a-f0-9]{64}$/;
+/** 32 bytes written as "0x" and 64 hex digits, the form of permit secrets and keccak256 hashes. */
 export const HEX_BYTES32 = /^0x[a-fA-F0-9]{64}$/;
+/**
+ * A whole number of up to 78 decimal digits, the length of the BN254 field order (see crypto.ts).
+ * Callers still compare the value with the field order itself.
+ */
 export const FIELD_DECIMAL = /^[0-9]{1,78}$/;
 
+/** Required text of at most `max` characters, returned without surrounding spaces. */
 export function text(value: unknown, name: string, max = 180): string {
   fail(
     typeof value === "string" && value.trim().length > 0 && value.length <= max,
@@ -28,6 +39,7 @@ export function quantity(value: unknown): bigint {
   return BigInt(digits);
 }
 
+/** Any whole number JavaScript can hold exactly (it may be zero or negative). */
 export function wholeNumber(value: unknown): number {
   const parsed = Number(value);
   fail(Number.isSafeInteger(parsed), "INVALID_INPUT", "Invalid whole number.");
@@ -45,6 +57,7 @@ export function optionalString(value: unknown, name: string): string | null {
   return value;
 }
 
+/** Refuses the command unless the caller has one of `roles`. */
 export const requireRole = (actor: ActorIdentity, ...roles: ActorRole[]): void =>
   fail(
     roles.includes(actor.role),

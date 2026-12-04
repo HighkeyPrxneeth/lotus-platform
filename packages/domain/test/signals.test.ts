@@ -1,3 +1,4 @@
+/** Anonymous recall acknowledgements and adverse-event reports, checked with real proofs. */
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 import * as snarkjs from "snarkjs";

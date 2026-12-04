@@ -1,3 +1,4 @@
+/** A test ledger with ready-made organizations, lots and permits, driven only through `execute`. */
 import { commitmentAt, newPatientSecret, newPermit } from "@lotus/zk";
 import { loadVerificationKey } from "@lotus/zk/artifacts";
 import {

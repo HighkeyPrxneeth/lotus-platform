@@ -1,8 +1,22 @@
+/**
+ * Dispensing at the pharmacy counter: one fill (`dispense`) or several at once (`dispenseBatch`).
+ * Each fill checks the lot, the permit, the patient's one-time code and the pharmacy's stock,
+ * then records the fill without saying who the patient is.
+ */
 import { FIELD } from "../crypto.ts";
 import { fail } from "../errors.ts";
 import { pendingKey, stockKey } from "../keys.ts";
 import { liveLot, loadStock } from "../lookups.ts";
-import type { DispenseReceipt, Organization, PendingLeaf, Permit } from "../model.ts";
+import type {
+  ActorIdentity,
+  DispenseReceipt,
+  Lot,
+  Organization,
+  PendingLeaf,
+  Permit,
+  Stock,
+} from "../model.ts";
+import type { WorkingState } from "../state.ts";
 import { adjust } from "../stock.ts";
 import { FIELD_DECIMAL, quantity, requireRole, type Payload } from "../validation.ts";
 import type { CommandContext, CommandResult } from "./context.ts";
@@ -32,6 +46,7 @@ export async function dispenseBatch(context: CommandContext): Promise<CommandRes
     try {
       receipts.push(await dispenseOne(context, asPayload(items[i]), `${context.requestId}_${i}`));
     } catch (error) {
+      // "Item 2: …" tells the counter screen which row of the batch to highlight.
       if (error instanceof Error) error.message = `Item ${i + 1}: ${error.message}`;
       throw error;
     }
@@ -39,22 +54,65 @@ export async function dispenseBatch(context: CommandContext): Promise<CommandRes
   return { receipts };
 }
 
+/** A batch item that isn't an object is read as an empty one, so its checks fail normally. */
 const asPayload = (item: unknown): Payload =>
   item !== null && typeof item === "object" ? (item as Payload) : {};
 
 /**
- * One fill against a permit. The patient's one-time code is a Poseidon commitment, recorded once
- * (`used:`) with no identity. It waits under its own key until `seal` folds it into the lot's tree,
- * so fills write nothing shared and concurrent fills on one lot can't conflict.
+ * One fill against a permit. The patient's one-time code is a commitment (a Poseidon hash of the
+ * patient's secret and a counter), recorded once (`used:`) with no identity. It waits under its
+ * own key until `seal` folds it into the lot's tree, so fills write nothing shared and concurrent
+ * fills on one lot can't conflict.
  */
 async function dispenseOne(
-  { tx, actor, now }: CommandContext,
-  p: Payload,
-  id: string,
+  { state, actor, now }: CommandContext,
+  payload: Payload,
+  receiptId: string,
 ): Promise<DispenseReceipt> {
-  const lot = await liveLot(tx, p.lotId, now);
-  const units = quantity(p.quantity);
-  const permit = await tx.get<Permit>(`permit:${p.permitId}`);
+  const lot = await liveLot(state, payload.lotId, now);
+  const units = quantity(payload.quantity);
+  const permit = await requireFillablePermit(state, payload, lot, actor, units, now);
+  const commitment = await requireUnusedCommitment(state, payload.commitment);
+  const stock = await takeFromPharmacyStock(state, lot, actor, units);
+  permit.balance = (BigInt(permit.balance) - units).toString();
+  // The first fill binds the permit to this pharmacy; moving it later needs transferPermit.
+  permit.boundOrgId = actor.orgId;
+
+  const organization = (await state.get<Organization>(`org:${actor.orgId}`))!;
+  const receipt: DispenseReceipt = {
+    id: receiptId,
+    lotId: lot.id,
+    orgId: actor.orgId,
+    pharmacy: organization.name,
+    region: organization.region,
+    quantity: units.toString(),
+    commitment,
+    at: now,
+  };
+  const pending: PendingLeaf = { lotId: lot.id, commitment };
+  state.put(`permit:${permit.id}`, permit);
+  state.put(stockKey(lot.id, actor.orgId), stock);
+  state.put(`used:${commitment}`, { receiptId });
+  state.put(`receipt:${receiptId}`, receipt);
+  state.put(pendingKey(lot.id, commitment), pending);
+  state.event("Dispensed", { receiptId, lotId: lot.id });
+  return receipt;
+}
+
+/**
+ * The permit named in the payload, checked for this fill: it exists, is still valid, is for this
+ * product, the patient's secret opens it, it isn't bound to another pharmacy, and its balance
+ * covers `units`.
+ */
+async function requireFillablePermit(
+  state: WorkingState,
+  payload: Payload,
+  lot: Lot,
+  actor: ActorIdentity,
+  units: bigint,
+  now: number,
+): Promise<Permit> {
+  const permit = await state.get<Permit>(`permit:${payload.permitId}`);
   fail(permit, "PERMIT_NOT_FOUND", "Prescription permit not found.");
   fail(permit.expiry > now, "PERMIT_EXPIRED", "Prescription has expired.");
   fail(
@@ -63,7 +121,7 @@ async function dispenseOne(
     "The shelf pack does not match the prescription.",
   );
   fail(
-    opensPermit(p.permitSecret, permit),
+    opensPermit(payload.permitSecret, permit),
     "INVALID_CREDENTIAL",
     "Prescription credential is invalid.",
   );
@@ -77,21 +135,37 @@ async function dispenseOne(
     "PERMIT_EXHAUSTED",
     "Quantity exceeds the prescription balance.",
   );
-  const commitmentText = String(p.commitment);
+  return permit;
+}
+
+/**
+ * The one-time code as a decimal string. It must be a nonzero number below the BN254 field order
+ * (the largest number the proof circuit works with, see crypto.ts), and never used before.
+ */
+async function requireUnusedCommitment(state: WorkingState, value: unknown): Promise<string> {
+  const commitment = String(value);
   fail(
-    FIELD_DECIMAL.test(commitmentText) &&
-      BigInt(commitmentText) > 0n &&
-      BigInt(commitmentText) < FIELD,
+    FIELD_DECIMAL.test(commitment) && BigInt(commitment) > 0n && BigInt(commitment) < FIELD,
     "INVALID_COMMITMENT",
     "The one-time code is invalid.",
   );
   fail(
-    !(await tx.get(`used:${commitmentText}`)),
+    !(await state.get(`used:${commitment}`)),
     "COMMITMENT_REUSED",
     "This one-time code was already used.",
     409,
   );
-  const stock = await loadStock(tx, lot.id, actor.orgId);
+  return commitment;
+}
+
+/** Moves `units` from the pharmacy's available stock to dispensed, within stock closure. */
+async function takeFromPharmacyStock(
+  state: WorkingState,
+  lot: Lot,
+  actor: ActorIdentity,
+  units: bigint,
+): Promise<Stock> {
+  const stock = await loadStock(state, lot.id, actor.orgId);
   fail(BigInt(stock.inbound) > 0n, "LOT_NOT_RECEIVED", "Your pharmacy has not accepted this lot.");
   adjust(stock, "available", -units);
   adjust(stock, "dispensed", units);
@@ -103,26 +177,5 @@ async function dispenseOne(
     "CLOSURE_VIOLATION",
     "Stock closure would be exceeded.",
   );
-  permit.balance = (BigInt(permit.balance) - units).toString();
-  permit.boundOrgId = actor.orgId;
-
-  const organization = (await tx.get<Organization>(`org:${actor.orgId}`))!;
-  const receipt: DispenseReceipt = {
-    id,
-    lotId: lot.id,
-    orgId: actor.orgId,
-    pharmacy: organization.name,
-    region: organization.region,
-    quantity: units.toString(),
-    commitment: commitmentText,
-    at: now,
-  };
-  const pending: PendingLeaf = { lotId: lot.id, commitment: commitmentText };
-  tx.put(`permit:${permit.id}`, permit);
-  tx.put(stockKey(lot.id, actor.orgId), stock);
-  tx.put(`used:${commitmentText}`, { receiptId: id });
-  tx.put(`receipt:${id}`, receipt);
-  tx.put(pendingKey(lot.id, commitmentText), pending);
-  tx.event("Dispensed", { receiptId: id, lotId: lot.id });
-  return receipt;
+  return stock;
 }

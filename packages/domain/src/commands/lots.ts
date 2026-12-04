@@ -1,3 +1,4 @@
+/** The registerLot command: a manufacturer puts a new batch of medicine on the ledger. */
 import { fail } from "../errors.ts";
 import { contentHash, stockKey } from "../keys.ts";
 import { ownedDocument } from "../lookups.ts";
@@ -12,29 +13,30 @@ import type { CommandContext, CommandResult } from "./context.ts";
  * issued only once per manufacturer.
  */
 export async function registerLot({
-  tx,
+  state,
   actor,
-  payload: p,
+  payload,
   now,
 }: CommandContext): Promise<CommandResult> {
   requireRole(actor, "manufacturer");
-  const code = text(p.code, "Product code");
-  const lotNumber = text(p.lotNumber, "Lot number", 80);
-  const namespace = text(p.namespace || "NDC", "Code namespace", 30);
+  const code = text(payload.code, "Product code");
+  const lotNumber = text(payload.lotNumber, "Lot number", 80);
+  const namespace = text(payload.namespace || "NDC", "Code namespace", 30);
+  // The "\0" separators keep the parts apart, so ("AB", "C") and ("A", "BC") get different ids.
   const id = "0x" + contentHash(`${actor.orgId}\0${namespace}\0${code}\0${lotNumber}`);
   fail(
-    !(await tx.get(`lot:${id}`)),
+    !(await state.get(`lot:${id}`)),
     "LOT_EXISTS",
     "This manufacturer already registered that product and lot.",
     409,
   );
-  const units = quantity(p.quantity);
-  const expiry = wholeNumber(p.expiry);
+  const units = quantity(payload.quantity);
+  const expiry = wholeNumber(payload.expiry);
   fail(expiry > now, "LOT_EXPIRED", "Expiry must be in the future.");
-  const certificate = await ownedDocument(tx, p.documentId, actor);
+  const certificate = await ownedDocument(state, payload.documentId, actor);
   const lot: Lot = {
     id,
-    name: text(p.name, "Medicine name"),
+    name: text(payload.name, "Medicine name"),
     code,
     namespace,
     lotNumber,
@@ -48,10 +50,10 @@ export async function registerLot({
     safetySignal: false,
     currentSegment: 0,
   };
-  tx.put(`lot:${id}`, lot);
+  state.put(`lot:${id}`, lot);
   const stock = blankStock(id, actor.orgId);
   stock.available = units.toString();
-  tx.put(stockKey(id, actor.orgId), stock);
-  tx.event("LotRegistered", { lotId: id });
+  state.put(stockKey(id, actor.orgId), stock);
+  state.event("LotRegistered", { lotId: id });
   return { lot };
 }

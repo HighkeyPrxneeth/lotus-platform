@@ -1,3 +1,4 @@
+/** The ledger's frontier tree must give the same roots as the full tree a patient reconstructs. */
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { LotMerkleTree } from "@lotus/zk";

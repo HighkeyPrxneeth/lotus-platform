@@ -1,3 +1,7 @@
+/**
+ * Filling prescriptions at the pharmacy: permit balances, the patient's credential, one-time
+ * codes, stock closure, permit transfers, batches and recalls.
+ */
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { commitmentAt, newPatientSecret, newPermit } from "@lotus/zk";
