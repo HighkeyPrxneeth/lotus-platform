@@ -1,3 +1,6 @@
+// The list of console sections: their address, names, icon, navigation group, which roles may
+// open them and the code to load for each. The router, sidebar, tab bar and command palette are
+// all built from this one list.
 import {
   ArrowDownToLine,
   ArrowLeftRight,
@@ -44,6 +47,7 @@ export interface ConsoleSection {
   load: () => Promise<{ default: ComponentType }>;
 }
 
+/** Every staff role. The role "regulator" is shown to people as "Safety authority" (lib/roles.ts). */
 const everyone = [
   "manufacturer",
   "distributor",
@@ -54,14 +58,22 @@ const everyone = [
   "auditor",
 ] as const;
 
+/** Shipments addressed to this organization that it has not accepted yet (returns excluded). */
 const pendingIncoming = (workspace: Workspace) =>
   workspace.shipments.filter(
-    (s) => s.toOrgId === workspace.user.orgId && s.status === "pending" && s.kind !== "return",
+    (shipment) =>
+      shipment.toOrgId === workspace.user.orgId &&
+      shipment.status === "pending" &&
+      shipment.kind !== "return",
   ).length;
 
+/** Returned stock on its way to this organization, waiting to be accepted. */
 const pendingReturns = (workspace: Workspace) =>
   workspace.shipments.filter(
-    (s) => s.toOrgId === workspace.user.orgId && s.status === "pending" && s.kind === "return",
+    (shipment) =>
+      shipment.toOrgId === workspace.user.orgId &&
+      shipment.status === "pending" &&
+      shipment.kind === "return",
   ).length;
 
 /**
@@ -303,8 +315,12 @@ export const sections: ConsoleSection[] = [
   },
 ];
 
+/** The sections a role may open, leaving out sandbox-only ones unless the API runs a sandbox. */
 export function sectionsFor(role: Role, sandbox = false): ConsoleSection[] {
-  return sections.filter((s) => s.roles.includes(role) && (!s.sandboxOnly || sandbox));
+  return sections.filter(
+    (section) => section.roles.includes(role) && (!section.sandboxOnly || sandbox),
+  );
 }
 
-export const sectionById = (id: string | undefined) => sections.find((s) => s.id === id);
+export const sectionById = (id: string | undefined) =>
+  sections.find((section) => section.id === id);

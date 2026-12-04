@@ -1,3 +1,5 @@
+// The round account button at the right of the console's top bar. Its menu shows who is signed in
+// and for which organization, lets them pick the theme, and signs them out.
 import { Building2, LogOut, Monitor, Moon, Sun } from "lucide-react";
 import {
   DropdownMenu,
@@ -11,12 +13,26 @@ import {
 import type { Organization, User } from "@/lib/api/types";
 import { roleName } from "@/lib/roles";
 
+/**
+ * Two letters for the avatar: the first letters of the first and last words ("Asha Devi Rao" gives
+ * "AR"), or the first two letters of a one-word name ("Asha" gives "AS").
+ */
 function initials(name: string) {
-  const parts = name.trim().split(/\s+/);
-  return (
-    (parts[0]?.[0] ?? "") + (parts.length > 1 ? (parts.at(-1)?.[0] ?? "") : (parts[0]?.[1] ?? ""))
-  ).toUpperCase();
+  const words = name.trim().split(/\s+/);
+  const firstWord = words[0] ?? "";
+  if (words.length > 1) {
+    const lastWord = words[words.length - 1] ?? "";
+    return (firstWord.slice(0, 1) + lastWord.slice(0, 1)).toUpperCase();
+  }
+  return firstWord.slice(0, 2).toUpperCase();
 }
+
+/** The theme choices in the menu, in display order. */
+const themeOptions = [
+  { value: "light", label: "Light", icon: <Sun /> },
+  { value: "dark", label: "Dark", icon: <Moon /> },
+  { value: "system", label: "System", icon: <Monitor /> },
+] as const;
 
 export function UserMenu({
   user,
@@ -55,20 +71,14 @@ export function UserMenu({
         </div>
         <DropdownMenuSeparator />
         <DropdownMenuLabel>Theme</DropdownMenuLabel>
-        {(
-          [
-            ["light", "Light", <Sun key="light" />],
-            ["dark", "Dark", <Moon key="dark" />],
-            ["system", "System", <Monitor key="system" />],
-          ] as const
-        ).map(([value, label, icon]) => (
+        {themeOptions.map((option) => (
           <DropdownMenuItem
-            key={value}
-            icon={icon}
-            onSelect={() => setChoice(value)}
-            shortcut={choice === value ? "✓" : undefined}
+            key={option.value}
+            icon={option.icon}
+            onSelect={() => setChoice(option.value)}
+            shortcut={choice === option.value ? "✓" : undefined}
           >
-            {label}
+            {option.label}
           </DropdownMenuItem>
         ))}
         <DropdownMenuSeparator />

@@ -1,3 +1,5 @@
+// The console's top bar: where you are (organization, group and section), the search button that
+// opens the command palette, the ledger status, the theme switch and the account menu.
 import { Search } from "lucide-react";
 import { IconButton, Kbd, ThemeToggle } from "@/design";
 import type { Organization, User } from "@/lib/api/types";
@@ -13,6 +15,7 @@ interface TopBarProps {
   onSignOut: () => void;
 }
 
+// Apple keyboards show ⌘ for the palette shortcut; everyone else uses Ctrl.
 const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform);
 
 export function TopBar({ user, organization, section, onOpenPalette, onSignOut }: TopBarProps) {

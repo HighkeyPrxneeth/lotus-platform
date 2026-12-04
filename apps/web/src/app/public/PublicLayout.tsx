@@ -1,16 +1,19 @@
+// The header and footer around the public pages (landing, verify, guide, sign-in and 404). On a
+// phone the header's links move into a bottom sheet opened from the menu button.
 import { ArrowRight, CircleHelp, Menu } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { Link, NavLink, useNavigate } from "react-router";
 import { Button, IconButton, Logo, Sheet, SheetContent, ThemeToggle, cn } from "@/design";
 
-const links = [
+/** The header's page links. The phone menu adds "Staff sign in" after them. */
+const headerLinks = [
   { to: "/verify", label: "Verify a pack" },
   { to: "/patient", label: "Patient app" },
   { to: "/guardian", label: "Guardians" },
 ];
 
 function PublicHeader() {
-  const [open, setOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   const navigate = useNavigate();
   return (
     <header className="sticky top-0 z-40 border-b border-border/70 bg-bg/80 backdrop-blur-md supports-[backdrop-filter]:bg-bg/70">
@@ -18,22 +21,7 @@ function PublicHeader() {
         <Link to="/" className="rounded-md" aria-label="LOTUS home">
           <Logo />
         </Link>
-        <nav aria-label="Main" className="hidden items-center gap-1 md:flex">
-          {links.map((link) => (
-            <NavLink
-              key={link.to}
-              to={link.to}
-              className={({ isActive }) =>
-                cn(
-                  "rounded-md px-2.5 py-1.5 text-base text-fg-muted transition-colors hover:text-fg",
-                  isActive && "text-fg",
-                )
-              }
-            >
-              {link.label}
-            </NavLink>
-          ))}
-        </nav>
+        <DesktopNav />
         <div className="ml-auto flex items-center gap-1.5">
           <IconButton
             label="How LOTUS works"
@@ -54,27 +42,63 @@ function PublicHeader() {
             className="md:hidden"
             label="Open menu"
             icon={<Menu aria-hidden />}
-            onClick={() => setOpen(true)}
+            onClick={() => setMenuOpen(true)}
           />
         </div>
       </div>
-      <Sheet open={open} onOpenChange={setOpen}>
-        <SheetContent title="LOTUS" side="bottom">
-          <nav aria-label="Main" className="grid gap-1 p-3">
-            {[...links, { to: "/login", label: "Staff sign in" }].map((link) => (
-              <Link
-                key={link.to}
-                to={link.to}
-                onClick={() => setOpen(false)}
-                className="flex h-11 items-center rounded-md px-3 text-lg text-fg hover:bg-surface-2"
-              >
-                {link.label}
-              </Link>
-            ))}
-          </nav>
-        </SheetContent>
-      </Sheet>
+      <MobileMenu open={menuOpen} onOpenChange={setMenuOpen} />
     </header>
+  );
+}
+
+/** The inline links, shown from the `md` width up. The current page's link is darker. */
+function DesktopNav() {
+  return (
+    <nav aria-label="Main" className="hidden items-center gap-1 md:flex">
+      {headerLinks.map((link) => (
+        <NavLink
+          key={link.to}
+          to={link.to}
+          className={({ isActive }) =>
+            cn(
+              "rounded-md px-2.5 py-1.5 text-base text-fg-muted transition-colors hover:text-fg",
+              isActive && "text-fg",
+            )
+          }
+        >
+          {link.label}
+        </NavLink>
+      ))}
+    </nav>
+  );
+}
+
+/** The phone menu: a bottom sheet listing the same links plus staff sign-in. */
+function MobileMenu({
+  open,
+  onOpenChange,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}) {
+  const menuLinks = [...headerLinks, { to: "/login", label: "Staff sign in" }];
+  return (
+    <Sheet open={open} onOpenChange={onOpenChange}>
+      <SheetContent title="LOTUS" side="bottom">
+        <nav aria-label="Main" className="grid gap-1 p-3">
+          {menuLinks.map((link) => (
+            <Link
+              key={link.to}
+              to={link.to}
+              onClick={() => onOpenChange(false)}
+              className="flex h-11 items-center rounded-md px-3 text-lg text-fg hover:bg-surface-2"
+            >
+              {link.label}
+            </Link>
+          ))}
+        </nav>
+      </SheetContent>
+    </Sheet>
   );
 }
 
@@ -115,6 +139,7 @@ export function PublicLayout({
 }) {
   return (
     <div className="flex min-h-dvh flex-col bg-bg">
+      {/* Hidden until focused: the first Tab press offers keyboard users a jump past the header. */}
       <a
         href="#main"
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-3 focus:z-50 focus:rounded-md focus:bg-surface focus:px-3 focus:py-2"

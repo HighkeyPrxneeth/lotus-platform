@@ -1,3 +1,5 @@
+// Tests for the console frame: which sections a role sees, the page for another role's section,
+// and the redirect to sign-in.
 import { screen, within } from "@testing-library/react";
 import { Route, Routes } from "react-router";
 import { describe, expect, it } from "vitest";
