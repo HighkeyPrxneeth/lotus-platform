@@ -1,3 +1,8 @@
+/**
+ * The Merkle tree of one lot's dispenses, as a patient's device reconstructs it from public data. A
+ * Merkle tree hashes leaves in pairs, level by level, up to a single root, so a short path of
+ * sibling hashes proves that one leaf is in the tree.
+ */
 import { poseidon2 } from "poseidon-lite";
 import type { FieldInput } from "./field.ts";
 
@@ -15,9 +20,10 @@ export interface MerklePath {
 }
 
 /**
- * Lean incremental Merkle tree over Poseidon: a node without a right sibling is carried up
- * unchanged. Rebuilt from a lot segment's public leaves (ordered by leafIndex), it reproduces the
- * root the ledger records at each dispense, and yields the path a membership proof needs.
+ * Merkle tree over Poseidon where a node without a right sibling is carried up unchanged instead
+ * of being hashed with padding (a "lean" incremental tree). Rebuilt from a lot segment's public
+ * leaves (ordered by leafIndex), it reproduces the root the ledger records at each seal, and
+ * yields the path a membership proof needs.
  */
 export class LotMerkleTree {
   leaves: bigint[];
@@ -33,14 +39,16 @@ export class LotMerkleTree {
     this.#recompute();
   }
 
+  /** Recomputes every level from the leaves up. */
   #recompute(): void {
     this.layers = [this.leaves];
     let current = this.leaves;
     while (current.length > 1) {
       const next: bigint[] = [];
       for (let i = 0; i < current.length; i += 2) {
+        const left = current[i]!;
         const right = current[i + 1];
-        next.push(right !== undefined ? poseidon2([current[i]!, right]) : current[i]!);
+        next.push(right !== undefined ? poseidon2([left, right]) : left);
       }
       this.layers.push(next);
       current = next;

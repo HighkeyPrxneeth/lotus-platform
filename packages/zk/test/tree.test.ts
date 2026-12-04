@@ -1,3 +1,4 @@
+/** The lot Merkle tree: roots, paths, and lone nodes carried up unchanged. */
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { poseidon2 } from "poseidon-lite";

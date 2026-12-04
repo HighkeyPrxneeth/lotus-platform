@@ -1,12 +1,10 @@
-import { hexlify, keccak256, randomBytes } from "ethers";
-import { poseidon2 } from "poseidon-lite";
-import { randomFieldElement, type FieldInput } from "./field.ts";
-
 /**
- * Patient-side cryptography.
+ * Patient-side cryptography: the patient secret, the one-time codes shown at the counter, permit
+ * credentials and finding the patient's own dispenses in public data.
  *
- * One long-lived `patientSecret` (a field element) never leaves the patient's device except as
- * guardian shares. Every dispense i uses a deterministic nonce:
+ * One long-lived `patientSecret` (a field element, see field.ts) never leaves the patient's device
+ * except as guardian shares. Every dispense i uses a nonce (a number used once) derived from it,
+ * with Poseidon, a hash function that is cheap to compute inside the proof circuit:
  *
  *     nonce_i      = Poseidon(secret, i)
  *     commitment_i = Poseidon(secret, nonce_i)
@@ -14,6 +12,11 @@ import { randomFieldElement, type FieldInput } from "./field.ts";
  * Deriving nonces from the secret means recovering the secret recovers the whole dispense
  * history; random nonces would be lost with the phone.
  */
+import { hexlify, keccak256, randomBytes } from "ethers";
+import { poseidon2 } from "poseidon-lite";
+import { randomFieldElement, type FieldInput } from "./field.ts";
+
+/** A fresh patient secret. */
 export function newPatientSecret(): bigint {
   return randomFieldElement();
 }
@@ -27,7 +30,8 @@ export function commitmentAt(secret: FieldInput, index: FieldInput): bigint {
 }
 
 /**
- * Nullifiers bind the secret to a topic (one recall, or one lot's reports), not to a dispense, so
+ * A nullifier is a one-time tag that stops the same patient signaling twice. It binds the secret
+ * to a topic (one recall, or one lot's reports), not to a dispense, so
  * each patient can send exactly one signal per topic however many times they were dispensed to.
  */
 export function nullifierHash(secret: FieldInput, externalNullifier: FieldInput): bigint {
@@ -81,9 +85,10 @@ export interface RecallMatch<T extends DispenseRecord> {
 }
 
 /**
- * Local recall matching. Scans commitment indices 0.. until `gapLimit` consecutive indices have no
- * recorded dispense (the same idea as HD-wallet address discovery). Runs entirely on the device:
- * the ledger never learns which commitments belong to whom.
+ * Local recall matching. Scans commitment indices 0, 1, 2, ... until `gapLimit` indices in a row
+ * have no recorded dispense, the way a crypto wallet rediscovers its addresses from a seed: a
+ * long enough run of unused indices means no later ones were used. Runs entirely on the device,
+ * so the ledger never learns which commitments belong to whom.
  *
  * @param dispensed       public leaves, e.g. `{ commitment, lotKey }`
  * @param recalledLotKeys lot keys under recall
@@ -94,19 +99,22 @@ export function matchRecalls<T extends DispenseRecord>(
   recalledLotKeys: ReadonlySet<string | undefined>,
   gapLimit = 20,
 ): RecallMatch<T> {
-  const byCommitment = new Map(dispensed.map((d) => [BigInt(d.commitment).toString(), d]));
+  const byCommitment = new Map(
+    dispensed.map((record) => [BigInt(record.commitment).toString(), record]),
+  );
   const mine: (T & { index: number })[] = [];
-  let misses = 0;
-  for (let i = 0; misses < gapLimit; i++) {
+  let missesInARow = 0;
+  for (let i = 0; missesInARow < gapLimit; i++) {
     const hit = byCommitment.get(commitmentAt(secret, i).toString());
     if (hit) {
       mine.push({ ...hit, index: i });
-      misses = 0;
-    } else misses++;
+      missesInARow = 0;
+    } else missesInARow++;
   }
   return {
     myDispenses: mine,
-    affected: mine.filter((d) => recalledLotKeys.has(d.lotKey)),
-    nextIndex: mine.length ? Math.max(...mine.map((d) => d.index)) + 1 : 0,
+    affected: mine.filter((record) => recalledLotKeys.has(record.lotKey)),
+    // The index after the highest one used, so the next code is never a repeat.
+    nextIndex: mine.length ? Math.max(...mine.map((record) => record.index)) + 1 : 0,
   };
 }

@@ -1,3 +1,4 @@
+/** Real Groth16 proofs against the shipped circuit artifacts and verification key. */
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";

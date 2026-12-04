@@ -1,3 +1,4 @@
+/** Splitting the patient secret among guardians and recovering it from enough shares. */
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { newPatientSecret, recoverSecret, splitSecret } from "../src/index.ts";
