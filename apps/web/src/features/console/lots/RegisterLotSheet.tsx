@@ -16,6 +16,7 @@ import { useCommand } from "@/lib/api/queries";
 import type { CodeNamespace, Lot, Workspace } from "@/lib/api/types";
 import { quantityError } from "@/lib/console/supply";
 import { useAttachment } from "@/lib/console/use-documents";
+import { endOfDay } from "@/lib/format";
 import { useForm, type FormErrors } from "@/lib/console/use-form";
 import { FileField } from "../supply/FileField";
 import { QuantityField } from "../supply/fields";
@@ -34,8 +35,6 @@ const namespaces: { value: CodeNamespace; label: string; description: string }[]
   { value: "GTIN", label: "GTIN", description: "Global Trade Item Number" },
   { value: "LOCAL", label: "LOCAL", description: "Your internal product code" },
 ];
-
-const endOfDay = (date: string) => Math.floor(new Date(`${date}T23:59:59`).getTime() / 1000);
 
 function RegisterForm({
   workspace,

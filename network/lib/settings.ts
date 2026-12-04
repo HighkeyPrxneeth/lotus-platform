@@ -52,6 +52,13 @@ export interface PeerOrg {
   roles: string[];
 }
 
+/** The crypto folder as seen inside the tools container, where network/.state is mounted at /state. */
+export const CONTAINER_CRYPTO_DIR = "/state/crypto";
+
+/** The TLS root certificate of an organization's peer, inside the tools container. */
+export const peerTlsCa = (org: PeerOrg) =>
+  `${CONTAINER_CRYPTO_DIR}/peerOrganizations/${org.domain}/peers/${org.peer}/tls/ca.crt`;
+
 export const ORGS: PeerOrg[] = [
   {
     org: 1,

@@ -1,5 +1,5 @@
 import { ApiError, getCsrfToken, request, RETRYABLE_CODES, isApiError } from "./client";
-import { bytesToBase64 } from "@/lib/encoding";
+import { bytesToBase64, sha256Hex } from "@/lib/encoding";
 import type {
   AnonymousUpload,
   AuditResponse,
@@ -77,8 +77,7 @@ async function commandFingerprint(name: string, payload: unknown) {
   const material = new TextEncoder().encode(
     JSON.stringify({ name, payload, csrf: getCsrfToken() }),
   );
-  const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", material));
-  return Array.from(digest, (byte) => byte.toString(16).padStart(2, "0")).join("");
+  return sha256Hex(material);
 }
 
 /**

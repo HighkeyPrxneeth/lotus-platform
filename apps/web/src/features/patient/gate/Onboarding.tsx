@@ -1,7 +1,7 @@
 import { Eye, KeyRound, ShieldCheck } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { Button, Select } from "@/design";
-import { LANGUAGES, type Language, type MessageKey } from "@/lib/i18n";
+import { languageOptions, type Language, type MessageKey } from "@/lib/i18n";
 import { BigButton } from "../ui";
 import { useT, useVault } from "../vault-context";
 
@@ -10,8 +10,6 @@ const steps: { icon: ReactNode; title: MessageKey; body: MessageKey }[] = [
   { icon: <Eye aria-hidden />, title: "onboard2Title", body: "onboard2Body" },
   { icon: <ShieldCheck aria-hidden />, title: "onboard3Title", body: "onboard3Body" },
 ];
-
-const languageOptions = Object.entries(LANGUAGES).map(([value, label]) => ({ value, label }));
 
 /** Three calm cards: where the data lives, how checks work, and what a response reveals. */
 export function Onboarding({ onDone }: { onDone: () => void }) {

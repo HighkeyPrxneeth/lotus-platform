@@ -2,7 +2,8 @@ import { Download, ShieldAlert, ShieldCheck } from "lucide-react";
 import { useState } from "react";
 import { Button, Callout, Hash, StatusPill, toast } from "@/design";
 import { errorMessage } from "@/lib/api/client";
-import { fetchVerified, saveBlob } from "@/lib/console/documents";
+import { fetchVerified } from "@/lib/console/documents";
+import { saveBlob } from "@/lib/download";
 
 type State =
   | { status: "idle" | "checking" }

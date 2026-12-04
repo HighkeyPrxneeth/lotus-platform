@@ -2,7 +2,7 @@ import { ChevronLeft, ChevronRight, Download, UserRoundCheck } from "lucide-reac
 import { useState } from "react";
 import { Button, Card, CardBody, CardHeader } from "@/design";
 import type { SignedReceipt, Workspace } from "@/lib/api/types";
-import { saveBlob } from "@/lib/console/documents";
+import { saveBlob } from "@/lib/download";
 import { lotById } from "@/lib/console/supply";
 import { ReceiptView } from "./ReceiptView";
 

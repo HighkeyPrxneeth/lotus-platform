@@ -1,7 +1,7 @@
 // Turns one run's per-transaction records into the results table.
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { rateLabel, type Round } from "./plan.ts";
+import { rateLabel, twoPlaces, type Round } from "./plan.ts";
 import type { CpuSample } from "./sampler.ts";
 
 interface TxRow {
@@ -43,8 +43,6 @@ const percentile = (sorted: readonly number[], share: number) =>
 
 const mean = (values: readonly number[]) =>
   values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : 0;
-
-const round2 = (value: number) => Math.round(value * 100) / 100;
 
 function cpuDuring(samples: readonly CpuSample[], from: number, to: number) {
   const inside = samples.filter((sample) => sample.at >= from && sample.at <= to);
@@ -106,9 +104,9 @@ export function roundResult(
     succeeded: succeeded.length,
     failed: rows.length - succeeded.length,
     wrongAnswers: rows.filter((row) => row.wrong).length,
-    sendTps: round2(rows.length / ((lastStart - firstStart) / 1000)),
-    throughputTps: round2(throughputTps),
-    fillsPerSecond: round2(throughputTps * round.fills),
+    sendTps: twoPlaces(rows.length / ((lastStart - firstStart) / 1000)),
+    throughputTps: twoPlaces(throughputTps),
+    fillsPerSecond: twoPlaces(throughputTps * round.fills),
     avgMs: Math.round(mean(latencies)),
     p50Ms: percentile(latencies, 0.5),
     p95Ms: percentile(latencies, 0.95),

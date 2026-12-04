@@ -43,4 +43,7 @@ export function formatRelativeMs(ms: number, now = Date.now()): string {
 
 export const nowSeconds = () => Math.floor(Date.now() / 1000);
 
+/** Unix seconds at the last second of a calendar day such as "2027-03-31", in local time. */
+export const endOfDay = (date: string) => Math.floor(new Date(`${date}T23:59:59`).getTime() / 1000);
+
 export const isExpired = (expirySeconds: number, now = nowSeconds()) => expirySeconds <= now;

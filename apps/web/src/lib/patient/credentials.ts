@@ -5,7 +5,7 @@
 import { canonical } from "@lotus/domain/crypto";
 import { keccak256 } from "ethers";
 import type { PublicFeed, SignedReceipt } from "@/lib/api/types";
-import { base64ToBytes, bytesToBase64 } from "@/lib/encoding";
+import { base64ToBytes, base64UrlToText, textToBase64Url } from "@/lib/encoding";
 import { unwrapPermitLink } from "@/lib/console/permit-credential";
 import type { GuardianArrangement, VaultPermit, VaultReceipt } from "./vault";
 import { TextError } from "@/lib/i18n";
@@ -125,15 +125,9 @@ export function handoverFor(arrangement: GuardianArrangement, position: number):
   };
 }
 
-const toBase64Url = (text: string) =>
-  bytesToBase64(encoder.encode(text)).replaceAll("+", "-").replaceAll("/", "_").replaceAll("=", "");
-
-const fromBase64Url = (text: string) =>
-  new TextDecoder().decode(base64ToBytes(text.replaceAll("-", "+").replaceAll("_", "/")));
-
 /** The share sits in the URL fragment, which browsers never send to a server. */
 export const handoverLink = (handover: GuardianHandover, origin: string) =>
-  `${origin}/guardian/accept#share=${toBase64Url(JSON.stringify(handover))}`;
+  `${origin}/guardian/accept#share=${textToBase64Url(JSON.stringify(handover))}`;
 
 /** Reads a handover from its JSON form or a handover link. */
 export function parseHandover(text: string): GuardianHandover {
@@ -141,7 +135,7 @@ export function parseHandover(text: string): GuardianHandover {
   const fragment = /[#&]share=([\w-]+)/.exec(trimmed)?.[1];
   let value: Record<string, unknown> | null = null;
   try {
-    value = parseObject(fragment ? fromBase64Url(fragment) : trimmed);
+    value = parseObject(fragment ? base64UrlToText(fragment) : trimmed);
   } catch {
     // Bad base64 falls through to the plain-language message.
   }

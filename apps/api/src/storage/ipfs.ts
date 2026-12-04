@@ -1,9 +1,7 @@
-import { createHash } from "node:crypto";
 import { HttpError } from "../http/errors.ts";
+import { sha256 } from "../http/validation.ts";
 
 const CID = /^b[a-z2-7]{20,120}$/;
-const sha256 = (bytes: Uint8Array) => createHash("sha256").update(bytes).digest("hex");
-
 interface IpfsLocation {
   cid: string;
   ciphertextDigest: string;

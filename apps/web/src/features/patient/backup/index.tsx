@@ -2,6 +2,7 @@ import { Archive, CircleCheck, Download, Upload } from "lucide-react";
 import { useRef, useState, type ChangeEvent } from "react";
 import { Link } from "react-router";
 import { Button, Callout, Card, toast } from "@/design";
+import { saveBlob } from "@/lib/download";
 import { dateIn } from "@/lib/i18n";
 import {
   backupStatus,
@@ -16,12 +17,7 @@ import { useT, useVault, useWallet, useErrorText } from "../vault-context";
 import { StaleBackupNote } from "./StaleBackupNote";
 
 function download(name: string, text: string) {
-  const url = URL.createObjectURL(new Blob([text], { type: "application/json" }));
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = name;
-  link.click();
-  URL.revokeObjectURL(url);
+  saveBlob(new Blob([text], { type: "application/json" }), name);
 }
 
 export default function BackupScreen() {

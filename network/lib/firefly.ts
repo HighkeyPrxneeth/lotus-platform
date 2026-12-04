@@ -5,6 +5,7 @@ import { identityId, userIdentity } from "./identities.ts";
 import {
   CHAINCODE,
   CHANNEL,
+  CONTAINER_CRYPTO_DIR,
   CHANNELS,
   EXTRA_CHANNELS_DIR,
   CRYPTO_DIR,
@@ -13,6 +14,7 @@ import {
   ORDERER,
   ORGS,
   STATE_DIR,
+  peerTlsCa,
   type PeerOrg,
 } from "./settings.ts";
 
@@ -23,9 +25,6 @@ const INTERFACE = JSON.parse(readFileSync(join(NETWORK_DIR, "firefly", "lotus.ff
 const API_NAME = "lotus";
 
 /** Crypto material as mounted inside the FabConnect containers. */
-const CRYPTO = "/state/crypto";
-const peerTlsCa = (org: PeerOrg) =>
-  `${CRYPTO}/peerOrganizations/${org.domain}/peers/${org.peer}/tls/ca.crt`;
 
 /**
  * FireFly signing key for a certificate: `<MSP>::x509::<subject>::<issuer>`. FireFly passes the
@@ -41,7 +40,7 @@ function embeddedUsers(org: PeerOrg) {
     readdirSync(usersDir).map((name) => {
       const msp = join(usersDir, name, "msp");
       const inContainer = (dir: string) =>
-        `${CRYPTO}/peerOrganizations/${org.domain}/users/${name}/msp/${dir}/${readdirSync(join(msp, dir))[0]}`;
+        `${CONTAINER_CRYPTO_DIR}/peerOrganizations/${org.domain}/users/${name}/msp/${dir}/${readdirSync(join(msp, dir))[0]}`;
       return [
         name,
         { key: { path: inContainer("keystore") }, cert: { path: inContainer("signcerts") } },
@@ -99,7 +98,7 @@ function connectionProfile(own: PeerOrg) {
       [ORDERER.host]: {
         url: `grpcs://${ORDERER.host}:${ORDERER.port}`,
         tlsCACerts: {
-          path: `${CRYPTO}/ordererOrganizations/example.com/orderers/${ORDERER.host}/tls/ca.crt`,
+          path: `${CONTAINER_CRYPTO_DIR}/ordererOrganizations/example.com/orderers/${ORDERER.host}/tls/ca.crt`,
         },
         grpcOptions: { "ssl-target-name-override": ORDERER.host },
       },
@@ -125,7 +124,7 @@ function connectionProfile(own: PeerOrg) {
           url: `https://ca.${org.domain}:7054`,
           caName: `ca.${org.domain}`,
           tlsCACerts: {
-            path: `${CRYPTO}/peerOrganizations/${org.domain}/ca/ca.${org.domain}-cert.pem`,
+            path: `${CONTAINER_CRYPTO_DIR}/peerOrganizations/${org.domain}/ca/ca.${org.domain}-cert.pem`,
           },
         },
       ]),

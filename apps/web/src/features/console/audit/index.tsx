@@ -15,19 +15,14 @@ import { errorMessage } from "@/lib/api/client";
 import { useAudit, useWorkspace } from "@/lib/api/queries";
 import type { AuditRow } from "@/lib/api/types";
 import { commandLabel } from "@/lib/console/commands";
+import { saveBlob } from "@/lib/download";
 import { formatDateTimeMs } from "@/lib/format";
 
 const ALL = "all";
 
 function exportJournal(rows: AuditRow[]) {
-  const url = URL.createObjectURL(
-    new Blob([JSON.stringify(rows, null, 2)], { type: "application/json" }),
-  );
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = "lotus-audit-journal.json";
-  link.click();
-  URL.revokeObjectURL(url);
+  const json = new Blob([JSON.stringify(rows, null, 2)], { type: "application/json" });
+  saveBlob(json, "lotus-audit-journal.json");
 }
 
 export default function AuditSection() {

@@ -1,13 +1,9 @@
 import { ApiError } from "@/lib/api/client";
 import { documentUrl, uploadDocument } from "@/lib/api/endpoints";
 import type { DocumentRecord } from "@/lib/api/types";
+import { sha256Hex } from "@/lib/encoding";
 
 /** Browser-side digests, so a document's integrity is checked here rather than taken on trust. */
-
-export async function sha256Hex(bytes: ArrayBuffer): Promise<string> {
-  const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
-  return Array.from(digest, (byte) => byte.toString(16).padStart(2, "0")).join("");
-}
 
 /** Stores a file and confirms the digest the ledger anchored is the one computed on this device. */
 export async function uploadVerified(file: File, isPublic: boolean): Promise<DocumentRecord> {
@@ -55,13 +51,4 @@ export async function fetchVerified(id: string, expected?: string): Promise<Veri
     digest,
     verified: digest === recorded,
   };
-}
-
-export function saveBlob(blob: Blob, name: string) {
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = name;
-  link.click();
-  URL.revokeObjectURL(url);
 }

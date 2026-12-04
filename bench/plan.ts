@@ -103,7 +103,8 @@ const WRITES: Spec[] = [
   },
 ];
 
-const twoPlaces = (value: number) => Math.round(value * 100) / 100;
+/** Rounds to two decimal places. */
+export const twoPlaces = (value: number) => Math.round(value * 100) / 100;
 
 /** Three fixed shares of capacity, then a ramp that ends at twice capacity. */
 const scanRounds = (kind: Kind, capacity: number, description: string): Spec[] => [

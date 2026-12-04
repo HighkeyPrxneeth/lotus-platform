@@ -2,7 +2,7 @@ import { Check, FileUp, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Field, Hash, IconButton, useFieldControl } from "@/design";
 import { MAX_DOCUMENT_BYTES } from "@/lib/api/endpoints";
-import { sha256Hex } from "@/lib/console/documents";
+import { sha256Hex } from "@/lib/encoding";
 
 interface FileFieldProps {
   label: string;

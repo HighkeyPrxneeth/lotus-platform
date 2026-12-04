@@ -4,27 +4,25 @@ import { CommandError, tools, waitFor } from "./docker.ts";
 import {
   CHAINCODE,
   CHANNEL,
+  CONTAINER_CRYPTO_DIR,
   CRYPTO_DIR,
   ORDERER,
   ORGS,
   STATE_DIR,
+  peerTlsCa,
   type PeerOrg,
 } from "./settings.ts";
 
 /** Paths as seen inside the tools container, where network/.state is mounted at /state. */
-const CRYPTO = "/state/crypto";
 const PACKAGE = "/state/chaincode/lotus.tgz";
-const ORDERER_TLS_CA = `${CRYPTO}/ordererOrganizations/example.com/orderers/${ORDERER.host}/tls/ca.crt`;
-const ORDERER_ADMIN_TLS = `${CRYPTO}/ordererOrganizations/example.com/users/Admin@example.com/tls`;
+const ORDERER_TLS_CA = `${CONTAINER_CRYPTO_DIR}/ordererOrganizations/example.com/orderers/${ORDERER.host}/tls/ca.crt`;
+const ORDERER_ADMIN_TLS = `${CONTAINER_CRYPTO_DIR}/ordererOrganizations/example.com/users/Admin@example.com/tls`;
 const block = (channel: string) => `/state/channel/${channel}.block`;
-
-const peerTlsCa = (org: PeerOrg) =>
-  `${CRYPTO}/peerOrganizations/${org.domain}/peers/${org.peer}/tls/ca.crt`;
 
 /** Environment that makes the peer CLI act as the organization's admin against its own peer. */
 const asAdmin = (org: PeerOrg) => ({
   CORE_PEER_LOCALMSPID: org.mspId,
-  CORE_PEER_MSPCONFIGPATH: `${CRYPTO}/peerOrganizations/${org.domain}/users/Admin@${org.domain}/msp`,
+  CORE_PEER_MSPCONFIGPATH: `${CONTAINER_CRYPTO_DIR}/peerOrganizations/${org.domain}/users/Admin@${org.domain}/msp`,
   CORE_PEER_ADDRESS: `${org.peer}:${org.port}`,
   CORE_PEER_TLS_ENABLED: "true",
   CORE_PEER_TLS_ROOTCERT_FILE: peerTlsCa(org),
@@ -65,7 +63,12 @@ const org1 = ORGS[0] as PeerOrg;
 export async function generateCrypto() {
   if (existsSync(join(CRYPTO_DIR, "peerOrganizations", org1.domain, "msp", "config.yaml")))
     return false;
-  await tools(["cryptogen", "generate", "--config=/config/cryptogen.yaml", `--output=${CRYPTO}`]);
+  await tools([
+    "cryptogen",
+    "generate",
+    "--config=/config/cryptogen.yaml",
+    `--output=${CONTAINER_CRYPTO_DIR}`,
+  ]);
   return true;
 }
 

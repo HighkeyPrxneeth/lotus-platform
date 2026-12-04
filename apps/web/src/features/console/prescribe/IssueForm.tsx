@@ -4,7 +4,7 @@ import { Button, Callout, Field, Input, Select, toast } from "@/design";
 import { errorMessage } from "@/lib/api/client";
 import { useCommand } from "@/lib/api/queries";
 import type { Permit, Workspace } from "@/lib/api/types";
-import { formatQuantity } from "@/lib/format";
+import { endOfDay, formatQuantity } from "@/lib/format";
 import { permitCredential, type PermitCredential } from "@/lib/console/permit-credential";
 import { productsOf } from "@/lib/console/permits";
 
@@ -12,7 +12,6 @@ const OTHER_PRODUCT = "other";
 const DAY_MS = 86_400_000;
 
 const dateInput = (ms: number) => new Date(ms).toISOString().slice(0, 10);
-const endOfDay = (date: string) => Math.floor(new Date(`${date}T23:59:59`).getTime() / 1000);
 
 interface Errors {
   product?: string;

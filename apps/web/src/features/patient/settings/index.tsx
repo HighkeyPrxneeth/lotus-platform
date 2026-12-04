@@ -20,12 +20,10 @@ import {
   setHapticsEnabled,
   useTheme,
 } from "@/design";
-import { LANGUAGES, type Language, type MessageKey } from "@/lib/i18n";
+import { languageOptions, type Language, type MessageKey } from "@/lib/i18n";
 import { backupStatus } from "@/lib/patient/vault";
 import { Row, RowGroup, ScreenHeader } from "../ui";
 import { useT, useVault, useWallet } from "../vault-context";
-
-const languageOptions = Object.entries(LANGUAGES).map(([value, label]) => ({ value, label }));
 
 const backupLabels: Record<"none" | "current" | "behind", MessageKey> = {
   none: "backupNone",

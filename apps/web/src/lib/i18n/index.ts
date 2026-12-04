@@ -6,6 +6,12 @@ import { te } from "./messages/te";
 
 export const LANGUAGES = { en: "English", hi: "हिन्दी", kn: "ಕನ್ನಡ", te: "తెలుగు" } as const;
 export type Language = keyof typeof LANGUAGES;
+
+/** The languages as options for a select menu. */
+export const languageOptions = Object.entries(LANGUAGES).map(([value, label]) => ({
+  value,
+  label,
+}));
 export type { MessageKey };
 
 export const catalogs: Record<Language, Record<MessageKey, string>> = { en, hi, kn, te };
