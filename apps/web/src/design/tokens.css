@@ -243,7 +243,6 @@
   --color-accent-soft: var(--accent-soft);
   --color-accent-text: var(--accent-text);
   --color-ring: var(--ring);
-  --color-ring-soft: var(--ring-soft);
   --color-success: var(--success);
   --color-success-soft: var(--success-soft);
   --color-success-text: var(--success-text);
@@ -286,9 +285,7 @@
   --text-2xl--line-height: 32px;
   --text-3xl: 32px;
   --text-3xl--line-height: 40px;
-  /* Display sizes are reserved for the public landing hero. */
-  --text-4xl: 44px;
-  --text-4xl--line-height: 48px;
+  /* The display size is reserved for the public landing hero. */
   --text-5xl: 60px;
   --text-5xl--line-height: 64px;
 
@@ -299,9 +296,6 @@
   --radius-xl: 20px;
 
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
-  --duration-fast: 120ms;
-  --duration-base: 160ms;
-  --duration-slow: 200ms;
 
   --animate-pulse-dot: pulse-dot 2s var(--ease-out) infinite;
   --animate-shimmer: shimmer 1.6s linear infinite;
@@ -309,7 +303,6 @@
   --animate-pop-in: pop-in 160ms var(--ease-out);
   --animate-sheet-in-right: sheet-in-right 200ms var(--ease-out);
   --animate-sheet-in-bottom: sheet-in-bottom 200ms var(--ease-out);
-  --animate-slide-down: slide-down 200ms var(--ease-out);
 
   @keyframes pulse-dot {
     0% {
@@ -348,12 +341,6 @@
   @keyframes sheet-in-bottom {
     from {
       transform: translateY(24px);
-      opacity: 0;
-    }
-  }
-  @keyframes slide-down {
-    from {
-      transform: translateY(-4px);
       opacity: 0;
     }
   }

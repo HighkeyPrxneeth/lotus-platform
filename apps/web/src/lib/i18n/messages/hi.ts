@@ -120,7 +120,6 @@ export const hi: Record<MessageKey, string> = {
   statusRecorded: "दर्ज",
   statusVerified: "रसीद सत्यापित",
   statusExpired: "समाप्त",
-  statusActive: "सक्रिय",
   addReceipt: "रसीद जोड़ें",
   showCode: "कोड दिखाएँ",
   reportSideEffect: "दुष्प्रभाव की रिपोर्ट करें",
@@ -217,7 +216,6 @@ export const hi: Record<MessageKey, string> = {
   stageNote: "इसमें थोड़ा समय लग सकता है। यह स्क्रीन खुली रखें।",
   stageElapsed: "{seconds} सेकंड",
   reportTitle: "दुष्प्रभाव की रिपोर्ट करें",
-  reportBody: "एन्क्रिप्ट की गई है, ताकि सिर्फ़ अधिकृत सुरक्षा कर्मचारी ही पढ़ सकें।",
   reportWarning:
     "आपके लिखे से आपकी पहचान हो सकती है। नाम, फ़ोन नंबर, जगहें और सटीक तारीखें न लिखें।",
   severityLabel: "यह कितना गंभीर था?",
@@ -236,7 +234,6 @@ export const hi: Record<MessageKey, string> = {
   reportDuplicateBody:
     "इस वॉल्ट से इस लॉट की रिपोर्ट पहले ही हो चुकी है। हर लॉट पर एक ही रिपोर्ट होती है।",
   reportEmergency: "अगर यह आपात स्थिति है, तो अभी डॉक्टर या आपातकालीन सेवाओं से संपर्क करें।",
-  reportSectionBody: "आपको मिली कोई भी दवा, चाहे वह रिकॉल हुई हो या नहीं।",
 
   // Settings
   settingsTitle: "सेटिंग्स",
@@ -268,7 +265,6 @@ export const hi: Record<MessageKey, string> = {
   lockNowBody: "5 मिनट तक कोई गतिविधि न होने पर अपने आप लॉक हो जाता है।",
   settingsAbout: "आपकी निजता कैसे सुरक्षित रहती है",
   settingsRecover: "वॉल्ट वापस पाएँ",
-  version: "LOTUS मरीज़ ऐप",
 
   // Guardians
   guardiansTitle: "अभिभावक",

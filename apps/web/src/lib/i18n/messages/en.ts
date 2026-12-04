@@ -118,7 +118,6 @@ export const en = {
   statusRecorded: "Recorded",
   statusVerified: "Receipt verified",
   statusExpired: "Expired",
-  statusActive: "Active",
   addReceipt: "Add receipt",
   showCode: "Show code",
   reportSideEffect: "Report a side effect",
@@ -211,7 +210,6 @@ export const en = {
   stageNote: "This can take a little while. Keep this screen open.",
   stageElapsed: "{seconds} s",
   reportTitle: "Report a side effect",
-  reportBody: "Encrypted so only authorized safety staff can read it.",
   reportWarning:
     "What you type could identify you. Leave out names, phone numbers, places and exact dates.",
   severityLabel: "How serious was it?",
@@ -229,7 +227,6 @@ export const en = {
   reportDuplicate: "Already reported",
   reportDuplicateBody: "This vault already reported on this lot. Each lot takes one report.",
   reportEmergency: "If this is an emergency, contact a doctor or emergency services now.",
-  reportSectionBody: "Any medicine you received, recalled or not.",
 
   // Settings
   settingsTitle: "Settings",
@@ -261,7 +258,6 @@ export const en = {
   lockNowBody: "Locks by itself after 5 minutes without activity.",
   settingsAbout: "How your privacy works",
   settingsRecover: "Recover a vault",
-  version: "LOTUS patient app",
 
   // Guardians
   guardiansTitle: "Guardians",
