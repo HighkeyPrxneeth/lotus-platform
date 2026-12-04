@@ -31,7 +31,6 @@ import { createVault } from "./storage/vault.ts";
 
 export interface LotusApp {
   app: Express;
-  config: Config;
   db: DatabaseSync;
   ledger: Ledger;
   stream: LedgerStream;
@@ -117,7 +116,6 @@ export function createApp(input: Partial<Config> = {}): LotusApp {
 
   return {
     app,
-    config,
     db,
     ledger,
     stream: context.stream,

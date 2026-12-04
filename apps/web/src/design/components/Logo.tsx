@@ -44,12 +44,11 @@ export function LogoMark({ className }: { className?: string }) {
   );
 }
 
-export function Logo({ className, caption }: { className?: string; caption?: string }) {
+export function Logo({ className }: { className?: string }) {
   return (
     <span className={cn("inline-flex items-center gap-2", className)}>
       <LogoMark />
       <span className="text-[15px] font-bold tracking-[0.06em] text-fg">LOTUS</span>
-      {caption && <span className="hidden text-sm text-fg-subtle sm:inline">{caption}</span>}
     </span>
   );
 }

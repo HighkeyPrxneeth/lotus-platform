@@ -11,10 +11,10 @@ export function apiClient(base: string) {
   let cookie = "";
   let csrf = "";
   const client = {
-    async call(path: string, body?: unknown, method = body === undefined ? "GET" : "POST") {
+    async call(path: string, body?: unknown) {
       countRequest();
       const response = await fetch(`${base}/api${path}`, {
-        method,
+        method: body === undefined ? "GET" : "POST",
         headers: {
           "Content-Type": "application/json",
           Cookie: cookie,

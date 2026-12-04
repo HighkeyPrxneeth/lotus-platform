@@ -24,7 +24,6 @@ export { Dialog, DialogClose, DialogContent, DialogTrigger } from "./components/
 export {
   DropdownMenu,
   DropdownMenuContent,
-  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,

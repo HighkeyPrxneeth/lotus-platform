@@ -10,8 +10,6 @@ export interface IconButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonEle
   size?: "sm" | "md" | "lg";
   variant?: "ghost" | "secondary";
   loading?: boolean;
-  /** Set false when the label is visible elsewhere and a tooltip would be noise. */
-  tooltip?: boolean;
   ref?: Ref<HTMLButtonElement>;
 }
 
@@ -27,7 +25,6 @@ export function IconButton({
   size = "md",
   variant = "ghost",
   loading,
-  tooltip = true,
   className,
   disabled,
   type = "button",
@@ -52,5 +49,5 @@ export function IconButton({
       {loading ? <Spinner /> : icon}
     </button>
   );
-  return tooltip ? <Tooltip content={label}>{button}</Tooltip> : button;
+  return <Tooltip content={label}>{button}</Tooltip>;
 }

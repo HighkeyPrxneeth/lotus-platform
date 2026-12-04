@@ -58,7 +58,6 @@ interface LotPickerProps {
   value: string;
   onChange: (lotId: string) => void;
   error?: string;
-  hint?: string;
   /** What to show under each lot, usually the eligible units. */
   describe: (held: HeldLot) => string;
 }
@@ -69,7 +68,6 @@ export function LotPicker({
   value,
   onChange,
   error,
-  hint,
   describe,
 }: LotPickerProps) {
   const options: SelectOption[] = lots.map((held) => ({
@@ -78,7 +76,7 @@ export function LotPicker({
     description: describe(held),
   }));
   return (
-    <Field label={label} required error={error} hint={hint}>
+    <Field label={label} required error={error}>
       <Select
         options={options}
         value={value}

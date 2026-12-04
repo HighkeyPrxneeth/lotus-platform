@@ -29,7 +29,6 @@ interface ShipmentSheetProps {
   recipients: Organization[];
   lots: HeldLot[];
   defaultLotId?: string;
-  onCommitted?: (shipment: Shipment) => void;
 }
 
 type Values = { lotId: string; toOrgId: string; quantity: string; reason: string };
@@ -42,7 +41,6 @@ function ShipmentForm({
   recipients,
   lots,
   defaultLotId,
-  onCommitted,
 }: Omit<ShipmentSheetProps, "open" | "title" | "description">) {
   const formId = useId();
   const { data: workspace } = useWorkspace();
@@ -121,7 +119,6 @@ function ShipmentForm({
             description: "Units stay in transit until the recipient decides.",
           });
           onOpenChange(false);
-          onCommitted?.(response.result.shipment);
         },
       },
     );

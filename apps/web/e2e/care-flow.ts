@@ -187,7 +187,7 @@ async function auditorJourney(browser: Browser) {
   console.log(`  ${rows} recall operations in the filtered journal`);
 }
 
-function careScreens(world: World, recallId: string): Screen[] {
+function careScreens(recallId: string): Screen[] {
   const operator = operatorEmail;
   const prescriber = staffEmail("Clinic");
   const regulator = staffEmail("Authority");
@@ -326,7 +326,7 @@ try {
   await auditorJourney(browser);
 
   step("Screenshots");
-  problems = await captureScreens(browser, webBase, PASSWORD, careScreens(world, recallId));
+  problems = await captureScreens(browser, webBase, PASSWORD, careScreens(recallId));
 
   await api.stop();
   api = await startApi("sandbox");

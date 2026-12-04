@@ -10,7 +10,6 @@ import type {
 export type {
   ActorIdentity as Actor,
   ActorRole,
-  AdverseEventReport,
   DispenseReceipt,
   LedgerDocument,
   Lot,

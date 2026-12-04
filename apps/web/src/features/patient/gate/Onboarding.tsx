@@ -1,8 +1,7 @@
 import { Eye, KeyRound, ShieldCheck } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { Button, Select } from "@/design";
-import type { MessageKey } from "@/lib/i18n";
-import { LANGUAGES, type Language } from "@/lib/i18n";
+import { LANGUAGES, type Language, type MessageKey } from "@/lib/i18n";
 import { BigButton } from "../ui";
 import { useT, useVault } from "../vault-context";
 

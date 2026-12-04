@@ -1,4 +1,4 @@
-import type { Lot, Permit, Recall, Stock, Workspace } from "@/lib/api/types";
+import type { Lot, Recall, Workspace } from "@/lib/api/types";
 import type { PatientCode } from "@/lib/console/counter-code";
 import { formatDate, formatQuantity, isExpired } from "@/lib/format";
 import { daysUntil, lotState, stockOf, toUnits } from "@/lib/console/supply";
@@ -35,9 +35,6 @@ interface FillReview {
   block: FillBlock | null;
   /** Most units this fill can take, when everything needed to know that is visible. */
   limit: bigint;
-  stock?: Stock;
-  permit?: Permit;
-  recall?: Recall;
 }
 
 const NEAR_EXPIRY_DAYS = 30;
@@ -169,8 +166,5 @@ export function reviewFill(
     checks,
     block,
     limit: balance !== null && balance < available ? balance : available,
-    stock,
-    permit,
-    recall,
   };
 }

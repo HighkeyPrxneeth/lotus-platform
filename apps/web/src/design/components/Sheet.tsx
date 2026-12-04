@@ -14,14 +14,13 @@ export interface SheetContentProps {
   actions?: ReactNode;
   children?: ReactNode;
   footer?: ReactNode;
-  side?: "right" | "left" | "bottom";
+  side?: "right" | "bottom";
   className?: string;
 }
 
 const sides = {
   right:
     "inset-y-0 right-0 h-dvh w-full max-w-md border-l animate-sheet-in-right sm:inset-y-2 sm:right-2 sm:h-[calc(100dvh-16px)] sm:rounded-xl sm:border",
-  left: "inset-y-0 left-0 h-dvh w-[min(320px,88vw)] border-r animate-sheet-in-right",
   bottom:
     "inset-x-0 bottom-0 max-h-[88dvh] w-full rounded-t-[24px] border-t pb-[env(safe-area-inset-bottom)] animate-sheet-in-bottom",
 };

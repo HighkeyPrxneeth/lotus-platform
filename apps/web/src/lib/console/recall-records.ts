@@ -1,4 +1,4 @@
-import type { ImportBatch, Lot, Recall, Report } from "@/lib/api/types";
+import type { ImportBatch, Lot, Recall } from "@/lib/api/types";
 
 interface AffectedStock {
   registered: bigint;

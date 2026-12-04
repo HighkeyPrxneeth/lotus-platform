@@ -58,7 +58,7 @@ interface ActivityView {
   supported: boolean;
 }
 
-export function useLedgerActivity(options: { enabled?: boolean; poll?: boolean } = {}) {
+export function useLedgerActivity(options: { poll?: boolean } = {}) {
   const status = useLedgerStatus();
   const supported = status.data?.source === "ledger";
   return useQuery<ActivityView>({
@@ -72,7 +72,7 @@ export function useLedgerActivity(options: { enabled?: boolean; poll?: boolean }
         return { items: [], supported: false };
       }
     },
-    enabled: (options.enabled ?? true) && status.isSuccess,
+    enabled: status.isSuccess,
     refetchInterval: options.poll && supported ? 10_000 : false,
     placeholderData: { items: [], supported },
   });

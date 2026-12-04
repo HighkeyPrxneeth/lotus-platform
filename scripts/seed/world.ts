@@ -37,7 +37,6 @@ interface SeededLot {
 }
 
 export interface World {
-  operator: ApiClient;
   staff: Record<StaffName, ApiClient>;
   orgs: Record<StaffName, string>;
   lots: { recalled: SeededLot; underReview: SeededLot; liquid: SeededLot; ointment: SeededLot };
@@ -76,7 +75,7 @@ async function enroll(base: string) {
       password: PASSWORD,
     });
   }
-  return { operator, staff, orgs };
+  return { staff, orgs };
 }
 
 /** Signs every staff account of a seeded network back in. */
@@ -194,7 +193,7 @@ export const savedPatientLink = () => readFileSync(patientLinkFile, "utf8");
 
 /** Organizations, staff, lots matching the sample notices and dispenses across four regions. */
 export async function seedWorld(base: string): Promise<World> {
-  const { operator, staff, orgs } = await enroll(base);
+  const { staff, orgs } = await enroll(base);
   const context = { staff, orgs };
   const pharmacies: Pharmacy[] = ["Northside", "Harbour", "Lakeview", "Summit"];
   const lots = {
@@ -225,7 +224,7 @@ export async function seedWorld(base: string): Promise<World> {
     ]),
   };
   const patients: World["patients"] = new Map();
-  const world = { operator, staff, orgs, lots, patients };
+  const world = { staff, orgs, lots, patients };
   for (const [pharmacy, records] of [
     ["Northside", 12],
     ["Harbour", 7],

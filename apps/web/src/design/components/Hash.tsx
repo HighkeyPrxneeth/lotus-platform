@@ -38,8 +38,6 @@ export interface HashProps {
   label?: string;
   head?: number;
   tail?: number;
-  /** Show the full value instead of truncating (it still wraps and copies). */
-  full?: boolean;
   className?: string;
 }
 
@@ -47,7 +45,7 @@ export interface HashProps {
  * Monospace identifier: hashes, tx ids, lot ids and commitments. Click to copy; the tooltip
  * shows the full value, then confirms the copy.
  */
-export function Hash({ value, label = "Value", head = 6, tail = 4, full, className }: HashProps) {
+export function Hash({ value, label = "Value", head = 6, tail = 4, className }: HashProps) {
   const [state, setState] = useState<"idle" | "copied" | "failed">("idle");
   const [open, setOpen] = useState(false);
 
@@ -84,9 +82,7 @@ export function Hash({ value, label = "Value", head = 6, tail = 4, full, classNa
           className,
         )}
       >
-        <span className={cn("min-w-0", full ? "break-all text-left" : "truncate")}>
-          {full ? value : middleTruncate(value, head, tail)}
-        </span>
+        <span className="min-w-0 truncate">{middleTruncate(value, head, tail)}</span>
         {state === "copied" ? (
           <Check className="size-3 shrink-0 text-success" aria-hidden />
         ) : (

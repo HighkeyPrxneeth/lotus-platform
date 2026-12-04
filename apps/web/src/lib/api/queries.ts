@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import * as api from "./endpoints";
-import type { AuthResult, FdaEvent, Session, Workspace } from "./types";
+import type { AuthResult, FdaEvent, Session } from "./types";
 
 export const queryKeys = {
   session: ["session"] as const,

@@ -4,8 +4,6 @@ import { cn } from "../cn";
 
 export const DropdownMenu = RadixMenu.Root;
 export const DropdownMenuTrigger = RadixMenu.Trigger;
-export const DropdownMenuGroup = RadixMenu.Group;
-
 export function DropdownMenuContent({
   className,
   sideOffset = 6,
