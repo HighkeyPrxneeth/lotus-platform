@@ -10,7 +10,7 @@ import type {
 } from "../types.ts";
 import type { ActivityLog } from "../services/activity.ts";
 
-export type Transport = "sqlite" | "firefly" | "fabric-gateway";
+type Transport = "sqlite" | "firefly" | "fabric-gateway";
 
 export interface PeerStatus {
   name: string;

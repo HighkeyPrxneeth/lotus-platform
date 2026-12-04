@@ -18,7 +18,7 @@ import { useForm, type FormErrors } from "@/lib/console/use-form";
 import { FileField } from "./FileField";
 import { LotPicker, OrgPicker, QuantityField } from "./fields";
 
-export interface ShipmentSheetProps {
+interface ShipmentSheetProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   kind: "shipment" | "return";

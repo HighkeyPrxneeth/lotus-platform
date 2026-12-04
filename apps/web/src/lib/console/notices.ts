@@ -2,7 +2,7 @@ import { parseLotNumbers } from "@lotus/domain/fda";
 import type { FdaEvent, ImportBatch, ImportItem, Lot } from "@/lib/api/types";
 
 /** Most source notices the API accepts in one import. */
-export const MAX_NOTICES = 100;
+const MAX_NOTICES = 100;
 
 /** Accepts a JSON array, a saved `{ events }` file or an openFDA `{ results }` response. */
 export function parseNotices(input: string): { events: FdaEvent[] } | { error: string } {

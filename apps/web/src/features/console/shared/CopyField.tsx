@@ -2,7 +2,7 @@ import { Check, Copy } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Button, copyText, toast } from "@/design";
 
-export interface CopyFieldProps {
+interface CopyFieldProps {
   /** Accessible name of the value, such as "Invitation link". */
   label: string;
   value: string;

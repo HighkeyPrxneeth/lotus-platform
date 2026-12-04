@@ -2,7 +2,7 @@ import { Field, Input, Select, type SelectOption } from "@/design";
 import { formatQuantity } from "@/lib/format";
 import type { HeldLot } from "@/lib/console/supply";
 
-export interface QuantityFieldProps {
+interface QuantityFieldProps {
   label?: string;
   value: string;
   onChange: (value: string) => void;
@@ -52,7 +52,7 @@ export function QuantityField({
   );
 }
 
-export interface LotPickerProps {
+interface LotPickerProps {
   label?: string;
   lots: HeldLot[];
   value: string;

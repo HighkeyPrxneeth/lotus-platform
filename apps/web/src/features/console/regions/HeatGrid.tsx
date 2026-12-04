@@ -10,13 +10,7 @@ import { recallClassNames } from "@/lib/roles";
 export const heatFills = [10, 24, 44, 72, 100].map(
   (share) => `color-mix(in oklab, var(--accent) ${share}%, var(--surface))`,
 );
-export const heatText = [
-  "text-fg",
-  "text-fg",
-  "text-fg",
-  "text-fg dark:text-accent-fg",
-  "text-accent-fg",
-];
+const heatText = ["text-fg", "text-fg", "text-fg", "text-fg dark:text-accent-fg", "text-accent-fg"];
 
 /** Diagonal hatching: it can't be read as a shade of the count scale. */
 export const hatch =

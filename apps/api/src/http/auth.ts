@@ -18,7 +18,7 @@ export interface UserRow extends StaffUser {
   active: number;
 }
 
-export interface SessionRow {
+interface SessionRow {
   hash: string;
   userId: string;
   csrf: string;

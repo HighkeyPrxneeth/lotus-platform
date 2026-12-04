@@ -4,7 +4,7 @@ import { Field, Hash, IconButton, useFieldControl } from "@/design";
 import { MAX_DOCUMENT_BYTES } from "@/lib/api/endpoints";
 import { sha256Hex } from "@/lib/console/documents";
 
-export interface FileFieldProps {
+interface FileFieldProps {
   label: string;
   hint?: string;
   file: File | null;

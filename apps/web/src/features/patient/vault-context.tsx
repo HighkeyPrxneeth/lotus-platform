@@ -25,7 +25,7 @@ import {
 const LANGUAGE_KEY = "lotus.language";
 const IDLE_MS = 5 * 60_000;
 
-export type VaultStatus = "loading" | "absent" | "locked" | "unlocked";
+type VaultStatus = "loading" | "absent" | "locked" | "unlocked";
 
 export interface ShownCode {
   code: CounterCode;

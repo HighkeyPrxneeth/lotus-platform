@@ -2,7 +2,7 @@ import type { CustodyStep, LegState } from "@/design";
 import type { OrganizationType, ShipmentStatus } from "@/lib/api/types";
 
 /** A custody movement reduced to the roles at each end and its status. */
-export interface CustodyMovement {
+interface CustodyMovement {
   fromRole?: OrganizationType;
   toRole?: OrganizationType;
   status: ShipmentStatus;
@@ -29,7 +29,7 @@ function summarize(movements: CustodyMovement[]): LegSummary {
   return { state, label: parts.join(" · ") };
 }
 
-export interface CustodyOptions {
+interface CustodyOptions {
   /** Whether dispensing is known and how: a count for staff, "withheld" on public pages. */
   dispensed: number | "withheld";
 }

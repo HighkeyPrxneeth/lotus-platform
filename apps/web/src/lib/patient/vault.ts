@@ -51,19 +51,19 @@ export interface GuardianArrangement {
   guardians: Guardian[];
 }
 
-export interface SentAcknowledgement {
+interface SentAcknowledgement {
   /** Null when the ledger reported an earlier acknowledgement from this secret. */
   action: 1 | 2 | 3 | null;
   at: number;
 }
 
-export interface SentReport {
+interface SentReport {
   id: string | null;
   severity: number | null;
   at: number;
 }
 
-export interface BackupMark {
+interface BackupMark {
   at: number;
   permits: number;
   receipts: number;

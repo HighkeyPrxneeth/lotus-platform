@@ -4,7 +4,7 @@
  * and turns `{ error: { code, message } }` bodies into typed ApiErrors with plain-language text.
  */
 
-export type ApiErrorCode =
+type ApiErrorCode =
   | "NETWORK_ERROR"
   | "UNREADABLE_RESPONSE"
   | "SIGN_IN_REQUIRED"
@@ -79,7 +79,7 @@ export function getCsrfToken(): string | null {
 const isAnonymousPath = (path: string) =>
   path.startsWith("/anonymous/") || path.startsWith("/public/");
 
-export interface RequestOptions {
+interface RequestOptions {
   method?: "GET" | "POST" | "PUT" | "DELETE";
   body?: unknown;
   signal?: AbortSignal;

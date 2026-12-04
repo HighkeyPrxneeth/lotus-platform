@@ -16,7 +16,7 @@ export const NETWORK_NAME = "lotus-fabric";
  * scenarios without leaving organizations, lots or receipts on the operational ledger.
  */
 export const SMOKE_CHANNEL = "lotus-smoke";
-export const SMOKE_NETWORK_NAME = "lotus-fabric-smoke";
+const SMOKE_NETWORK_NAME = "lotus-fabric-smoke";
 
 /** Each channel's Bootstrap network name and the FireFly listener for its LotusCommitted events. */
 export const CHANNELS = [

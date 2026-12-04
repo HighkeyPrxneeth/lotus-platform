@@ -81,7 +81,7 @@ export async function waitFor<T>(
   }
 }
 
-export interface ContainerState {
+interface ContainerState {
   service: string;
   state: string;
   health: string;

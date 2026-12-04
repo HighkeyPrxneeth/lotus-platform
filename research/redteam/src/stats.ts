@@ -32,7 +32,7 @@ export function poisson(random: Random, lambda: number): number {
   return k - 1;
 }
 
-export interface KolmogorovSmirnov {
+interface KolmogorovSmirnov {
   /** Largest gap between the two empirical CDFs. */
   d: number;
   /** Asymptotic p-value for "both samples come from the same distribution". */

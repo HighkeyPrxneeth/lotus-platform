@@ -6,7 +6,7 @@ import type { Round } from "./plan.ts";
 import type { Fixture, Staff } from "./prepare.ts";
 import type { RoundResult } from "./report.ts";
 
-export interface Reconciliation {
+interface Reconciliation {
   fills: { caliper: number; ledger: number };
   registrations: { caliper: number; ledger: number };
   matches: boolean;

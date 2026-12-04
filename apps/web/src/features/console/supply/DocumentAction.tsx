@@ -9,7 +9,7 @@ type State =
   | { status: "verified" | "mismatch"; digest: string }
   | { status: "failed"; message: string };
 
-export interface DocumentActionProps {
+interface DocumentActionProps {
   id: string;
   /** The digest recorded at upload time, when this user uploaded the document. */
   digest?: string;

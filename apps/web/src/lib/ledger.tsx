@@ -52,7 +52,7 @@ export function useLedgerStatus() {
   });
 }
 
-export interface ActivityView {
+interface ActivityView {
   items: LedgerActivityItem[];
   /** False when the API cannot report activity; the drawer then explains instead of listing. */
   supported: boolean;
@@ -78,7 +78,7 @@ export function useLedgerActivity(options: { enabled?: boolean; poll?: boolean }
   });
 }
 
-export type StreamState = "idle" | "connecting" | "live" | "unavailable";
+type StreamState = "idle" | "connecting" | "live" | "unavailable";
 
 const StreamContext = createContext<StreamState>("idle");
 

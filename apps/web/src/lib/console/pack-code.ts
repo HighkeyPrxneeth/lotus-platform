@@ -1,6 +1,6 @@
 import type { CodeNamespace } from "@/lib/api/types";
 
-export interface PackCode {
+interface PackCode {
   code: string;
   lotNumber: string;
   namespace: CodeNamespace;

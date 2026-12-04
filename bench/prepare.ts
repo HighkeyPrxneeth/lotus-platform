@@ -34,7 +34,7 @@ export interface Slot {
   permitSecret: string;
 }
 
-export interface WorkerFixture {
+interface WorkerFixture {
   pharmacy: string;
   mspId: string;
   slots: { shared: Slot[]; single: Slot[]; pool: Slot[] };

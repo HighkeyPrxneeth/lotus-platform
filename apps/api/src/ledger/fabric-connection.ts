@@ -7,7 +7,7 @@ import type { Actor } from "../types.ts";
 import { HttpError } from "../http/errors.ts";
 import type { PeerStatus } from "./types.ts";
 
-export interface FabricIdentity {
+interface FabricIdentity {
   mspId: string;
   endpoint: string;
   peerHost: string;
@@ -16,7 +16,7 @@ export interface FabricIdentity {
   tlsCertificate: string;
 }
 
-export interface FabricPeer {
+interface FabricPeer {
   name: string;
   mspId: string;
   endpoint: string;

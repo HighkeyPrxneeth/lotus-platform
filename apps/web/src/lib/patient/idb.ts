@@ -1,5 +1,5 @@
 /** A tiny promise wrapper over one IndexedDB object store, used by the on-device vaults. */
-export interface KeyValueStore {
+interface KeyValueStore {
   read<T>(key: string): Promise<T | undefined>;
   write(key: string, value: unknown): Promise<void>;
   remove(key: string): Promise<void>;

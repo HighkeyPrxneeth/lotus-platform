@@ -5,8 +5,8 @@ import { join, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 
-export const API_PORT = Number(process.env.LOTUS_E2E_API_PORT ?? 8802);
-export const WEB_PORT = Number(process.env.LOTUS_E2E_WEB_PORT ?? 5182);
+const API_PORT = Number(process.env.LOTUS_E2E_API_PORT ?? 8802);
+const WEB_PORT = Number(process.env.LOTUS_E2E_WEB_PORT ?? 5182);
 export const apiBase = `http://127.0.0.1:${API_PORT}`;
 export const webBase = `http://127.0.0.1:${WEB_PORT}`;
 
@@ -24,7 +24,7 @@ async function waitFor(url: string, name: string) {
   throw new Error(`${name} did not start at ${url}`);
 }
 
-export interface RunningApi {
+interface RunningApi {
   stop(): Promise<void>;
 }
 

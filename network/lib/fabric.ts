@@ -177,7 +177,7 @@ export async function installChaincode(org: PeerOrg, packageId: string) {
   return true;
 }
 
-export interface CommittedDefinition {
+interface CommittedDefinition {
   version: string;
   sequence: number;
 }

@@ -28,7 +28,7 @@ const POLL_MS = 30_000;
 /** Only while one of this patient's own fills waits to be sealed, which takes seconds. */
 const SEALING_POLL_MS = 3_000;
 
-export type CheckState = "checking" | "fresh" | "stale" | "none";
+type CheckState = "checking" | "fresh" | "stale" | "none";
 
 interface RecallCheck {
   feed: PublicFeed | null;

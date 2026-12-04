@@ -16,7 +16,7 @@ export interface MatchedLeaf {
 }
 
 /** Whether a proof can be sent for a fill yet, and why not if it can't. */
-export type Readiness =
+type Readiness =
   { state: "ready" } | { state: "sealing" } | { state: "small"; records: number; floor: number };
 
 /** Mirrors the ledger's rule, so the patient hears why before spending time on a proof. */

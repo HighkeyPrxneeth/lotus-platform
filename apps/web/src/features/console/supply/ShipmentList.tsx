@@ -6,7 +6,7 @@ import { lotById, orgName } from "@/lib/console/supply";
 import { LotCell } from "./LotCell";
 import { ShipmentDetail, ShipmentStatus } from "./ShipmentDetail";
 
-export type ShipmentFilter = "all" | Shipment["status"];
+type ShipmentFilter = "all" | Shipment["status"];
 
 const filters: { id: ShipmentFilter; label: string }[] = [
   { id: "all", label: "All" },
@@ -87,7 +87,7 @@ export function shipmentColumns(
   ];
 }
 
-export interface ShipmentListProps {
+interface ShipmentListProps {
   workspace: Workspace | undefined;
   shipments: Shipment[];
   loading: boolean;

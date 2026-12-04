@@ -29,7 +29,7 @@ const SHORT: Record<string, string> = {
   imports: "Sources",
 };
 
-export function primarySections(role: Role, sections: ConsoleSection[]): ConsoleSection[] {
+function primarySections(role: Role, sections: ConsoleSection[]): ConsoleSection[] {
   const byId = new Map(sections.map((section) => [section.id, section]));
   const picked = (PRIMARY[role] ?? [])
     .map((id) => byId.get(id))

@@ -21,7 +21,7 @@ export interface BatchError {
   message: string;
 }
 
-export interface BatchQueueProps {
+interface BatchQueueProps {
   workspace: Workspace;
   queue: QueuedFill[];
   error: BatchError | null;

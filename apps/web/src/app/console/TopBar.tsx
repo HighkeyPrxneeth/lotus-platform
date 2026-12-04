@@ -5,7 +5,7 @@ import { LedgerIndicator } from "./LedgerIndicator";
 import type { ConsoleSection } from "./sections";
 import { UserMenu } from "./UserMenu";
 
-export interface TopBarProps {
+interface TopBarProps {
   user: User;
   organization: Organization | undefined;
   section: ConsoleSection | undefined;

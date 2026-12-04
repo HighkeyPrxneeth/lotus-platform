@@ -13,7 +13,7 @@ import type { ReactNode } from "react";
 import type { Stock, Workspace } from "@/lib/api/types";
 import { formatQuantity, nowSeconds } from "@/lib/format";
 
-export interface OverviewStat {
+interface OverviewStat {
   label: string;
   value: string;
   hint?: string;

@@ -15,7 +15,7 @@ import { TextError } from "@/lib/i18n";
 
 export type ProofKind = "ack" | "report";
 
-export interface MembershipInput {
+interface MembershipInput {
   input: Record<string, string | string[]>;
   root: string;
   nullifierHash: string;
@@ -23,7 +23,7 @@ export interface MembershipInput {
 }
 
 /** The circuit input for one signal: a path through the lot tree rebuilt from public leaves. */
-export function membershipInput(
+function membershipInput(
   wallet: Wallet,
   record: MatchedLeaf,
   feed: PublicFeed,

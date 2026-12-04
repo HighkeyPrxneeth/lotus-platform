@@ -5,7 +5,7 @@ import type { Organization, User, Workspace } from "@/lib/api/types";
 import { roleName } from "@/lib/roles";
 import type { ConsoleSection, SectionGroup } from "./sections";
 
-export interface SidebarProps {
+interface SidebarProps {
   user: User;
   organization: Organization | undefined;
   sections: ConsoleSection[];

@@ -18,7 +18,7 @@ export interface PermitCredential {
   network: string;
 }
 
-export const PERMIT_IMPORT_PATH = "/patient/medicines";
+const PERMIT_IMPORT_PATH = "/patient/medicines";
 const FRAGMENT_KEY = "permit=";
 
 export function permitCredential(

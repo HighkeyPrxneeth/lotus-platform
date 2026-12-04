@@ -16,7 +16,7 @@ import {
   type PeerOrg,
 } from "./settings.ts";
 
-export const FIREFLY_DIR = join(STATE_DIR, "firefly");
+const FIREFLY_DIR = join(STATE_DIR, "firefly");
 export const FIREFLY_CLIENT_FILE = join(STATE_DIR, "firefly.json");
 export const FIREFLY_URL = `http://127.0.0.1:${FIREFLY_PORT}`;
 const INTERFACE = JSON.parse(readFileSync(join(NETWORK_DIR, "firefly", "lotus.ffi.json"), "utf8"));

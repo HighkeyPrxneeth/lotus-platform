@@ -22,7 +22,7 @@ export const CLASSIFICATION: Record<string, number> = {
   "Class III": 3,
 };
 
-export const productCodes = (event: EnforcementEvent | undefined): string[] =>
+const productCodes = (event: EnforcementEvent | undefined): string[] =>
   event?.product_ndc || event?.openfda?.product_ndc || [];
 
 /** Lots of the same NDC product, in any lot. */

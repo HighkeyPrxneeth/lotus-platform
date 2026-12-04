@@ -20,7 +20,7 @@ const ROLE_SECTIONS: Partial<Record<StaffKey, string[]>> = {
   auditor: ["inventory"],
 };
 
-export interface GalleryOptions {
+interface GalleryOptions {
   browser: Browser;
   stack: Stack;
   staff: Record<StaffKey, Client>;

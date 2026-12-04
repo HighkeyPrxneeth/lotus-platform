@@ -11,7 +11,7 @@ interface OutcomeCopy {
   badge: string;
 }
 
-export const outcomeCopy: Record<VerifyOutcome, OutcomeCopy> = {
+const outcomeCopy: Record<VerifyOutcome, OutcomeCopy> = {
   registered: {
     title: "Registered lot",
     body: "This product and lot are on the LOTUS registry, in date, with no recall.",

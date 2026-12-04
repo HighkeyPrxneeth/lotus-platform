@@ -125,7 +125,7 @@ export function useLogout() {
 
 /* Ledger mutations */
 
-export interface CommandInput {
+interface CommandInput {
   name: string;
   payload: Record<string, unknown>;
   requestId?: string;

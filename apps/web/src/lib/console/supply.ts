@@ -4,7 +4,7 @@ import { formatQuantity, isExpired, nowSeconds } from "@/lib/format";
 
 /** Selectors and rules shared by the manufacturer, distributor and pharmacy screens. */
 
-export type LotState = "active" | "recalled" | "expired";
+type LotState = "active" | "recalled" | "expired";
 
 export const lotState = (lot: Pick<Lot, "recallId" | "expiry">, now = nowSeconds()): LotState =>
   lot.recallId ? "recalled" : isExpired(lot.expiry, now) ? "expired" : "active";
@@ -19,7 +19,7 @@ const DAY = 86_400;
 export const daysUntil = (expiry: number, now = nowSeconds()) => Math.ceil((expiry - now) / DAY);
 
 /** Lots this close to expiry are flagged, but can still move and be dispensed. */
-export const EXPIRING_SOON_DAYS = 90;
+const EXPIRING_SOON_DAYS = 90;
 
 export const expiresSoon = (lot: Pick<Lot, "expiry">, now = nowSeconds()) => {
   const days = daysUntil(lot.expiry, now);
@@ -29,7 +29,7 @@ export const expiresSoon = (lot: Pick<Lot, "expiry">, now = nowSeconds()) => {
 export const lotById = (workspace: Workspace, id: string) =>
   workspace.lots.find((lot) => lot.id === id);
 
-export const organizationById = (workspace: Workspace, id: string) =>
+const organizationById = (workspace: Workspace, id: string) =>
   workspace.organizations.find((org) => org.id === id);
 
 export const orgName = (workspace: Workspace, id: string) =>
@@ -108,7 +108,7 @@ export function lotCustody(workspace: Workspace, lot: Lot) {
   return custodySteps(movements, { dispensed: lot.dispenseRecords });
 }
 
-export const MAX_QUANTITY_DIGITS = 18;
+const MAX_QUANTITY_DIGITS = 18;
 
 /** The same rule the ledger applies, reported inline before anything is submitted. */
 export function quantityError(raw: string, max?: bigint): string | undefined {
@@ -128,7 +128,7 @@ export interface StockChange {
   after: bigint;
 }
 
-export interface DecisionImpact {
+interface DecisionImpact {
   /** Rows for the viewer's own stock. */
   changes: StockChange[];
   /** What happens at the other end, in a sentence. */

@@ -301,7 +301,7 @@ export interface PublicRecall {
   issuedAt: number;
 }
 
-export interface PublicLeaf {
+interface PublicLeaf {
   lotId: string;
   commitment: string;
   leafIndex: number;
@@ -385,7 +385,7 @@ export interface AnonymousUpload {
 
 /* Ledger observability (GET /api/ledger/status, /activity, /stream). */
 
-export interface LedgerPeer {
+interface LedgerPeer {
   name: string;
   org: string;
   status: "up" | "down";

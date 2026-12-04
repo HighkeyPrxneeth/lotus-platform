@@ -1,6 +1,6 @@
 import type { ImportBatch, Lot, Recall, Report } from "@/lib/api/types";
 
-export interface AffectedStock {
+interface AffectedStock {
   registered: bigint;
   dispensed: bigint;
   /** Registered units with no dispense record: anywhere in the chain, returned or lost. */

@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { LogoMark } from "@/design";
 import { PublicLayout } from "@/app/public/PublicLayout";
 
-export interface AuthLayoutProps {
+interface AuthLayoutProps {
   title: ReactNode;
   description?: ReactNode;
   children: ReactNode;

@@ -8,8 +8,8 @@ import { canonical } from "@lotus/domain/crypto";
 import { identityId, type GatewayConfig, type GatewayIdentity } from "../lib/identities.ts";
 import { FIREFLY_PORT, IPFS_API, ORGS, SMOKE_CHANNEL, STATE_DIR } from "../lib/settings.ts";
 
-export const gatewayFile = join(STATE_DIR, "gateway.json");
-export const fireflyFile = join(STATE_DIR, "firefly.json");
+const gatewayFile = join(STATE_DIR, "gateway.json");
+const fireflyFile = join(STATE_DIR, "firefly.json");
 
 export interface FireFlyConfig {
   baseUrl: string;

@@ -22,14 +22,14 @@ export interface FillCheck {
   state: CheckState;
 }
 
-export interface FillBlock {
+interface FillBlock {
   title: string;
   detail: string;
   /** The pack in hand must leave the shelf, not just this fill. */
   quarantine?: boolean;
 }
 
-export interface FillReview {
+interface FillReview {
   checks: FillCheck[];
   /** Set when the fill must not proceed. The dispense action is unavailable. */
   block: FillBlock | null;

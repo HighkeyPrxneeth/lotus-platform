@@ -5,7 +5,7 @@ import { useNavigate } from "react-router";
 import { Kbd, useTheme } from "@/design";
 import type { ConsoleSection } from "./sections";
 
-export interface CommandPaletteProps {
+interface CommandPaletteProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   sections: ConsoleSection[];

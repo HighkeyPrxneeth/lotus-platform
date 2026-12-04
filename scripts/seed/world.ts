@@ -30,7 +30,7 @@ export interface Patient {
   lotId: string;
 }
 
-export interface SeededLot {
+interface SeededLot {
   id: string;
   code: string;
   lotNumber: string;

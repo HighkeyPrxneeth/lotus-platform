@@ -2,7 +2,7 @@ import type { Request, Response } from "express";
 import { sendError } from "../http/errors.ts";
 import type { ActivityItem, ActivityLog } from "./activity.ts";
 
-export interface StreamOptions {
+interface StreamOptions {
   activity: ActivityLog;
   status: () => Promise<unknown>;
   heartbeatMs: number;

@@ -7,7 +7,7 @@ export type HapticKind =
   "tap" | "selection" | "tick" | "success" | "warning" | "error" | "heavy" | "commit";
 
 /** Vibration patterns in milliseconds: on, off, on, … */
-export const HAPTIC_PATTERNS: Record<HapticKind, number | number[]> = {
+const HAPTIC_PATTERNS: Record<HapticKind, number | number[]> = {
   tap: 8,
   selection: 6,
   tick: 4,

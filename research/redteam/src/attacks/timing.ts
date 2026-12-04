@@ -10,7 +10,7 @@ const OPENING_HOURS = 8;
 const MATCH_WINDOW_SECONDS = 30;
 const TRIALS = 400;
 
-export interface TimingRow {
+interface TimingRow {
   dispensesPerHour: number;
   batchSeconds: number;
   medianAnonymitySet: number;

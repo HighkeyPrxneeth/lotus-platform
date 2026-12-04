@@ -4,7 +4,7 @@ import { Button, cn } from "@/design";
 
 export type StepState = "done" | "active" | "upcoming" | "blocked";
 
-export interface StepRowProps {
+interface StepRowProps {
   number: number;
   title: string;
   state: StepState;

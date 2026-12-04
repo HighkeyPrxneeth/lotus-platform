@@ -8,7 +8,7 @@ import { decode, Gateways } from "../network/test/support.ts";
 const INTERVAL_MS = 2_000;
 const SEAL_BATCH = 200;
 
-export interface SealStats {
+interface SealStats {
   seals: number;
   fillsSealed: number;
   failedSeals: number;

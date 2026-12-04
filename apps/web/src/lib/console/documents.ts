@@ -18,7 +18,7 @@ export async function uploadVerified(file: File, isPublic: boolean): Promise<Doc
   return record;
 }
 
-export interface VerifiedDownload {
+interface VerifiedDownload {
   blob: Blob;
   name: string;
   digest: string;

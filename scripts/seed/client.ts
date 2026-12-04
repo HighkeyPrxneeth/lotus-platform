@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 
-export type ApiResponse = Record<string, any> & { status: number };
+type ApiResponse = Record<string, any> & { status: number };
 
 /** A cookie-keeping API client, used to seed records the way a browser would create them. */
 export function apiClient(base: string) {

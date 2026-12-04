@@ -24,7 +24,7 @@ export type Kind =
  * - `single`: one lot per worker
  * - `pool`: `POOL_LOTS_PER_WORKER` lots per worker, cycled round robin
  */
-export type SlotSet = "shared" | "single" | "pool";
+type SlotSet = "shared" | "single" | "pool";
 
 /** Open-loop fixed rate, open-loop linear ramp, or a constant number of unfinished requests. */
 export type Rate = { tps: number } | { from: number; to: number } | { load: number };

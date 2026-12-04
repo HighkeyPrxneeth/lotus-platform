@@ -33,7 +33,7 @@ export interface Member {
   actor: ActorIdentity;
 }
 
-export interface IssuedPermit {
+interface IssuedPermit {
   permit: Permit;
   permitSecret: string;
 }

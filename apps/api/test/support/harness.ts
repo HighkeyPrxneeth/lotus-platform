@@ -39,7 +39,7 @@ export async function startService(
   return { base: `http://127.0.0.1:${(server.address() as AddressInfo).port}`, service, dataDir };
 }
 
-export type ApiResponse = Record<string, any> & { status: number };
+type ApiResponse = Record<string, any> & { status: number };
 
 /** A browser-like client that keeps its session cookie and CSRF token. */
 export function client(base: string) {
@@ -72,7 +72,7 @@ export function client(base: string) {
   };
 }
 
-export type Client = ReturnType<typeof client>;
+type Client = ReturnType<typeof client>;
 
 export const STAFF_ROLES = [
   ["Manufacturer", "manufacturer"],
@@ -83,7 +83,7 @@ export const STAFF_ROLES = [
   ["Authority", "regulator"],
 ] as const;
 
-export type OrgName = (typeof STAFF_ROLES)[number][0];
+type OrgName = (typeof STAFF_ROLES)[number][0];
 
 /**
  * Creates the operator, one organization per staff role and a signed-in staff client

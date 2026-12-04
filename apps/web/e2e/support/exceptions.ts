@@ -3,7 +3,7 @@ import type { Page } from "playwright";
 import type { Client, PatientFixture, StaffKey } from "./api.ts";
 import { choose, fileUpload, goTo, log, pasteInto, stockFor, toastSays } from "./ui.ts";
 
-export interface ExceptionContext {
+interface ExceptionContext {
   manufacturer: Page;
   distributor: Page;
   pharmacy: Page;

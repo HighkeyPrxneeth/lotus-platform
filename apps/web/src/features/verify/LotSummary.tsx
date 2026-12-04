@@ -23,7 +23,7 @@ const statusPill = {
   recalled: <StatusPill tone="danger">Recalled</StatusPill>,
 };
 
-export interface LotSummaryProps {
+interface LotSummaryProps {
   lot: PublicLot;
   custody: PublicCustody[];
   recall: PublicRecall | undefined;

@@ -18,7 +18,7 @@ import { StepRow, type StepState } from "./StepRow";
 
 const MAX_BATCH = 50;
 
-export interface FillFlowProps {
+interface FillFlowProps {
   workspace: Workspace;
   mode: "single" | "batch";
   queue: QueuedFill[];
