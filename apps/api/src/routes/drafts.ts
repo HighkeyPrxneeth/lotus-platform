@@ -1,7 +1,12 @@
+/**
+ * Saves and loads each staff member's unfinished forms (drafts), such as a queue of fills
+ * at the pharmacy counter, so they survive a page reload.
+ */
 import { Router } from "express";
 import type { AppContext } from "../context.ts";
 import { actorOf, authenticated } from "../http/auth.ts";
 
+/** Largest draft accepted, in characters of JSON. */
 const MAX_DRAFT_LENGTH = 200_000;
 
 /**
@@ -16,6 +21,7 @@ export function draftRoutes({ db, vault }: AppContext): Router {
     const serialized = JSON.stringify(req.body);
     if (serialized.length > MAX_DRAFT_LENGTH)
       return void res.status(413).json({ error: { message: "Draft is too large." } });
+    // The WHERE on the update means a draft id that belongs to someone else is left untouched.
     db.prepare(
       "INSERT INTO drafts VALUES(?,?,?,?) ON CONFLICT(id) DO UPDATE SET value=excluded.value,updatedAt=excluded.updatedAt WHERE drafts.userId=excluded.userId",
     ).run(

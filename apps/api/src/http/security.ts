@@ -1,6 +1,12 @@
+/**
+ * Protections applied to every request: security headers, including a Content Security
+ * Policy that tells the browser which sources a page may load from, and a simple
+ * per-address rate limit.
+ */
 import type { RequestHandler } from "express";
 import { sendError } from "./errors.ts";
 
+/** Each line allows one kind of resource; anything not listed is blocked by the browser. */
 const CONTENT_SECURITY_POLICY = [
   "default-src 'self'",
   // snarkjs proves in WebAssembly inside the patient's browser.
@@ -11,6 +17,7 @@ const CONTENT_SECURITY_POLICY = [
   "connect-src 'self'",
   "font-src 'self'",
   "object-src 'none'",
+  // No other site may show these pages inside a frame (stops click-jacking).
   "frame-ancestors 'none'",
   "base-uri 'self'",
   "form-action 'self'",
@@ -26,7 +33,11 @@ export const securityHeaders: RequestHandler = (_req, res, next) => {
   next();
 };
 
-/** Fixed-window limit per client address. The map is pruned so it cannot grow unbounded. */
+/**
+ * Fixed-window limit per client address: at most `limit` requests in each `windowMs`
+ * window, counted from the client's first request in it. The map is pruned so it cannot
+ * grow unbounded.
+ */
 export function rateLimit({
   limit = 300,
   windowMs = 60_000,
@@ -43,6 +54,7 @@ export function rateLimit({
     }
     entry.count++;
     counters.set(key, entry);
+    // Only when the map is too big: forget clients whose window has already ended.
     if (counters.size > maxClients)
       for (const [client, counter] of counters)
         if (now - counter.start > windowMs) counters.delete(client);

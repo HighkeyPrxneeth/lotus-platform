@@ -1,3 +1,8 @@
+/**
+ * The API's secret keys, created on first start in the data directory and read back on later
+ * starts: the storage key, the safety authority's report key and the receipt signing key.
+ * Also pins a data directory to the one ledger it was created for.
+ */
 import {
   createPrivateKey,
   createPublicKey,
@@ -24,11 +29,13 @@ export interface KeyMaterial {
   receiptPublicJwk: JsonWebKey;
 }
 
+/** Reads a key file, first creating it, readable by the owner only (mode 0600), if missing. */
 function readOrCreate(path: string, create: () => string | Buffer): Buffer {
   if (!existsSync(path)) writeFileSync(path, create(), { mode: 0o600 });
   return readFileSync(path);
 }
 
+/** Loads every key from the data directory, creating any that do not exist yet. */
 export function loadKeyMaterial(dataDir: string): KeyMaterial {
   const storageKey = readOrCreate(resolve(dataDir, "storage.key"), () => randomBytes(32));
   const safetyPrivate = createPrivateKey(
@@ -70,6 +77,11 @@ export type SignedReceipt = DispenseReceipt & {
 };
 export type ReceiptSigner = (receipt: DispenseReceipt) => SignedReceipt;
 
+/**
+ * Returns a function that signs dispense receipts for this network. The signature covers the
+ * canonical JSON of the record (keys sorted, so it is byte-for-byte reproducible) and uses the
+ * plain r|s format ("ieee-p1363") that browsers' Web Crypto verifies.
+ */
 export function receiptSigner(key: KeyObject, network: string): ReceiptSigner {
   return (receipt) => {
     const record = { v: 2, type: "receipt" as const, network, ...receipt };

@@ -1,3 +1,7 @@
+/**
+ * Error handling shared by every route: an error type that carries an HTTP status, a wrapper
+ * that sends async failures to the error handler, and the final JSON error responses.
+ */
 import type { ErrorRequestHandler, NextFunction, Request, RequestHandler, Response } from "express";
 
 /** An error with a stable code and HTTP status, rendered as `{error: {code, message}}`. */
@@ -16,7 +20,10 @@ export function sendError(res: Response, status: number, code: string, message: 
   res.status(status).json({ error: { code, message } });
 }
 
-/** Lets route handlers be async; rejections reach the error handler. */
+/**
+ * Lets route handlers be async. Express 4 does not watch the promise a handler returns, so
+ * without this a rejected promise would never reach the error handler.
+ */
 export const asyncRoute =
   (handler: (req: Request, res: Response) => unknown): RequestHandler =>
   (req: Request, res: Response, next: NextFunction) => {
@@ -36,6 +43,10 @@ export const errorHandler: ErrorRequestHandler = (error, _req, res, _next) => {
     status >= 500
       ? "The operation could not be completed. Check service configuration and retry safely."
       : String(error?.message ?? "Request failed.");
-  if (res.headersSent) return void res.end();
+  if (res.headersSent) {
+    // Part of the response has already gone out, so no error body can follow: just end it.
+    res.end();
+    return;
+  }
   sendError(res, status, error?.code || "REQUEST_FAILED", message);
 };

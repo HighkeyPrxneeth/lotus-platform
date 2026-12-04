@@ -1,3 +1,7 @@
+/**
+ * The domain types the API works with, re-exported from @lotus/domain (an actor is exported
+ * as `Actor`), plus a few shapes only the API needs.
+ */
 import type {
   ActorIdentity,
   CommandReceipt,

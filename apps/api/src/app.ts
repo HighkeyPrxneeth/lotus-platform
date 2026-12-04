@@ -1,3 +1,8 @@
+/**
+ * Builds the API: opens the SQLite database and the chosen ledger, creates the shared
+ * services every route uses, and wires the Express middleware and routers in order.
+ * main.ts and the tests both start the API through createApp.
+ */
 import { mkdirSync, readFileSync } from "node:fs";
 import type { DatabaseSync } from "node:sqlite";
 import express, { type Express } from "express";
@@ -39,6 +44,21 @@ export interface LotusApp {
   close(): Promise<void>;
 }
 
+/** Every router, each mounted under /api in this order. */
+const ROUTERS = [
+  sessionRoutes,
+  invitationRoutes,
+  workspaceRoutes,
+  documentRoutes,
+  draftRoutes,
+  receiptRoutes,
+  importRoutes,
+  publicRoutes,
+  anonymousRoutes,
+  sandboxRoutes,
+  ledgerRoutes,
+];
+
 function openLedger(config: Config, db: DatabaseSync): Ledger {
   if (config.mode === "local") {
     claimLedgerProfile(config.dataDir, { mode: "local", network: localNetwork(config.sandbox) });
@@ -57,22 +77,28 @@ function openLedger(config: Config, db: DatabaseSync): Ledger {
   return new FabricLedger(db, config.fabricConfigPath, config.fireflyConfigPath);
 }
 
-/** Builds the HTTP application for one data directory and one ledger. */
-export function createApp(input: Partial<Config> = {}): LotusApp {
-  const config = resolveConfig(input);
+/**
+ * Opens the database, then the ledger. If the ledger cannot open (a missing Fabric file, or
+ * a data directory that belongs to another ledger), the database is closed again so nothing
+ * is left open.
+ */
+function openStorage(config: Config): { db: DatabaseSync; ledger: Ledger } {
   mkdirSync(config.dataDir, { recursive: true });
   const db = openDatabase(config.dbPath);
-  let ledger: Ledger;
   try {
-    ledger = openLedger(config, db);
+    return { db, ledger: openLedger(config, db) };
   } catch (error) {
     db.close();
     throw error;
   }
+}
+
+/** Creates the shared services and bundles them into the context every router receives. */
+function buildContext(config: Config, db: DatabaseSync, ledger: Ledger): AppContext {
   const ipfs = config.ipfsApi ? new IpfsStore(config.ipfsApi) : null;
   const keys = loadKeyMaterial(config.dataDir);
   const readStatus = createStatusReader(ledger, ipfs);
-  const context: AppContext = {
+  return {
     config,
     db,
     ledger,
@@ -87,32 +113,44 @@ export function createApp(input: Partial<Config> = {}): LotusApp {
     }),
     readStatus,
   };
+}
 
-  const sealer = new Sealer(ledger, config.sealIntervalMs);
-  sealer.start();
-
+/**
+ * Wires the middleware. The order matters:
+ * 1. Security headers first, so every response carries them, even errors and web files.
+ * 2. The JSON body parser. Its 8 MB limit fits a 5 MB document, which grows by a third
+ *    when sent as base64 text.
+ * 3. Under /api only: the rate limit, then the session reader (which also blocks
+ *    cross-site writes).
+ * 4. The routers, then a JSON 404 for any other /api path, so a mistyped API call never
+ *    receives the web app's index.html.
+ * 5. The built web app, when there is one.
+ * 6. The error handler last, so it catches errors from everything above.
+ */
+function buildExpressApp(context: AppContext): Express {
+  const { config, db } = context;
   const app = express();
+  // Drops the "X-Powered-By: Express" header, which only helps an attacker identify the server.
   app.disable("x-powered-by");
   app.use(securityHeaders);
   app.use(express.json({ limit: "8mb" }));
   app.use("/api", rateLimit(), sessionMiddleware(db));
-  for (const routes of [
-    sessionRoutes,
-    invitationRoutes,
-    workspaceRoutes,
-    documentRoutes,
-    draftRoutes,
-    receiptRoutes,
-    importRoutes,
-    publicRoutes,
-    anonymousRoutes,
-    sandboxRoutes,
-    ledgerRoutes,
-  ])
-    app.use("/api", routes(context));
+  for (const routes of ROUTERS) app.use("/api", routes(context));
   app.use("/api", apiNotFound);
   if (config.webDist) app.use(webRoutes(config.webDist));
   app.use(errorHandler);
+  return app;
+}
+
+/** Builds the HTTP application for one data directory and one ledger. */
+export function createApp(input: Partial<Config> = {}): LotusApp {
+  const config = resolveConfig(input);
+  const { db, ledger } = openStorage(config);
+  const context = buildContext(config, db, ledger);
+  // Every few seconds the sealer adds waiting fills to their lots' Merkle trees (services/sealer.ts).
+  const sealer = new Sealer(ledger, config.sealIntervalMs);
+  sealer.start();
+  const app = buildExpressApp(context);
 
   return {
     app,
@@ -121,6 +159,8 @@ export function createApp(input: Partial<Config> = {}): LotusApp {
     stream: context.stream,
     sealer,
     async close() {
+      // End live streams, finish the current sealing pass, let queued commands commit,
+      // and only then close the database they write to.
       context.stream.closeAll();
       await sealer.stop();
       await ledger.close();

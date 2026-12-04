@@ -1,3 +1,7 @@
+/**
+ * Tests that the public feed publishes only allow-listed fields, and that the Fabric chaincode
+ * builds exactly the same feed as the local ledger from the same records.
+ */
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { test } from "node:test";
@@ -5,6 +9,7 @@ import { projectPublicFeed, projectSnapshot } from "@lotus/domain";
 
 const require = createRequire(import.meta.url);
 
+/** Ledger records by key, each with extra fields that must never reach the public feed. */
 const entities: Record<string, Record<string, unknown>> = {
   "org:maker": {
     id: "maker",
@@ -113,6 +118,8 @@ test("Fabric PublicFeed uses the same allow-list and manufacturer resolution as 
   const {
     contracts: [Lotus],
   } = require("@lotus/chaincode");
+  // A stand-in for the context Fabric gives the chaincode: the caller's identity and a state
+  // store backed by `entities`. Its transaction time, 200 s, is the feed's checkedAt in ms.
   const ctx = {
     clientIdentity: { getMSPID: () => "Org1MSP", getID: () => "test-identity" },
     stub: {

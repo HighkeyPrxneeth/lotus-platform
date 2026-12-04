@@ -1,3 +1,7 @@
+/**
+ * Where the integration tests find the running Fabric network, FireFly and IPFS, and checks
+ * that skip a test with a clear reason when one of them is not running.
+ */
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import {
@@ -32,12 +36,14 @@ export async function fabricUnavailable(): Promise<string | false> {
   }
 }
 
+/** The same for FireFly, which also needs the Fabric network. */
 export async function fireflyUnavailable(): Promise<string | false> {
   const fabric = await fabricUnavailable();
   if (fabric) return fabric;
   return fireflyConfigPath ? false : "no FireFly connection file in network/.state";
 }
 
+/** The same for IPFS. */
 export async function ipfsUnavailable(): Promise<string | false> {
   try {
     await new IpfsStore(ipfsApi).health(2_000);

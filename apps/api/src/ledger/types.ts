@@ -1,3 +1,7 @@
+/**
+ * The interface both ledgers implement (the local SQLite ledger and Hyperledger Fabric), so
+ * routes and services never need to know which one is running.
+ */
 import type { LedgerMode } from "../config.ts";
 import type {
   Actor,
@@ -10,6 +14,11 @@ import type {
 } from "../types.ts";
 import type { ActivityLog } from "../services/activity.ts";
 
+/**
+ * How commands reach the ledger: straight into SQLite, through FireFly (middleware that
+ * submits Fabric transactions over a REST API), or through the Fabric Gateway (the peer
+ * service a Fabric client connects to).
+ */
 type Transport = "sqlite" | "firefly" | "fabric-gateway";
 
 export interface PeerStatus {
@@ -68,7 +77,9 @@ export interface Ledger {
   enrollIdentity(operator: Actor, actor: Actor): Promise<void>;
   /** Writes a staff actor record directly; used for the first-run operator. */
   recordActor(actor: RegisteredActor): Promise<void>;
+  /** Number of blocks: the journal length locally, the channel height on Fabric. */
   height(): Promise<number>;
+  /** Ledger health; the status reader (services/status.ts) adds IPFS and the check time. */
   status(): Promise<Omit<LedgerStatus, "ipfs" | "checkedAt">>;
   fireflyHealth(): Promise<FireFlyHealth>;
   close(): Promise<void>;

@@ -1,3 +1,7 @@
+/**
+ * Test helpers: start a real API on a random port in a throwaway data directory, talk to it
+ * like a browser does, and build a ready-made workspace of staff and stocked lots.
+ */
 import { mkdtempSync, rmSync } from "node:fs";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
@@ -27,12 +31,13 @@ export async function startService(
     anonymityFloor: 1,
     ...options,
   });
-  const server = await new Promise<import("node:http").Server>((done) => {
-    const listening = service.app.listen(0, "127.0.0.1", () => done(listening));
+  // Port 0 lets the operating system pick any free port.
+  const server = await new Promise<import("node:http").Server>((resolve) => {
+    const listening = service.app.listen(0, "127.0.0.1", () => resolve(listening));
   });
   t.after(async () => {
     server.closeAllConnections();
-    await new Promise((done) => server.close(done));
+    await new Promise((resolve) => server.close(resolve));
     await service.close();
     rmSync(dataDir, { recursive: true, force: true });
   });
@@ -56,6 +61,7 @@ export function client(base: string) {
         },
         body: body === undefined ? undefined : JSON.stringify(body),
       });
+      // Keep only "name=value" from the cookie header, as a browser would send it back.
       const setCookie = response.headers.get("set-cookie");
       if (setCookie) cookie = setCookie.split(";")[0]!;
       const data = (await response.json()) as Record<string, any>;
@@ -74,6 +80,7 @@ export function client(base: string) {
 
 type Client = ReturnType<typeof client>;
 
+/** The organizations staffWorkspace creates: [organization name, staff role]. */
 export const STAFF_ROLES = [
   ["Manufacturer", "manufacturer"],
   ["Distributor", "distributor"],
@@ -114,6 +121,7 @@ export async function staffWorkspace(base: string) {
       orgId: orgs[name],
     });
     staff[name] = client(base);
+    // The invitation url is "/join?invite=<token>".
     const joined = await staff[name].call("/join", {
       token: invitation.url.split("=")[1],
       password: "Staff-test-passphrase-123",
@@ -123,6 +131,7 @@ export async function staffWorkspace(base: string) {
   return { operator, orgs, staff };
 }
 
+/** A time 24 hours from now, in seconds (ledger times are in seconds). */
 export const inOneDay = () => Math.floor(Date.now() / 1000) + 86_400;
 
 /** Registers a lot and moves `quantity` units through a distributor into Pharmacy A. */

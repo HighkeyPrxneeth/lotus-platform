@@ -1,8 +1,13 @@
+/**
+ * The sealer: a background job that regularly adds waiting fills to their lots' Merkle trees
+ * (trees of hashes whose root lets a patient prove a fill belongs to a lot without revealing
+ * which fill). A fill can be proven only after it is sealed.
+ */
 import { randomUUID } from "node:crypto";
 import type { Ledger } from "../ledger/types.ts";
 import { RELAY_ACTOR } from "../ledger/local.ts";
 
-/** Matches the seal command's limit. */
+/** Most commitments one seal command takes (the command's own limit). */
 const SEAL_BATCH = 200;
 
 /**
@@ -22,33 +27,41 @@ export class Sealer {
     this.intervalMs = intervalMs;
   }
 
+  /** Starts sealing on a timer; an interval of 0 or less turns the timer off. */
   start() {
     if (this.intervalMs <= 0) return;
     this.timer = setInterval(() => void this.flush().catch(() => {}), this.intervalMs);
+    // unref: the timer alone does not keep the process running.
     this.timer.unref();
   }
 
-  /** Seals everything pending now. Passes run one at a time. */
+  /**
+   * Seals everything pending now. Passes run one at a time: each waits for the one before,
+   * and starts even if that one failed.
+   */
   flush(): Promise<void> {
     const pass = this.running.catch(() => {}).then(() => this.sealPending());
     this.running = pass;
     return pass;
   }
 
+  /** Groups the pending fills by lot and seals each lot's fills in batches, one command at a time. */
   private async sealPending() {
-    const byLot = new Map<string, string[]>();
-    for (const { lotId, commitment } of await this.ledger.pendingFills())
-      byLot.set(lotId, [...(byLot.get(lotId) ?? []), commitment]);
-    for (const [lotId, commitments] of byLot)
-      for (let start = 0; start < commitments.length; start += SEAL_BATCH)
-        await this.ledger.run(
-          RELAY_ACTOR,
-          "seal",
-          { lotId, commitments: commitments.slice(start, start + SEAL_BATCH) },
-          randomUUID(),
-        );
+    const commitmentsByLot = new Map<string, string[]>();
+    for (const { lotId, commitment } of await this.ledger.pendingFills()) {
+      const commitments = commitmentsByLot.get(lotId) ?? [];
+      commitments.push(commitment);
+      commitmentsByLot.set(lotId, commitments);
+    }
+    for (const [lotId, commitments] of commitmentsByLot) {
+      for (let start = 0; start < commitments.length; start += SEAL_BATCH) {
+        const batch = commitments.slice(start, start + SEAL_BATCH);
+        await this.ledger.run(RELAY_ACTOR, "seal", { lotId, commitments: batch }, randomUUID());
+      }
+    }
   }
 
+  /** Stops the timer and waits for a pass that is still running. */
   async stop() {
     if (this.timer) clearInterval(this.timer);
     await this.running.catch(() => {});

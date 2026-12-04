@@ -1,3 +1,4 @@
+/** Serves the built web app (apps/web/dist) from the same server as the API. */
 import { resolve } from "node:path";
 import express, { Router } from "express";
 
@@ -13,6 +14,7 @@ export function webRoutes(webDist: string): Router {
       },
     }),
   );
+  // Any other path is a page of the single-page app, which reads the URL itself.
   router.get("*", (_req, res) => res.sendFile(index));
   return router;
 }

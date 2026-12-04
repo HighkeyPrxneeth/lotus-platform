@@ -1,3 +1,7 @@
+/**
+ * Staff sessions: what the web app asks on load (who is signed in, which ledger is running,
+ * whether setup is still needed), first-run operator setup, sign-in and sign-out.
+ */
 import { Router } from "express";
 import { DomainError } from "@lotus/domain";
 import type { AppContext } from "../context.ts";
@@ -5,6 +9,7 @@ import { endSession, startSession, type UserRow } from "../http/auth.ts";
 import { asyncRoute } from "../http/errors.ts";
 import { boundedText, hashPassword, normalizeEmail, passwordMatches } from "../http/validation.ts";
 
+/** This computer's own addresses (IPv4, IPv6, and IPv4 written as IPv6). */
 const LOOPBACK = new Set(["127.0.0.1", "::1", "::ffff:127.0.0.1"]);
 
 /** Session discovery, first-run operator setup, sign-in and sign-out. */
@@ -39,6 +44,7 @@ export function sessionRoutes({ config, db, ledger }: AppContext): Router {
       const name = boundedText(req.body.name, 180, "Workspace operator");
       const password = hashPassword(req.body.password);
       const id = await ledger.prepareOperatorSetup();
+      // Checked again: another setup request may have finished while the ledger was answering.
       if (hasUsers()) throw new DomainError("SETUP_COMPLETE", "An operator already exists.", 409);
       const user = { id, email, name, role: "operator" as const, orgId: null };
       db.prepare("INSERT INTO users(id,email,name,role,orgId,password) VALUES(?,?,?,?,?,?)").run(

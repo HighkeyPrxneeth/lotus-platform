@@ -1,13 +1,19 @@
+/**
+ * Uploading and downloading supporting documents (for example a certificate of analysis for
+ * a lot). The file is stored encrypted; the ledger records its name, its SHA-256 digest and
+ * who may read it.
+ */
 import { randomUUID } from "node:crypto";
 import { Router } from "express";
 import { DomainError } from "@lotus/domain";
 import type { AppContext } from "../context.ts";
 import type { LedgerDocument } from "../types.ts";
-import { actorOf, authenticated } from "../http/auth.ts";
+import { actorOf, authenticated, type StaffUser } from "../http/auth.ts";
 import { asyncRoute } from "../http/errors.ts";
 import { sha256 } from "../http/validation.ts";
 
 const MAX_DOCUMENT_BYTES = 5 * 1024 * 1024;
+/** Base64 text is a third longer than the bytes it holds, so 5 MB arrives as about 7 million characters. */
 const MAX_BASE64_LENGTH = 7_500_000;
 
 interface DocumentRow {
@@ -19,9 +25,20 @@ interface DocumentRow {
 }
 
 /**
- * Supporting documents. Bytes are sealed with the storage key before they leave this
- * process; with IPFS configured only the ciphertext is pinned there and its CID and
- * digest are committed to the ledger alongside the plaintext digest.
+ * A public document is open to everyone. Any other is open only to staff of the organization
+ * that owns it, and to regulators and auditors.
+ */
+function mayRead(record: LedgerDocument, user: StaffUser | null | undefined): boolean {
+  if (record.public) return true;
+  if (!user) return false;
+  return user.orgId === record.ownerOrgId || ["regulator", "auditor"].includes(user.role);
+}
+
+/**
+ * Supporting documents. Bytes are sealed (encrypted) with the storage key before they leave
+ * this process. With IPFS (a content-addressed file store) configured, only the encrypted
+ * bytes are stored there, and their CID (the address IPFS derives from the content) and
+ * digest are recorded on the ledger alongside the digest of the original file.
  */
 export function documentRoutes({ db, ledger, ipfs, vault }: AppContext): Router {
   const router = Router();
@@ -43,12 +60,14 @@ export function documentRoutes({ db, ledger, ipfs, vault }: AppContext): Router 
       const mimeType = String(mime || "application/octet-stream").slice(0, 100);
       const encrypted = vault.seal(bytes);
       const location = ipfs ? { storage: "ipfs", ...(await ipfs.put(encrypted)) } : {};
+      // The ledger record comes first; the local copy is written only once it has committed.
       const result = await ledger.run(
         user,
         "registerDocument",
         { id, name: fileName, mime: mimeType, digest, public: isPublic === true, ...location },
         randomUUID(),
       );
+      // Columns: id, ownerOrgId, name, mime, digest, bytes (sealed), anonymous, createdAt.
       db.prepare("INSERT INTO documents VALUES(?,?,?,?,?,?,?,?)").run(
         id,
         user.orgId,
@@ -70,14 +89,11 @@ export function documentRoutes({ db, ledger, ipfs, vault }: AppContext): Router 
       const row = db.prepare("SELECT * FROM documents WHERE id=?").get(id) as
         DocumentRow | undefined;
       const record = await ledger.get<LedgerDocument>(`document:${id}`, req.user ?? undefined);
+      // Anonymous report uploads share this table but are never served here.
       if (!row || row.anonymous || !record)
         throw new DomainError("DOCUMENT_NOT_FOUND", "Document is unavailable.", 404);
-      const allowed =
-        record.public ||
-        (req.user &&
-          (req.user.orgId === record.ownerOrgId ||
-            ["regulator", "auditor"].includes(req.user.role)));
-      if (!allowed) throw new DomainError("FORBIDDEN", "This document is restricted.", 403);
+      if (!mayRead(record, req.user))
+        throw new DomainError("FORBIDDEN", "This document is restricted.", 403);
       if (record.storage === "ipfs" && !ipfs)
         throw new DomainError("IPFS_UNAVAILABLE", "Configure IPFS to retrieve this document.", 503);
       const encrypted =
@@ -85,8 +101,10 @@ export function documentRoutes({ db, ledger, ipfs, vault }: AppContext): Router 
           ? await ipfs.get(String(record.cid), String(record.ciphertextDigest))
           : row.bytes;
       const bytes = vault.open(encrypted);
+      // Refuse to serve a file that no longer matches the digest recorded at upload.
       if (sha256(bytes) !== row.digest)
         throw new DomainError("DIGEST_MISMATCH", "Document integrity check failed.", 500);
+      // Always a download, never shown inline, and the file name is reduced to safe characters.
       res.set({
         "Content-Type": "application/octet-stream",
         "Content-Disposition": `attachment; filename="${row.name.replace(/[^a-zA-Z0-9._-]/g, "_")}"`,

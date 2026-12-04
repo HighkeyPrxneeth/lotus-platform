@@ -1,3 +1,7 @@
+/**
+ * The sandbox recall replay: a safety account takes a real openFDA recall notice and replays
+ * it against the sandbox's practice lots, to see which lots and how many fills it reaches.
+ */
 import { randomUUID } from "node:crypto";
 import { Router } from "express";
 import { DomainError } from "@lotus/domain";
@@ -11,6 +15,29 @@ import {
   sameProductLots,
   type EnforcementEvent,
 } from "../services/openfda.ts";
+
+/** How many fills (dispense records) the given lots have between them. */
+function totalDispenseRecords(lots: { dispenseRecords: number }[]): number {
+  return lots.reduce((total, lot) => total + lot.dispenseRecords, 0);
+}
+
+/** The payload of a recall command for one lot, worded from the notice. */
+function recallFromNotice(
+  lotId: string,
+  classification: number,
+  event: EnforcementEvent | undefined,
+  instructions: unknown,
+) {
+  return {
+    lotId,
+    classification,
+    reason: String(event?.reason_for_recall || event?.recall_number),
+    instructions: String(
+      instructions || "Read the source notice and contact your pharmacy or prescriber.",
+    ),
+    fromSignal: false,
+  };
+}
 
 /**
  * Replays a real openFDA recall notice against staged lots. Available only in the
@@ -41,31 +68,20 @@ export function sandboxRoutes({ config, ledger }: AppContext): Router {
       const classification = CLASSIFICATION[String(event?.classification)];
       if (!classification)
         throw new DomainError("INVALID_CLASSIFICATION", "Source classification is unresolved.");
+      // Lots already under a recall are skipped. Each recall is its own command, one at a time.
       const recalled: (Recall | undefined)[] = [];
-      for (const lot of exact.filter((l) => !l.recallId)) {
-        const result = await ledger.run(
-          user,
-          "recall",
-          {
-            lotId: lot.id,
-            classification,
-            reason: String(event?.reason_for_recall || event?.recall_number),
-            instructions: String(
-              req.body.instructions ||
-                "Read the source notice and contact your pharmacy or prescriber.",
-            ),
-            fromSignal: false,
-          },
-          randomUUID(),
-        );
+      for (const lot of exact.filter((match) => !match.recallId)) {
+        const payload = recallFromNotice(lot.id, classification, event, req.body.instructions);
+        const result = await ledger.run(user, "recall", payload, randomUUID());
         recalled.push(result.recall);
       }
-      const records = (list: typeof lots) => list.reduce((n, lot) => n + lot.dispenseRecords, 0);
+      // exactRecords counts fills of the recalled lots; productRecords counts fills of every
+      // lot of the same product, which a product-wide recall would have reached.
       res.json({
         recalled,
         matchedLots: exact.length,
-        exactRecords: records(exact),
-        productRecords: records(sameProductLots(lots, event)),
+        exactRecords: totalDispenseRecords(exact),
+        productRecords: totalDispenseRecords(sameProductLots(lots, event)),
       });
     }),
   );

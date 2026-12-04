@@ -1,6 +1,10 @@
+/** Encrypts and decrypts the documents and drafts the API keeps on disk. */
 import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
 
-/** AES-256-GCM sealing for bytes stored at rest. Layout: iv(12) | tag(16) | ciphertext. */
+/**
+ * AES-256-GCM sealing for bytes stored at rest. Layout: iv(12) | tag(16) | ciphertext. The
+ * iv is a fresh random nonce for each seal; the tag lets open() detect any change to the bytes.
+ */
 export interface Vault {
   seal(bytes: Uint8Array): Buffer;
   open(sealed: Uint8Array): Buffer;

@@ -1,3 +1,7 @@
+/**
+ * Reads anyone may make without signing in: the public feed patients check for recalls, the
+ * pack lookup behind the verify page, and the key patients encrypt side-effect reports to.
+ */
 import { promisify } from "node:util";
 import { gzip } from "node:zlib";
 import { Router } from "express";
@@ -13,6 +17,8 @@ const gzipped = promisify(gzip);
  */
 export function publicRoutes({ ledger, keys }: AppContext): Router {
   const router = Router();
+  // Keyed by the feed object itself: while the ledger hands out the same cached feed it is
+  // compressed once, and the entry goes away with the feed.
   const compressed = new WeakMap<object, Buffer>();
 
   router.get(
@@ -38,26 +44,34 @@ export function publicRoutes({ ledger, keys }: AppContext): Router {
     asyncRoute(async (req, res) => {
       const { code, lot, namespace } = req.query;
       const feed = await ledger.publicFeed();
+      // The product code and lot number printed on the pack; the code system is optional.
       const matches = feed.lots.filter(
-        (l) => l.code === code && l.lotNumber === lot && (!namespace || l.namespace === namespace),
+        (candidate) =>
+          candidate.code === code &&
+          candidate.lotNumber === lot &&
+          (!namespace || candidate.namespace === namespace),
       );
-      const isMatch = (lotId: string) => matches.some((l) => l.id === lotId);
+      const isMatch = (lotId: string) => matches.some((match) => match.id === lotId);
       const scope = await ledger.snapshot(ledger.publicReader());
       const roleOf = (orgId: string | null) =>
-        scope.organizations.find((o) => o.id === orgId)?.type;
+        scope.organizations.find((org) => org.id === orgId)?.type;
+      // Each hop the pack took, showing only the kind of organization at each end and the day
+      // (rounded down to midnight UTC), never which organization or the exact time.
       const custody = scope.shipments
-        .filter((s) => isMatch(s.lotId))
-        .map((s) => ({
-          lotId: s.lotId,
-          status: s.status,
-          fromRole: roleOf(s.fromOrgId),
-          toRole: roleOf(s.toOrgId),
-          day: Math.floor(s.createdAt / DAY_SECONDS) * DAY_SECONDS,
+        .filter((shipment) => isMatch(shipment.lotId))
+        .map((shipment) => ({
+          lotId: shipment.lotId,
+          status: shipment.status,
+          fromRole: roleOf(shipment.fromOrgId),
+          toRole: roleOf(shipment.toOrgId),
+          day: Math.floor(shipment.createdAt / DAY_SECONDS) * DAY_SECONDS,
         }));
       res.json({
         matches,
         custody,
-        recalls: feed.recalls.filter((r) => r.lotId !== undefined && isMatch(r.lotId)),
+        recalls: feed.recalls.filter(
+          (recall) => recall.lotId !== undefined && isMatch(recall.lotId),
+        ),
         checkedAt: Date.now(),
       });
     }),

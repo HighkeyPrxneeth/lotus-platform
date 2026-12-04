@@ -1,6 +1,8 @@
+/** Builds the public ledger status: ledger health plus IPFS health, safe to show anyone. */
 import type { Ledger, LedgerStatus } from "../ledger/types.ts";
 import type { IpfsStore } from "../storage/ipfs.ts";
 
+/** How long one IPFS check is reused. */
 const IPFS_TTL_MS = 5_000;
 
 /**
@@ -13,6 +15,7 @@ export function createStatusReader(
   ipfs: IpfsStore | null,
 ): () => Promise<LedgerStatus> {
   let ipfsCache: { at: number; value: Promise<LedgerStatus["ipfs"]> } | null = null;
+  /** IPFS is "up" when it answers; its peer id (its identity on the IPFS network) is shown when known. */
   const probeIpfs = async (store: IpfsStore): Promise<LedgerStatus["ipfs"]> => {
     try {
       const peerId = await store.peerId();

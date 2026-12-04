@@ -1,3 +1,7 @@
+/**
+ * The shared services every router receives, created once in createApp, and a small role
+ * check that routes use.
+ */
 import type { DatabaseSync } from "node:sqlite";
 import { DomainError } from "@lotus/domain";
 import type { Config } from "./config.ts";
@@ -13,6 +17,7 @@ export interface AppContext {
   config: Config;
   db: DatabaseSync;
   ledger: Ledger;
+  /** Where encrypted documents are stored when IPFS is configured; null keeps them in SQLite. */
   ipfs: IpfsStore | null;
   vault: Vault;
   keys: KeyMaterial;
