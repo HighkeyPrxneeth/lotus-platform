@@ -1,3 +1,4 @@
+/** The Fabric public feed must release exactly what the local ledger's feed releases. */
 import assert from "node:assert/strict";
 import { it } from "node:test";
 import type { Context } from "fabric-contract-api";

@@ -1,3 +1,7 @@
+/**
+ * The Fabric contract against an in-memory stand-in for the peer: bootstrap, certificate
+ * enrollment, command execution, error format and prefix-only range scans.
+ */
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { Context } from "fabric-contract-api";
@@ -107,7 +111,7 @@ describe("Lotus contract", () => {
     ]);
     const snapshot = (await contract.Snapshot(admin)) as { organizations: { name: string }[] };
     assert.deepEqual(
-      snapshot.organizations.map((o) => o.name),
+      snapshot.organizations.map((organization) => organization.name),
       ["Acme Pharma"],
     );
   });
@@ -167,7 +171,7 @@ describe("Lotus contract", () => {
     assert.ok(stub.ranges.length > 0);
     for (const [start, end] of stub.ranges) {
       assert.ok(start.endsWith(":"), `range starts at a key prefix, got "${start}"`);
-      assert.equal(end, start + "￿");
+      assert.equal(end, start + "\uFFFF");
     }
   });
 
@@ -181,7 +185,9 @@ describe("Lotus contract", () => {
   });
 
   it("exposes exactly the transaction functions clients call", () => {
-    const names = Object.getOwnPropertyNames(Lotus.prototype).filter((n) => n !== "constructor");
+    const names = Object.getOwnPropertyNames(Lotus.prototype).filter(
+      (name) => name !== "constructor",
+    );
     assert.deepEqual(names.sort(), [
       "Bootstrap",
       "CommandResult",
