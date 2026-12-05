@@ -24,6 +24,7 @@ FIELDS = ["recall_number", "classification", "product_description", "reason_for_
 
 
 def fetch_enforcement(limit: int, classification: str | None) -> list[dict]:
+    """The newest ongoing recalls ("enforcement reports"), with the product NDC codes openFDA links."""
     search = 'status:"Ongoing"' + (f' AND classification:"{classification}"' if classification else "")
     r = requests.get(f"{API}/enforcement.json", params={"search": search, "limit": limit, "sort": "report_date:desc"}, timeout=30)
     r.raise_for_status()
@@ -32,6 +33,7 @@ def fetch_enforcement(limit: int, classification: str | None) -> list[dict]:
 
 
 def fetch_ndc(product_ndc: str) -> dict | None:
+    """One product's names and maker from the NDC directory, or None if openFDA has no answer."""
     r = requests.get(f"{API}/ndc.json", params={"search": f'product_ndc:"{product_ndc}"', "limit": 1}, timeout=30)
     if r.status_code != 200:
         return None

@@ -28,6 +28,7 @@ def sha256(path: Path) -> str:
 
 
 def run_steps() -> dict:
+    """Runs every deterministic step and returns each output file's hash and command."""
     files = {}
     for script, args, outputs in STEPS:
         # Keep routine output quiet while preserving actionable child errors.

@@ -9,9 +9,11 @@ import { fileURLToPath } from "node:url";
 
 const repo = fileURLToPath(new URL("..", import.meta.url));
 const evaluation = "research/evaluation";
+/** The evaluation's own Python environment, which has matplotlib and requests installed. */
 const python = `${evaluation}/.venv/bin/python`;
 
-function step(title: string, command: string, args: string[]): void {
+/** Runs one step with its output on this terminal, and exits with its code if it fails. */
+function runStep(title: string, command: string, args: string[]): void {
   console.log(`\n== ${title}\n`);
   const { status, error } = spawnSync(command, args, { cwd: repo, stdio: "inherit" });
   if (error || status !== 0) {
@@ -21,7 +23,7 @@ function step(title: string, command: string, args: string[]): void {
 }
 
 const started = performance.now();
-step("Red team (A1–A6)", process.execPath, ["research/redteam/src/run.ts"]);
+runStep("Red team (A1–A6)", process.execPath, ["research/redteam/src/run.ts"]);
 
 if (!existsSync(`${repo}${python}`)) {
   console.error(
@@ -29,8 +31,8 @@ if (!existsSync(`${repo}${python}`)) {
   );
   process.exit(1);
 }
-step("Evaluation: lot-exact vs drug-code matching", python, [`${evaluation}/evaluate.py`]);
-step("Datasets regenerate byte for byte", python, [`${evaluation}/manifest.py`, "verify"]);
-step("Figures", python, [`${evaluation}/figures.py`]);
+runStep("Evaluation: lot-exact vs drug-code matching", python, [`${evaluation}/evaluate.py`]);
+runStep("Datasets regenerate byte for byte", python, [`${evaluation}/manifest.py`, "verify"]);
+runStep("Figures", python, [`${evaluation}/figures.py`]);
 
 console.log(`\nResearch run finished in ${((performance.now() - started) / 1000).toFixed(1)} s.`);

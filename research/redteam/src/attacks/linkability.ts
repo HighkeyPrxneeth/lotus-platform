@@ -1,3 +1,4 @@
+// A1: can someone reading the ledger tell that two dispenses went to the same patient?
 import { commitmentAt } from "@lotus/zk";
 import type { AttackResult } from "../result.ts";
 import { ksTest, mean, popcount, round, seededSecret } from "../stats.ts";
@@ -5,14 +6,16 @@ import { ksTest, mean, popcount, round, seededSecret } from "../stats.ts";
 /**
  * A1 · A passive ledger observer tries to link two dispenses to the same patient.
  *
- * Distinguisher: Hamming distance between two public commitments. If commitments from one
- * patient were related, same-patient pairs would have a different distance distribution from
- * different-patient pairs, and a threshold on the distance would beat guessing.
+ * Distinguisher: Hamming distance (the number of differing bits) between two public commitments.
+ * If commitments from one patient were related, same-patient pairs would have a different
+ * distance distribution from different-patient pairs (which a KS test, see stats.ts, detects),
+ * and a threshold on the distance would beat guessing.
  */
 export function linkability({ patients = 2000 } = {}): AttackResult {
   const samePatient: number[] = [];
   const differentPatients: number[] = [];
   const secrets = Array.from({ length: patients }, (_, i) => seededSecret(`A1:patient:${i}`));
+  // Each patient's first two commitments, against the next patient's first one.
   for (let i = 0; i < patients; i++) {
     const first = commitmentAt(secrets[i]!, 0);
     const second = commitmentAt(secrets[i]!, 1);
@@ -29,6 +32,7 @@ export function linkability({ patients = 2000 } = {}): AttackResult {
       samePatient.filter((distance) => distance <= threshold).length +
       differentPatients.filter((distance) => distance > threshold).length;
     const accuracy = correct / (2 * patients);
+    // A threshold that is mostly wrong is as useful flipped, hence 1 - accuracy.
     bestAccuracy = Math.max(bestAccuracy, accuracy, 1 - accuracy);
   }
 

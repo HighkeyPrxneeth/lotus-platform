@@ -1,3 +1,4 @@
+// A5: can one patient file several anonymous adverse-event reports for the same lot?
 import { createHash } from "node:crypto";
 import * as snarkjs from "snarkjs";
 import { DomainError, type Lot } from "@lotus/domain";
@@ -59,9 +60,13 @@ async function anonymousReport(
 
 type ProvedReport = Awaited<ReturnType<typeof anonymousReport>>;
 
-async function submit(world: RecalledLotWorld, payload: Record<string, unknown>): Promise<string> {
+/** Submits a report as the relay; returns "accepted" or the domain error code that refused it. */
+async function submitAsRelay(
+  world: RecalledLotWorld,
+  payload: Record<string, unknown>,
+): Promise<string> {
   try {
-    await world.ledger.run(RELAY, "report", payload);
+    await world.ledger.submit(RELAY, "report", payload);
     return "accepted";
   } catch (error) {
     if (error instanceof DomainError) return error.code;
@@ -75,8 +80,9 @@ async function submit(world: RecalledLotWorld, payload: Record<string, unknown>)
  * The attacker received the recalled lot twice, so two commitments in the lot's tree are theirs.
  * They generate real Groth16 membership proofs for both and submit them as anonymous reports
  * through the relay, the second one with a higher severity, then replay the first. The nullifier
- * is Poseidon(secret, topic(network, "report", lot)), so it is the same whichever dispense the
- * proof points at, and the engine accepts it once. A different patient's report on the same lot
+ * (a one-time tag) is Poseidon(secret, topic(network, "report", lot)), Poseidon being a hash
+ * function built to be cheap inside proofs. It is the same whichever dispense the proof points
+ * at, and the engine accepts it once. A different patient's report on the same lot
  * must still be accepted, showing the limit is per patient and not per lot.
  */
 export async function reportSpam(
@@ -96,18 +102,19 @@ export async function reportSpam(
   const started = performance.now();
   const attempts: Attempt[] = [];
   let firstReport: ProvedReport | null = null;
-  for (const step of plan) {
-    const report: ProvedReport = step.dispense
-      ? await anonymousReport(world, step.dispense, step.severity, step.description)
+  for (const planned of plan) {
+    // A planned attempt without a dispense replays the first report exactly.
+    const report: ProvedReport = planned.dispense
+      ? await anonymousReport(world, planned.dispense, planned.severity, planned.description)
       : firstReport!;
     firstReport ??= report;
     attempts.push({
-      description: step.description,
-      leafIndex: (step.dispense ?? attackerDispenses[0]!).leafIndex,
-      severity: step.severity,
+      description: planned.description,
+      leafIndex: (planned.dispense ?? attackerDispenses[0]!).leafIndex,
+      severity: planned.severity,
       nullifierHash: report.payload.nullifierHash,
       proofValid: report.proofValid,
-      result: await submit(world, report.payload),
+      result: await submitAsRelay(world, report.payload),
     });
   }
   const elapsedMs = performance.now() - started;

@@ -1,3 +1,8 @@
+/**
+ * An in-memory ledger driven only through the domain engine's `execute`, which is the same code
+ * the Fabric chaincode runs. Attacks that touch ledger rules use it, so their results describe
+ * the real command path rather than a model of it.
+ */
 import { commitmentAt, newPermit } from "@lotus/zk";
 import { loadVerificationKey } from "@lotus/zk/artifacts";
 import {
@@ -13,12 +18,6 @@ import {
   type Repository,
 } from "@lotus/domain";
 
-/**
- * An in-memory ledger driven only through the domain engine's `execute`, which is the same code
- * the Fabric chaincode runs. Attacks that touch ledger rules use it, so their results describe
- * the real command path rather than a model of it.
- */
-
 export const NETWORK = "lotus-redteam";
 const START = 1_800_000_000;
 const DAY = 86_400;
@@ -26,6 +25,7 @@ const DAY = 86_400;
 export const OPERATOR: ActorIdentity = { id: "operator", orgId: null, role: "operator" };
 export const RELAY: ActorIdentity = { id: "anonymous-relay", orgId: null, role: "relay" };
 
+/** Key-value storage in a Map; values are copied in and out, as a real store would. */
 class MemoryRepository implements Repository {
   readonly #entries = new Map<string, unknown>();
 
@@ -59,6 +59,7 @@ const verificationKey = loadVerificationKey();
 
 export class Ledger {
   readonly repo = new MemoryRepository();
+  /** The ledger's time in seconds; simulations move it forward by hand. */
   clock = START;
   #sequence = 0;
 
@@ -69,7 +70,11 @@ export class Ledger {
     return ledger;
   }
 
-  run<T extends object = Record<string, unknown>>(
+  /**
+   * Submits one command as `actor`, with a fresh sequential request ID. The anonymity floor is 1,
+   * so proofs work on the small simulated lots, and two reports on a lot raise a safety signal.
+   */
+  submit<T extends object = Record<string, unknown>>(
     actor: ActorIdentity,
     command: string,
     payload: Record<string, unknown>,
@@ -87,8 +92,9 @@ export class Ledger {
     >;
   }
 
+  /** Creates an organization of the given type with one staff actor. */
   async member(type: Organization["type"], name: string, region: number): Promise<Member> {
-    const { organization } = await this.run<{ organization: Organization }>(
+    const { organization } = await this.submit<{ organization: Organization }>(
       OPERATOR,
       "createOrganization",
       { type, name, region },
@@ -98,7 +104,7 @@ export class Ledger {
       orgId: organization.id,
       role: type,
     };
-    await this.run(OPERATOR, "registerActor", {
+    await this.submit(OPERATOR, "registerActor", {
       id: actor.id,
       orgId: organization.id,
       role: type,
@@ -107,20 +113,21 @@ export class Ledger {
     return { organization, actor };
   }
 
+  /** Ships stock from one member to another and has the receiver accept it. */
   async deliver(from: Member, to: Member, lotId: string, quantity: string): Promise<void> {
-    const { shipment } = await this.run<{ shipment: { id: string } }>(from.actor, "ship", {
+    const { shipment } = await this.submit<{ shipment: { id: string } }>(from.actor, "ship", {
       lotId,
       toOrgId: to.organization.id,
       quantity,
     });
-    await this.run(to.actor, "receive", { shipmentId: shipment.id, action: "accept" });
+    await this.submit(to.actor, "receive", { shipmentId: shipment.id, action: "accept" });
   }
 
   /** Folds a lot's pending fills into its tree, as the API's sealer does. */
   async seal(lotId: string): Promise<void> {
     const pending = await this.repo.list<PendingLeaf>(`pending:${lotId}:`);
     const commitments = Object.values(pending).map((leaf) => leaf.commitment);
-    if (commitments.length) await this.run(RELAY, "seal", { lotId, commitments });
+    if (commitments.length) await this.submit(RELAY, "seal", { lotId, commitments });
   }
 
   /** Public leaves of one lot segment, ordered by leaf index, as patients download them. */
@@ -163,7 +170,7 @@ export async function recalledLot(
   const prescriber = await ledger.member("prescriber", "City Clinic", 2);
   const regulator = await ledger.member("regulator", "Drug Safety Authority", 1);
 
-  const { lot } = await ledger.run<{ lot: Lot }>(maker.actor, "registerLot", {
+  const { lot } = await ledger.submit<{ lot: Lot }>(maker.actor, "registerLot", {
     name: "Amoxicillin 500 mg",
     code: "0093-4155",
     lotNumber: "AMX-2401",
@@ -177,14 +184,14 @@ export async function recalledLot(
   for (const { secret, count } of doses) {
     for (let index = 0; index < count; index++) {
       const { permitSecret, holderCommit } = newPermit();
-      const { permit } = await ledger.run<{ permit: Permit }>(prescriber.actor, "issuePermit", {
+      const { permit } = await ledger.submit<{ permit: Permit }>(prescriber.actor, "issuePermit", {
         code: lot.code,
         quantity: "1",
         expiry: ledger.clock + 30 * DAY,
         holderCommit,
       });
       ledger.clock += 600;
-      await ledger.run(pharmacy.actor, "dispense", {
+      await ledger.submit(pharmacy.actor, "dispense", {
         lotId: lot.id,
         permitId: permit.id,
         permitSecret,
@@ -202,7 +209,7 @@ export async function recalledLot(
   }));
 
   ledger.clock += DAY;
-  const { recall } = await ledger.run<{ recall: Recall }>(regulator.actor, "recall", {
+  const { recall } = await ledger.submit<{ recall: Recall }>(regulator.actor, "recall", {
     lotId: lot.id,
     classification: 1,
     reason: "Out-of-specification dissolution results",

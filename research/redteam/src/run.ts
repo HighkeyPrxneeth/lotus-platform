@@ -1,3 +1,6 @@
+// The red team: runs the six attack simulations (A1 to A6) in order, writes their results to
+// test-results/redteam/ as results.json and REPORT.md, prints a summary table, and exits non-zero
+// if any attack ends in `leak` or `investigate`.
 import { mkdirSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { guardianCollusion } from "./attacks/guardians.ts";
@@ -12,12 +15,15 @@ import { seededSecret } from "./stats.ts";
 
 const OUTPUT = fileURLToPath(new URL("../../../test-results/redteam/", import.meta.url));
 
-async function timed(run: () => AttackResult | Promise<AttackResult>) {
+/** Runs one attack and adds how long it took. */
+async function timed(attack: () => AttackResult | Promise<AttackResult>) {
   const started = performance.now();
-  const result = await run();
+  const result = await attack();
   return { ...result, durationMs: Math.round(performance.now() - started) };
 }
 
+// A5 and A6 share one ledger: a lot dispensed to these patients (the attacker twice), then
+// recalled. Secrets come from fixed labels, so every run sees the same commitments.
 const attacker = seededSecret("A5:attacker");
 const otherPatient = seededSecret("A5:other-patient");
 const bystander = seededSecret("A5:bystander");
@@ -49,23 +55,31 @@ writeFileSync(
     "",
     "| ID | Attack | Outcome | Finding |",
     "| --- | --- | --- | --- |",
-    ...results.map((r) => `| ${r.id} | ${r.name} | ${r.outcome} | ${r.finding} |`),
-    ...results.flatMap((r) => [
+    ...results.map(
+      (result) => `| ${result.id} | ${result.name} | ${result.outcome} | ${result.finding} |`,
+    ),
+    ...results.flatMap((result) => [
       "",
-      `## ${r.id} · ${r.name}`,
+      `## ${result.id} · ${result.name}`,
       "",
-      r.scenario,
+      result.scenario,
       "",
       "```json",
-      JSON.stringify(r.metrics, null, 2),
+      JSON.stringify(result.metrics, null, 2),
       "```",
     ]),
     "",
   ].join("\n"),
 );
 
+// A plain-text table on the terminal: each column as wide as its widest cell.
 const header = ["ID", "Attack", "Outcome", "Time"];
-const rows = results.map((r) => [r.id, r.name, r.outcome, `${(r.durationMs / 1000).toFixed(1)} s`]);
+const rows = results.map((result) => [
+  result.id,
+  result.name,
+  result.outcome,
+  `${(result.durationMs / 1000).toFixed(1)} s`,
+]);
 const widths = header.map((title, column) =>
   Math.max(title.length, ...rows.map((row) => row[column]!.length)),
 );
@@ -74,7 +88,8 @@ console.log(line(header));
 console.log(line(widths.map((width) => "-".repeat(width))));
 for (const row of rows) console.log(line(row));
 console.log("");
-for (const r of results) console.log(`${r.id}  ${r.finding}`);
+for (const result of results) console.log(`${result.id}  ${result.finding}`);
 console.log("\nResults: test-results/redteam/results.json and REPORT.md");
 
-if (results.some((r) => r.outcome === "leak" || r.outcome === "investigate")) process.exitCode = 1;
+if (results.some((result) => result.outcome === "leak" || result.outcome === "investigate"))
+  process.exitCode = 1;

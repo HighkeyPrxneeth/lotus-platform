@@ -4,6 +4,12 @@ Evidence for the LOTUS security analysis and evaluation: adversary simulations t
 real domain engine and Groth16 prover (`redteam/`), and a reproducible synthetic evaluation of
 recall notification accuracy (`evaluation/`, Python).
 
+Terms used below: a commitment is the one-way fingerprint of a patient's secret that a dispense
+records. A Groth16 proof is the zero-knowledge proof a patient's phone makes to show that one of a
+lot's commitments is theirs without saying which; its nullifier is a one-time tag that lets the
+ledger refuse a second answer from the same patient. A KS (Kolmogorov–Smirnov) test checks whether
+two samples could come from the same distribution.
+
 ## Run
 
 ```bash

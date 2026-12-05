@@ -1,4 +1,7 @@
-"""Synthetic patient cohort + dispensing history.
+"""Synthetic patient cohort + dispensing history, the input to evaluate.py.
+
+Each patient uses one pharmacy and receives 1 to 6 dispenses. Drug popularity follows a Pareto
+(long-tailed) distribution, so a few drugs are common and most are rare.
 
 If a Synthea output directory is given (--synthea path/to/output/csv), medications are read from
 its medications.csv. Otherwise a built-in deterministic generator is used, so experiments are
@@ -24,6 +27,9 @@ PHARMACIES = 60
 
 
 def generate(n_patients: int, seed: int, synthea: Path | None) -> list[dict]:
+    """One dict per dispense: patient, drug code ("ndc"), lot, pharmacy, region and whether the
+    dispense is linked to a health record. Synthea, if given, is a synthetic-patient generator
+    whose output supplies the drug codes."""
     rng = random.Random(seed)
     drug_codes = DRUGS
     if synthea:

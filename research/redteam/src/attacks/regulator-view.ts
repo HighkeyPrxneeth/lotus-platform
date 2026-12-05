@@ -1,3 +1,4 @@
+// A6: does anything the regulator or the public is shown identify a patient?
 import { nonceAt } from "@lotus/zk";
 import { publicFeed, snapshot } from "@lotus/domain";
 import { NETWORK, type RecalledLotWorld } from "../ledger.ts";
@@ -11,7 +12,10 @@ interface Occurrence {
   value: string;
 }
 
-/** Every leaf value in a projection with its path, array positions collapsed to `[]`. */
+/**
+ * Every leaf value in a projection with its path, array positions collapsed to `[]`, for example
+ * `.publicFeed.leaves[].commitment`. Appends to `into` and returns it.
+ */
 function flatten(value: unknown, path: string, into: Occurrence[]): Occurrence[] {
   if (Array.isArray(value)) value.forEach((item) => flatten(item, `${path}[]`, into));
   else if (value && typeof value === "object")
