@@ -42,6 +42,11 @@ async function fetchStatus(): Promise<LedgerView> {
 }
 
 /** Ledger status for the top bar, rechecked every 15 seconds (30 when built from the session). */
+/** Display name for the API's ledger mode: "fabric" is the real network, anything else local. */
+export function ledgerModeName(mode: string | undefined) {
+  return mode === "fabric" ? "Fabric" : "Local";
+}
+
 export function useLedgerStatus() {
   return useQuery({
     queryKey: queryKeys.ledgerStatus,

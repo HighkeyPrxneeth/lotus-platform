@@ -2,14 +2,9 @@
 // ledger, which kind of ledger it is (local or Hyperledger Fabric) and the latest block number,
 // and opens the activity drawer.
 import { LiveDot, Sheet, SheetTrigger, cn, type LiveState } from "@/design";
-import { useLedgerStatus, useLedgerStreamState } from "@/lib/ledger";
+import { ledgerModeName, useLedgerStatus, useLedgerStreamState } from "@/lib/ledger";
 import { formatQuantity } from "@/lib/format";
 import { ActivityDrawer } from "./ActivityDrawer";
-
-/** Display name for the API's ledger mode: "fabric" is the real network, anything else local. */
-export function ledgerModeName(mode: string | undefined) {
-  return mode === "fabric" ? "Fabric" : "Local";
-}
 
 /**
  * Top-bar ledger status: a dot (live / connecting / offline), the mode and the block height.

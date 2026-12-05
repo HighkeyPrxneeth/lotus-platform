@@ -8,13 +8,13 @@ import type { LedgerActivityItem } from "@/lib/api/types";
 import { commandLabel } from "@/lib/console/commands";
 import { formatQuantity, formatRelativeMs } from "@/lib/format";
 import {
+  ledgerModeName,
   useLedgerActivity,
   useLedgerStatus,
   useLedgerStreamState,
   type LedgerView,
 } from "@/lib/ledger";
 import { roleName } from "@/lib/roles";
-import { ledgerModeName } from "./LedgerIndicator";
 
 /**
  * Label and value rows describing the ledger. Channel, chaincode (the smart contract) and peers
