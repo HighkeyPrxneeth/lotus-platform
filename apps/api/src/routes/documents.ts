@@ -95,6 +95,15 @@ export function documentRoutes({ db, ledger, ipfs, vault }: AppContext): Router 
         throw new DomainError("DOCUMENT_NOT_FOUND", "Document is unavailable.", 404);
       if (!mayRead(record, req.user))
         throw new DomainError("FORBIDDEN", "This document is restricted.", 403);
+      // Always a download, never shown inline, and the file name is reduced to safe characters.
+      const headers = {
+        "Content-Type": "application/octet-stream",
+        "Content-Disposition": `attachment; filename="${row.name.replace(/[^a-zA-Z0-9._-]/g, "_")}"`,
+        "X-Content-SHA256": row.digest,
+      };
+      // HEAD asks for the headers only (the web app reads the recorded digest this way), so it is
+      // answered from the record without fetching or decrypting the file.
+      if (req.method === "HEAD") return void res.set(headers).end();
       if (record.storage === "ipfs" && !ipfs)
         throw new DomainError("IPFS_UNAVAILABLE", "Configure IPFS to retrieve this document.", 503);
       const encrypted =
@@ -105,12 +114,7 @@ export function documentRoutes({ db, ledger, ipfs, vault }: AppContext): Router 
       // Refuse to serve a file that no longer matches the digest recorded at upload.
       if (sha256(bytes) !== row.digest)
         throw new DomainError("DIGEST_MISMATCH", "Document integrity check failed.", 500);
-      // Always a download, never shown inline, and the file name is reduced to safe characters.
-      res.set({
-        "Content-Type": "application/octet-stream",
-        "Content-Disposition": `attachment; filename="${row.name.replace(/[^a-zA-Z0-9._-]/g, "_")}"`,
-        "X-Content-SHA256": row.digest,
-      });
+      res.set(headers);
       res.send(bytes);
     }),
   );
