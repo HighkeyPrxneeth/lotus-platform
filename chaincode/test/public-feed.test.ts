@@ -117,3 +117,12 @@ it("Fabric PublicFeed uses the same allow-list and manufacturer resolution as th
   assert.deepEqual(await new Lotus().PublicFeed(ctx), expected);
   assert.deepEqual(await new Lotus().PublicObject(ctx, "lot:lot-1"), expected.lots[0]);
 });
+
+it("PublicObject releases only an organization's public fields", async () => {
+  assert.deepEqual(await new Lotus().PublicObject(ctx, "org:maker"), {
+    id: "maker",
+    name: "Public manufacturer",
+    type: "manufacturer",
+    active: true,
+  });
+});

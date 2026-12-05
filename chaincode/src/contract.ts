@@ -216,6 +216,14 @@ export class Lotus extends Contract {
       const manufacturer = await repo.get<Organization>(`org:${lot.manufacturerId}`);
       return publicLot(lot, manufacturer ? [manufacturer] : []);
     }
+    if (key.startsWith("org:")) {
+      // Only what the API needs (a name for activity, a type to match invitations), never the
+      // rest of the record.
+      const organization = await repo.get<Organization>(key);
+      if (!organization) return null;
+      const { id, name, type, active } = organization;
+      return { id, name, type, active };
+    }
     const stored = await repo.get<LedgerDocument>(key);
     const restricted =
       key.startsWith("document:") &&
