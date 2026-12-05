@@ -1,3 +1,5 @@
+// The "Who it's for" section of the landing page: one card per role in the network, each tinted in
+// that role's color.
 import {
   Factory,
   FilePen,

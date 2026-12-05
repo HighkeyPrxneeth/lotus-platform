@@ -1,3 +1,5 @@
+// Settings > About: five short, translated points on how the app keeps the patient private (where
+// the vault lives, how matching works, what a code and a proof reveal) and its limits.
 import { Eye, Info, KeyRound, QrCode, ShieldCheck } from "lucide-react";
 import type { ReactNode } from "react";
 import { Card } from "@/design";

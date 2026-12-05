@@ -1,3 +1,5 @@
+// One recall that affects this patient: the medicine and lot, what to do and why (the regulator's
+// own words), the response form and a link to report a side effect. Text is translated.
 import { CircleAlert } from "lucide-react";
 import { Badge, Button, Card, Callout } from "@/design";
 import { dateIn, type MessageKey } from "@/lib/i18n";
@@ -6,6 +8,7 @@ import type { RecallClass } from "@/lib/api/types";
 import { useT, useVault } from "../vault-context";
 import { Acknowledge } from "./Acknowledge";
 
+/** Recall class names; class 1 is the most serious. */
 export const recallClasses: Record<RecallClass, MessageKey> = {
   1: "class1",
   2: "class2",

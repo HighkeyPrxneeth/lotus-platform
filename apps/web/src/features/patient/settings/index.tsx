@@ -1,3 +1,5 @@
+// The Settings tab: language and display options, notifications, guardians and backup, locking the
+// vault, and the About page. Text is translated.
 import {
   Archive,
   Contrast,
@@ -34,48 +36,16 @@ const backupLabels: Record<"none" | "current" | "behind", MessageKey> = {
 export default function SettingsScreen() {
   const t = useT();
   const wallet = useWallet();
-  const { language, setLanguage, lock } = useVault();
-  const backup = backupStatus(wallet).state;
-  const { contrast, setContrast } = useTheme();
+  const { lock } = useVault();
+  const backupState = backupStatus(wallet).state;
+  const backupLabel = t(backupLabels[backupState]);
   return (
     <>
       <ScreenHeader title={t("settingsTitle")} />
       <RowGroup>
-        <div className="flex min-h-14 items-center justify-between gap-3 px-4 py-2.5">
-          <label htmlFor="language" className="text-lg text-fg">
-            {t("settingsLanguage")}
-          </label>
-          <Select
-            id="language"
-            options={languageOptions}
-            value={language}
-            onValueChange={(value) => setLanguage(value as Language)}
-            className="h-10 w-32"
-          />
-        </div>
-        <div className="grid gap-2 px-4 py-3">
-          <span className="flex items-center gap-2 text-lg text-fg">
-            <Palette className="size-4 text-fg-subtle" aria-hidden />
-            {t("settingsAppearance")}
-          </span>
-          <ThemeSegmented className="w-full" />
-        </div>
-        <div className="px-4 py-3">
-          <Switch
-            label={
-              <span className="flex items-center gap-2 text-lg">
-                <Contrast className="size-4 text-fg-subtle" aria-hidden />
-                {t("settingsContrast")}
-              </span>
-            }
-            description={t("settingsContrastBody")}
-            checked={contrast}
-            onCheckedChange={(on) => {
-              haptic("selection");
-              setContrast(on);
-            }}
-          />
-        </div>
+        <LanguageRow />
+        <AppearanceRow />
+        <ContrastRow />
         <TextSizeRow />
         <HapticsRow />
         <NotificationsRow />
@@ -90,11 +60,12 @@ export default function SettingsScreen() {
         <Row
           icon={<Archive aria-hidden />}
           title={t("settingsBackup")}
+          // Anything but an up-to-date backup is shown in the warning color.
           detail={
-            backup === "current" ? (
-              t(backupLabels[backup])
+            backupState === "current" ? (
+              backupLabel
             ) : (
-              <span className="text-warning-text">{t(backupLabels[backup])}</span>
+              <span className="text-warning-text">{backupLabel}</span>
             )
           }
           to="/patient/settings/backup"
@@ -116,6 +87,63 @@ export default function SettingsScreen() {
   );
 }
 
+function LanguageRow() {
+  const t = useT();
+  const { language, setLanguage } = useVault();
+  return (
+    <div className="flex min-h-14 items-center justify-between gap-3 px-4 py-2.5">
+      <label htmlFor="language" className="text-lg text-fg">
+        {t("settingsLanguage")}
+      </label>
+      <Select
+        id="language"
+        options={languageOptions}
+        value={language}
+        onValueChange={(value) => setLanguage(value as Language)}
+        className="h-10 w-32"
+      />
+    </div>
+  );
+}
+
+/** Light, dark or follow the device. */
+function AppearanceRow() {
+  const t = useT();
+  return (
+    <div className="grid gap-2 px-4 py-3">
+      <span className="flex items-center gap-2 text-lg text-fg">
+        <Palette className="size-4 text-fg-subtle" aria-hidden />
+        {t("settingsAppearance")}
+      </span>
+      <ThemeSegmented className="w-full" />
+    </div>
+  );
+}
+
+function ContrastRow() {
+  const t = useT();
+  const { contrast, setContrast } = useTheme();
+  return (
+    <div className="px-4 py-3">
+      <Switch
+        label={
+          <span className="flex items-center gap-2 text-lg">
+            <Contrast className="size-4 text-fg-subtle" aria-hidden />
+            {t("settingsContrast")}
+          </span>
+        }
+        description={t("settingsContrastBody")}
+        checked={contrast}
+        onCheckedChange={(on) => {
+          haptic("selection");
+          setContrast(on);
+        }}
+      />
+    </div>
+  );
+}
+
+/** Two sizes, each button drawn in the size it picks. */
 function TextSizeRow() {
   const t = useT();
   const { textSize, setTextSize } = useTheme();
@@ -158,9 +186,10 @@ function TextSizeRow() {
   );
 }
 
+/** Vibration on taps. Hidden on browsers that cannot vibrate at all. */
 function HapticsRow() {
   const t = useT();
-  const [on, setOn] = useState(hapticsEnabled);
+  const [enabled, setEnabled] = useState(hapticsEnabled);
   const supported = typeof navigator !== "undefined" && typeof navigator.vibrate === "function";
   if (!supported) return null;
   return (
@@ -173,10 +202,11 @@ function HapticsRow() {
           </span>
         }
         description={t("hapticsBody")}
-        checked={on}
+        checked={enabled}
         onCheckedChange={(next) => {
           setHapticsEnabled(next);
-          setOn(next);
+          setEnabled(next);
+          // A short buzz right away shows what was just turned on.
           if (next) haptic("success");
         }}
       />
@@ -184,6 +214,10 @@ function HapticsRow() {
   );
 }
 
+/**
+ * Recall notifications. The browser asks for permission the first time they are turned on; the
+ * choice is saved in the vault as on only when permission was granted.
+ */
 function NotificationsRow() {
   const t = useT();
   const wallet = useWallet();
@@ -192,27 +226,30 @@ function NotificationsRow() {
   const [permission, setPermission] = useState(() =>
     supported ? Notification.permission : "denied",
   );
-  const change = async (enabled: boolean) => {
-    let granted = permission;
+  const setNotifications = async (enabled: boolean) => {
+    let latestPermission = permission;
     if (enabled && permission === "default") {
-      granted = await Notification.requestPermission();
-      setPermission(granted);
+      latestPermission = await Notification.requestPermission();
+      setPermission(latestPermission);
     }
-    await update((current) => ({ ...current, notifications: enabled && granted === "granted" }));
+    await update((current) => ({
+      ...current,
+      notifications: enabled && latestPermission === "granted",
+    }));
   };
   const blocked = !supported || permission === "denied";
+  let descriptionKey: MessageKey;
+  if (!supported) descriptionKey = "notificationsUnsupported";
+  else if (permission === "denied") descriptionKey = "notificationsBlocked";
+  else descriptionKey = "notificationsBody";
   return (
     <div className="px-4 py-3">
       <Switch
         label={<span className="text-lg">{t("settingsNotifications")}</span>}
-        description={
-          supported
-            ? t(permission === "denied" ? "notificationsBlocked" : "notificationsBody")
-            : t("notificationsUnsupported")
-        }
+        description={t(descriptionKey)}
         checked={wallet.notifications}
         disabled={blocked}
-        onCheckedChange={(enabled) => void change(enabled)}
+        onCheckedChange={(enabled) => void setNotifications(enabled)}
       />
     </div>
   );

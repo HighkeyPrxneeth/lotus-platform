@@ -1,3 +1,5 @@
+// The building blocks of the design gallery page: a specimen card per component, a row to lay
+// examples out in, and the heading of each gallery section.
 import type { ReactNode } from "react";
 import { cn } from "@/design";
 
@@ -17,6 +19,8 @@ export function Specimen({
 }) {
   return (
     <section
+      // A link-friendly id: "Skeleton · Spinner · LiveDot" becomes
+      // "component-skeleton-spinner-livedot".
       id={`component-${name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`}
       className="scroll-mt-20"
     >
@@ -34,10 +38,12 @@ export function Specimen({
   );
 }
 
-export function Row({ children, className }: { children: ReactNode; className?: string }) {
+/** Lays example components out side by side, wrapping onto new lines as needed. */
+export function ExampleRow({ children, className }: { children: ReactNode; className?: string }) {
   return <div className={cn("flex flex-wrap items-center gap-3", className)}>{children}</div>;
 }
 
+/** The heading of one gallery section; `id` is the target of the page's section links. */
 export function GroupTitle({ children, id }: { children: ReactNode; id: string }) {
   return (
     <h2

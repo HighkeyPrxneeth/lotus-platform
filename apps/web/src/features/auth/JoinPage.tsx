@@ -1,3 +1,5 @@
+// Accepting a staff invitation: the invited person sees who they were invited as, chooses a
+// password, and lands in the console. A missing or unusable invitation gets a clear dead end.
 import { MailX } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
@@ -15,57 +17,38 @@ import { errorMessage } from "@/lib/api/client";
 import { useInvitation, useJoin } from "@/lib/api/queries";
 import { roleName } from "@/lib/roles";
 import { AuthLayout } from "./AuthLayout";
-import { MIN_PASSWORD, newPasswordError } from "./validation";
+import { MIN_PASSWORD_LENGTH, newPasswordError } from "./validation";
 
 /** Accepts a staff invitation: /join/<token>, or /join?invite=<token> as issued by the API. */
 export default function JoinPage() {
-  const params = useParams();
-  const [search] = useSearchParams();
-  const token = params.token ?? search.get("invite") ?? undefined;
-  const invitation = useInvitation(token);
+  const routeParams = useParams();
+  const [searchParams] = useSearchParams();
+  const token = routeParams.token ?? searchParams.get("invite") ?? undefined;
+  const invitationQuery = useInvitation(token);
   const join = useJoin();
   const navigate = useNavigate();
   const [password, setPassword] = useState("");
-  const [error, setError] = useState<string>();
+  const [passwordError, setPasswordError] = useState<string>();
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    const found = newPasswordError(password);
-    setError(found);
-    if (found || !token) return;
+    const newError = newPasswordError(password);
+    setPasswordError(newError);
+    if (newError || !token) return;
     join.mutate({ token, password }, { onSuccess: () => navigate("/console", { replace: true }) });
   };
 
-  if (!token || invitation.isError)
-    return (
-      <AuthLayout title="Join your organization">
-        <div className="rounded-lg border border-border bg-surface shadow-xs">
-          <EmptyState
-            icon={<MailX aria-hidden />}
-            title={token ? "This invitation can’t be used" : "No invitation in this link"}
-            description={
-              token
-                ? errorMessage(invitation.error)
-                : "Open the full link from your invitation email, or ask your operator for a new one."
-            }
-            action={
-              <Button asChild variant="secondary">
-                <Link to="/login">Go to sign in</Link>
-              </Button>
-            }
-          />
-        </div>
-      </AuthLayout>
-    );
+  if (!token || invitationQuery.isError)
+    return <InvitationUnusable token={token} error={invitationQuery.error} />;
 
-  const invite = invitation.data;
+  const invitation = invitationQuery.data;
   return (
     <AuthLayout
       title="Join your organization"
       description={
-        invite ? (
+        invitation ? (
           <>
-            You’ve been invited as <span className="font-medium text-fg">{invite.name}</span>.
+            You’ve been invited as <span className="font-medium text-fg">{invitation.name}</span>.
             Choose a password to activate your access.
           </>
         ) : (
@@ -73,7 +56,7 @@ export default function JoinPage() {
         )
       }
     >
-      {!invite ? (
+      {!invitation ? (
         <div className="grid gap-4">
           <Skeleton className="h-14" />
           <Skeleton className="h-14" />
@@ -84,18 +67,19 @@ export default function JoinPage() {
           {join.isError && <Callout tone="danger">{errorMessage(join.error)}</Callout>}
           <div className="flex items-center justify-between gap-3 rounded-lg border border-border bg-surface-2 px-3.5 py-3">
             <div className="min-w-0">
-              <div className="truncate text-base font-medium text-fg">{invite.name}</div>
-              <div className="truncate text-sm text-fg-muted">{invite.email}</div>
+              <div className="truncate text-base font-medium text-fg">{invitation.name}</div>
+              <div className="truncate text-sm text-fg-muted">{invitation.email}</div>
             </div>
-            <Badge tone="accent">{roleName(invite.role)}</Badge>
+            <Badge tone="accent">{roleName(invitation.role)}</Badge>
           </div>
+          {/* Read-only, but there so password managers save the password under this email. */}
           <Field label="Invited email">
-            <Input value={invite.email} readOnly size="lg" autoComplete="username" />
+            <Input value={invitation.email} readOnly size="lg" autoComplete="username" />
           </Field>
           <Field
             label="Choose a password"
-            error={error}
-            hint={error ? undefined : `At least ${MIN_PASSWORD} characters.`}
+            error={passwordError}
+            hint={passwordError ? undefined : `At least ${MIN_PASSWORD_LENGTH} characters.`}
           >
             <PasswordInput
               name="password"
@@ -111,6 +95,30 @@ export default function JoinPage() {
           </Button>
         </form>
       )}
+    </AuthLayout>
+  );
+}
+
+/** No token in the link, or the API refused it (used up, expired or unknown). */
+function InvitationUnusable({ token, error }: { token: string | undefined; error: unknown }) {
+  return (
+    <AuthLayout title="Join your organization">
+      <div className="rounded-lg border border-border bg-surface shadow-xs">
+        <EmptyState
+          icon={<MailX aria-hidden />}
+          title={token ? "This invitation can’t be used" : "No invitation in this link"}
+          description={
+            token
+              ? errorMessage(error)
+              : "Open the full link from your invitation email, or ask your operator for a new one."
+          }
+          action={
+            <Button asChild variant="secondary">
+              <Link to="/login">Go to sign in</Link>
+            </Button>
+          }
+        />
+      </div>
     </AuthLayout>
   );
 }

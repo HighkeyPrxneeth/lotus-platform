@@ -1,4 +1,5 @@
-const stack = [
+// The landing page's closing section: the open technologies LOTUS runs on, one line each.
+const technologies = [
   {
     name: "Hyperledger Fabric",
     role: "Permissioned ledger. Business rules run as chaincode on two organizations’ peers.",
@@ -28,10 +29,10 @@ export function BuiltOn() {
           </p>
         </div>
         <dl className="grid gap-x-8 gap-y-6 sm:grid-cols-2">
-          {stack.map((item) => (
-            <div key={item.name} className="border-l border-border pl-4">
-              <dt className="text-base font-medium text-fg">{item.name}</dt>
-              <dd className="mt-1 text-sm text-fg-muted">{item.role}</dd>
+          {technologies.map((technology) => (
+            <div key={technology.name} className="border-l border-border pl-4">
+              <dt className="text-base font-medium text-fg">{technology.name}</dt>
+              <dd className="mt-1 text-sm text-fg-muted">{technology.role}</dd>
             </div>
           ))}
         </dl>

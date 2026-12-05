@@ -1,3 +1,5 @@
+// A strength hint shown under a new passphrase: four bars plus a translated word (short, fair,
+// good, strong). Used when creating a vault and when recovering one.
 import { cn } from "@/design";
 import type { MessageKey } from "@/lib/i18n";
 import { passphraseStrength, type PassphraseStrength } from "@/lib/patient/sealed";

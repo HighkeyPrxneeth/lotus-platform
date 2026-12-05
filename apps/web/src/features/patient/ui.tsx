@@ -1,3 +1,5 @@
+// Building blocks shared by the patient screens: a big thumb-sized button, the screen header,
+// grouped rows like a phone's settings list, and the bottom sheet. All text is translated.
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link } from "react-router";
@@ -80,8 +82,12 @@ interface RowProps {
   onClick?: () => void;
 }
 
+/**
+ * One row of a RowGroup. (Not the same as the design gallery's ExampleRow, which only lays example
+ * components out in a line.)
+ */
 export function Row({ icon, title, detail, trailing, to, onClick }: RowProps) {
-  const content = (
+  const rowContent = (
     <>
       {icon && (
         <span className="flex size-10 shrink-0 items-center justify-center rounded-[12px] bg-surface-2 text-fg-muted [&_svg]:size-5">
@@ -96,21 +102,21 @@ export function Row({ icon, title, detail, trailing, to, onClick }: RowProps) {
       {(to || onClick) && <ChevronRight className="size-4 shrink-0 text-fg-subtle" aria-hidden />}
     </>
   );
-  const classes = "flex min-h-16 w-full items-center gap-3 px-4 py-3 text-left";
-  const interactive = "transition-colors hover:bg-surface-2/60 active:bg-surface-2";
+  const rowClasses = "flex min-h-16 w-full items-center gap-3 px-4 py-3 text-left";
+  const pressableClasses = "transition-colors hover:bg-surface-2/60 active:bg-surface-2";
   if (to)
     return (
-      <Link to={to} className={cn(classes, interactive)}>
-        {content}
+      <Link to={to} className={cn(rowClasses, pressableClasses)}>
+        {rowContent}
       </Link>
     );
   if (onClick)
     return (
-      <button type="button" onClick={onClick} className={cn(classes, interactive)}>
-        {content}
+      <button type="button" onClick={onClick} className={cn(rowClasses, pressableClasses)}>
+        {rowContent}
       </button>
     );
-  return <div className={classes}>{content}</div>;
+  return <div className={rowClasses}>{rowContent}</div>;
 }
 
 /** Bottom sheet on a phone, a card floating over the frame on desktop. */

@@ -1,3 +1,5 @@
+// The large result banner on the verify page: a colored card with an icon, a title and plain
+// advice for each possible outcome of a pack check.
 import { CalendarX2, CircleHelp, SearchX, ShieldAlert, ShieldCheck, WifiOff } from "lucide-react";
 import type { ReactNode } from "react";
 import { cn } from "@/design";
@@ -68,6 +70,7 @@ export function OutcomeBanner({
   const copy = outcomeCopy[outcome];
   return (
     <div
+      // A recall or a failed check is announced at once by screen readers; the rest wait politely.
       role={outcome === "recalled" || outcome === "unknown" ? "alert" : "status"}
       data-outcome={outcome}
       className={cn(

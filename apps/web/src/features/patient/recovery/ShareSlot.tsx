@@ -1,3 +1,5 @@
+// One of the two guardian share slots on the recovery screen: scan or paste a share, then see it
+// accepted with the guardian's name. Text is translated.
 import { CircleCheck, X } from "lucide-react";
 import { useState } from "react";
 import { Callout, Card, IconButton, QrScanner } from "@/design";
@@ -5,6 +7,7 @@ import { parseHandover, type GuardianHandover } from "@/lib/patient/credentials"
 import { useT, useErrorText } from "../vault-context";
 
 interface ShareSlotProps {
+  /** 1 or 2, used in the labels. */
   number: number;
   value: GuardianHandover | null;
   onChange: (value: GuardianHandover | null) => void;
@@ -14,7 +17,7 @@ interface ShareSlotProps {
 export function ShareSlot({ number, value, onChange }: ShareSlotProps) {
   const t = useT();
   const errorText = useErrorText();
-  const [error, setError] = useState<string | null>(null);
+  const [failureText, setFailureText] = useState<string | null>(null);
   if (value)
     return (
       <Card tone="success" className="flex items-center gap-3 p-3.5" data-testid="share-accepted">
@@ -50,13 +53,13 @@ export function ShareSlot({ number, value, onChange }: ShareSlotProps) {
         onResult={(text) => {
           try {
             onChange(parseHandover(text));
-            setError(null);
+            setFailureText(null);
           } catch (failure) {
-            setError(errorText(failure));
+            setFailureText(errorText(failure));
           }
         }}
       />
-      {error && <Callout tone="danger">{error}</Callout>}
+      {failureText && <Callout tone="danger">{failureText}</Callout>}
     </Card>
   );
 }

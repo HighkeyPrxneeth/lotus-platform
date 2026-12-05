@@ -1,3 +1,5 @@
+// Turns the answer from the public pack check (or its failure) into one of a few outcomes that the
+// verify page knows how to show.
 import { isApiError } from "@/lib/api/client";
 import type { PublicLot, VerifyResult } from "@/lib/api/types";
 import { nowSeconds } from "@/lib/format";
@@ -16,12 +18,17 @@ export function lotOutcome(
   return "registered";
 }
 
+/**
+ * The outcome for a whole check, or null while there is no answer yet. One code can match several
+ * lots: any recalled match makes it "recalled", and it is "expired" only when every match is.
+ */
 export function verifyOutcome(
   result: VerifyResult | undefined,
   error: unknown,
   now = nowSeconds(),
 ): VerifyOutcome | null {
   if (error) {
+    // The browser's own offline flag catches failures that did not surface as a network error.
     if (isApiError(error) && error.code === "NETWORK_ERROR") return "offline";
     if (typeof navigator !== "undefined" && navigator.onLine === false) return "offline";
     return "unknown";

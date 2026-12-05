@@ -1,3 +1,5 @@
+// The "How it works" section of the landing page: the five steps from custody to an anonymous
+// recall response, grouped by where each one happens.
 import { BellRing, Fingerprint, Pill, ShieldAlert, Truck } from "lucide-react";
 import type { ReactNode } from "react";
 import { cn } from "@/design";
@@ -9,6 +11,7 @@ interface Step {
   where: "ledger" | "device";
 }
 
+/** In order. The first three happen on the ledger and the last two on the patient's phone. */
 const steps: Step[] = [
   {
     title: "Custody",
@@ -123,6 +126,7 @@ function StepCard({ step, number }: { step: Step; number: number }) {
         >
           {step.icon}
         </span>
+        {/* "01" to "05": with five steps a single leading zero is always enough. */}
         <span className="font-mono text-xs text-fg-subtle tabular-nums">0{number}</span>
       </div>
       <h3 className="mt-4 text-base font-semibold text-fg">{step.title}</h3>
