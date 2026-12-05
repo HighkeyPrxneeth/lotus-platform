@@ -169,7 +169,8 @@ describe("Lotus contract", () => {
     assert.ok(stub.ranges.length > 0);
     for (const [start, end] of stub.ranges) {
       assert.ok(start.endsWith(":"), `range starts at a key prefix, got "${start}"`);
-      assert.equal(end, start + "\uFFFF");
+      // The range ends just past the prefix: its last character raised by one (":" becomes ";").
+      assert.equal(end, `${start.slice(0, -1)};`);
     }
   });
 

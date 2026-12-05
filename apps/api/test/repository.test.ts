@@ -1,7 +1,8 @@
 // Tests for the local ledger's SQLite key-value store, especially listing keys by prefix.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { prefixUpperBound, SqliteRepository } from "../src/ledger/repository.ts";
+import { prefixUpperBound } from "@lotus/domain";
+import { SqliteRepository } from "../src/ledger/repository.ts";
 import { openDatabase } from "../src/storage/database.ts";
 
 test("list(prefix) returns exactly the keys with that prefix", async (t) => {

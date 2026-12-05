@@ -29,4 +29,5 @@ export {
   type Snapshot,
 } from "./projections.ts";
 export { SEGMENT_CAPACITY } from "./segments.ts";
+export { prefixUpperBound } from "./keys.ts";
 export * from "./model.ts";

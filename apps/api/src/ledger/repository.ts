@@ -2,35 +2,8 @@
 // It offers the synchronous calls the local ledger uses and the async Repository interface
 // the domain rules expect.
 import type { DatabaseSync } from "node:sqlite";
+import { prefixUpperBound } from "@lotus/domain";
 import type { Repository } from "../types.ts";
-
-/**
- * The smallest string that sorts after every string starting with `prefix`, or null when
- * there is none. list() uses it as the top of a key range: key >= prefix AND key < bound.
- *
- * It counts in code points (whole characters), not in JavaScript's UTF-16 units, because
- * SQLite compares TEXT as UTF-8 bytes and UTF-8 byte order is code point order.
- * `[...prefix]` splits by code point, so a character JavaScript stores as two units (a
- * surrogate pair, such as an emoji) is one item, and is never cut in half.
- *
- * The bound is the prefix with its last character raised by one. Two edge cases:
- * - U+D800 to U+DFFF are reserved for surrogate halves and are not characters (UTF-8 cannot
- *   hold them), so after U+D7FF comes U+E000.
- * - U+10FFFF is the last character there is and cannot be raised, so it is dropped and the
- *   character before it is raised instead. If every character is U+10FFFF, or the prefix is
- *   empty, there is no bound.
- */
-export function prefixUpperBound(prefix: string): string | null {
-  const characters = [...prefix];
-  while (characters.length > 0) {
-    const lastCodePoint = characters.pop()!.codePointAt(0)!;
-    if (lastCodePoint < 0x10ffff) {
-      const nextCodePoint = lastCodePoint === 0xd7ff ? 0xe000 : lastCodePoint + 1;
-      return characters.join("") + String.fromCodePoint(nextCodePoint);
-    }
-  }
-  return null;
-}
 
 interface EntityRow {
   key: string;
