@@ -1,4 +1,7 @@
-/** The patient app's copy. English is the source catalog: every language must define each key. */
+/**
+ * The patient app's text in English. English is the source catalog: every language must define
+ * each key, and screens refer to text only by these keys.
+ */
 export const en = {
   // Navigation
   tabHome: "Home",

@@ -1,3 +1,5 @@
+// The patient app's text in Kannada. Typed against the English catalog, so a missing key is a
+// type error.
 import type { MessageKey } from "./en";
 
 export const kn: Record<MessageKey, string> = {

@@ -1,3 +1,5 @@
+// Tests for the supply chain rules: lot states, quantity checks, returns, stock buckets and what
+// accepting or rejecting a shipment does.
 import { describe, expect, it } from "vitest";
 import {
   lotFixture,

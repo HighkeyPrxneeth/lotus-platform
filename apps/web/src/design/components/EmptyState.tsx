@@ -1,3 +1,4 @@
+// What a list, table or page shows when it has nothing in it yet.
 import type { ReactNode } from "react";
 import { cn } from "../cn";
 
@@ -12,6 +13,7 @@ export interface EmptyStateProps {
   className?: string;
 }
 
+/** An icon, a title and a hint about what will appear here, with an optional action. */
 export function EmptyState({
   icon,
   title,

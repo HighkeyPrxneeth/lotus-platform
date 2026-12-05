@@ -1,36 +1,46 @@
-/** A tiny promise wrapper over one IndexedDB object store, used by the on-device vaults. */
+/**
+ * A tiny promise wrapper over one IndexedDB object store, used by the on-device vaults. IndexedDB
+ * is the browser's built-in database; its own interface reports results through callbacks, which
+ * this file turns into promises.
+ */
 interface KeyValueStore {
   read<T>(key: string): Promise<T | undefined>;
   write(key: string, value: unknown): Promise<void>;
   remove(key: string): Promise<void>;
 }
 
+/**
+ * The key-value store in the IndexedDB database with this name. Every database holds one object
+ * store, "values". The database is opened on first use and the connection is reused after that.
+ */
 export function keyValueStore(name: string): KeyValueStore {
-  let database: Promise<IDBDatabase> | null = null;
+  let opening: Promise<IDBDatabase> | null = null;
   const open = () => {
-    database ??= new Promise((resolve, reject) => {
+    opening ??= new Promise((resolve, reject) => {
       const request = indexedDB.open(name, 1);
+      // Runs only when the database is first created on this device (version 1).
       request.onupgradeneeded = () => request.result.createObjectStore("values");
       request.onsuccess = () => resolve(request.result);
       request.onerror = () => reject(request.error);
     });
-    return database;
+    return opening;
   };
+  /** Makes one change in a read-write transaction; resolves once the change is saved on disk. */
   const commit = async (change: (store: IDBObjectStore) => void) => {
-    const db = await open();
+    const database = await open();
     return new Promise<void>((resolve, reject) => {
-      const tx = db.transaction("values", "readwrite");
-      change(tx.objectStore("values"));
-      tx.oncomplete = () => resolve();
-      tx.onerror = () => reject(tx.error);
-      tx.onabort = () => reject(tx.error);
+      const transaction = database.transaction("values", "readwrite");
+      change(transaction.objectStore("values"));
+      transaction.oncomplete = () => resolve();
+      transaction.onerror = () => reject(transaction.error);
+      transaction.onabort = () => reject(transaction.error);
     });
   };
   return {
     async read<T>(key: string) {
-      const db = await open();
+      const database = await open();
       return new Promise<T | undefined>((resolve, reject) => {
-        const request = db.transaction("values").objectStore("values").get(key);
+        const request = database.transaction("values").objectStore("values").get(key);
         request.onsuccess = () => resolve(request.result as T | undefined);
         request.onerror = () => reject(request.error);
       });

@@ -1,7 +1,12 @@
 /**
  * Anonymous signals. A Groth16 proof shows that the sender owns some commitment in a recalled lot
- * without saying which one; the nullifier stops the same secret from signalling twice on a topic.
+ * without saying which one; the nullifier stops the same secret from signaling twice on a topic.
  * Proving happens in a worker on this device and submissions go through the cookie-free relay.
+ *
+ * Groth16 is a zero-knowledge proof system: the proof convinces the ledger that a statement is
+ * true while revealing nothing else. The nullifier is a one-time tag computed from the patient's
+ * secret and the topic (this recall, or this lot): the same patient always produces the same tag
+ * for the same topic, so a second signal is spotted without learning who sent either.
  */
 import { LotMerkleTree, nullifierHash } from "@lotus/zk";
 import { signal, topic } from "@lotus/domain/crypto";
@@ -15,14 +20,21 @@ import { TextError } from "@/lib/i18n";
 
 export type ProofKind = "ack" | "report";
 
+/** What a proof needs: the circuit's inputs, plus the public values the relay payload repeats. */
 interface MembershipInput {
   input: Record<string, string | string[]>;
   root: string;
   nullifierHash: string;
+  /** The recall id for an acknowledgement, the lot id for a report. */
   scope: string;
 }
 
-/** The circuit input for one signal: a path through the lot tree rebuilt from public leaves. */
+/**
+ * The circuit input for one signal: a path through the lot tree recomputed from public leaves. The
+ * path is the list of neighbor hashes from the patient's leaf up to the root (the lot tree's single
+ * top hash), which lets the circuit check the leaf is in the tree without the verifier learning
+ * which leaf it is.
+ */
 function membershipInput(
   wallet: Wallet,
   record: MatchedLeaf,
@@ -36,6 +48,7 @@ function membershipInput(
     .sort((a, b) => a.leafIndex - b.leafIndex)
     .map((leaf) => leaf.commitment);
   const path = new LotMerkleTree(leaves).path(record.leafIndex!);
+  // An acknowledgement counts once per recall; a report counts once per lot.
   const scope =
     kind === "ack"
       ? feed.recalls.find((recall) => recall.lotId === record.lotId)?.id
@@ -61,6 +74,10 @@ function membershipInput(
   };
 }
 
+/**
+ * Runs the prover in a fresh worker (see prover.worker.ts) and closes the worker once it answers,
+ * which frees the memory proving used. Any failure becomes one plain-language error.
+ */
 function prove(input: Record<string, string | string[]>): Promise<Record<string, unknown>> {
   return new Promise((resolve, reject) => {
     const worker = new Worker(new URL("./prover.worker.ts", import.meta.url), { type: "module" });
@@ -95,6 +112,7 @@ export async function membership(
     nullifierHash: prepared.nullifierHash,
     segment: record.segment,
     lotId: record.lotId,
+    // An acknowledgement names the recall and the action taken; a report its severity and digest.
     ...(kind === "ack"
       ? { recallId: prepared.scope, action: value }
       : { severity: value, reportDigest: digest }),
@@ -102,7 +120,11 @@ export async function membership(
   };
 }
 
-/** Encrypts a side-effect report to the safety authority's key and uploads it anonymously. */
+/**
+ * Encrypts a side-effect report to the safety authority's key and uploads it anonymously. RSA can
+ * encrypt only a few hundred bytes, so the report is encrypted with a fresh AES key, and that key
+ * is encrypted with the authority's RSA public key (RSA-OAEP). Only the authority can open it.
+ */
 export async function encryptedReport(text: string): Promise<AnonymousUpload> {
   const { jwk } = await getSafetyKey();
   const recipient = await crypto.subtle.importKey(
@@ -129,6 +151,7 @@ export async function encryptedReport(text: string): Promise<AnonymousUpload> {
   });
 }
 
+/** "duplicate" means this patient already sent this signal; it is not an error for the patient. */
 export type SubmitResult =
   { status: "accepted"; result: Record<string, unknown> } | { status: "duplicate" };
 

@@ -2,8 +2,16 @@
  * Low-level HTTP client for the LOTUS API. Keeps the CSRF token from session responses, omits
  * cookies on anonymous and public routes (so relay submissions are unlinkable to a staff session),
  * and turns `{ error: { code, message } }` bodies into typed ApiErrors with plain-language text.
+ *
+ * CSRF (cross-site request forgery) is a trick where another website makes the browser send a
+ * request carrying the person's cookies. Every write therefore also carries a token that only
+ * this app's pages know.
  */
 
+/**
+ * Error codes the app treats specially. `string & {}` still allows any other code the server
+ * sends, while editors keep suggesting the known ones.
+ */
 type ApiErrorCode =
   | "NETWORK_ERROR"
   | "UNREADABLE_RESPONSE"
@@ -18,6 +26,7 @@ type ApiErrorCode =
   | "REQUEST_FAILED"
   | (string & {});
 
+/** Plain-language messages that replace the server's text for these codes. */
 const friendlyMessages: Partial<Record<ApiErrorCode, string>> = {
   NETWORK_ERROR: "Can’t reach LOTUS right now. Check your connection and try again.",
   UNREADABLE_RESPONSE: "The service sent a response that couldn’t be read. Try again in a moment.",
@@ -37,6 +46,7 @@ export const RETRYABLE_CODES: ReadonlySet<string> = new Set([
   "NETWORK_ERROR",
 ]);
 
+/** A failed API call. `message` is the text to show; `code` and `status` are for decisions. */
 export class ApiError extends Error {
   readonly code: ApiErrorCode;
   readonly status: number;
@@ -51,6 +61,7 @@ export class ApiError extends Error {
     this.serverMessage = serverMessage;
   }
 
+  /** True when the request may or may not have taken effect, so retrying it is the right move. */
   get retryable(): boolean {
     return RETRYABLE_CODES.has(this.code);
   }
@@ -66,8 +77,10 @@ export function errorMessage(error: unknown): string {
   return "Something went wrong. Try again.";
 }
 
+/** The current session's CSRF token, kept in memory only. */
 let csrfToken: string | null = null;
 
+/** Replaces the CSRF token (null after signing out). */
 export function setCsrfToken(token: string | null) {
   csrfToken = token;
 }
@@ -76,6 +89,7 @@ export function getCsrfToken(): string | null {
   return csrfToken;
 }
 
+/** Routes that must never be linked to a signed-in person: no cookies, no CSRF token. */
 const isAnonymousPath = (path: string) =>
   path.startsWith("/anonymous/") || path.startsWith("/public/");
 
@@ -94,6 +108,7 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
   let response: Response;
   try {
     response = await fetch(`/api${path}`, {
+      // With no method given: GET without a body, POST with one.
       method: options.method ?? (options.body === undefined ? "GET" : "POST"),
       credentials: anonymous ? "omit" : "same-origin",
       headers,
@@ -101,6 +116,7 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
       signal: options.signal,
     });
   } catch (error) {
+    // A cancelled request is not a network failure; callers that cancel expect the AbortError.
     if (error instanceof DOMException && error.name === "AbortError") throw error;
     throw new ApiError("NETWORK_ERROR", 0);
   }
@@ -109,6 +125,7 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
   try {
     data = await response.json();
   } catch {
+    // Not JSON, for example a proxy's HTML error page.
     if (!response.ok)
       throw new ApiError(
         response.status === 404 ? "NOT_FOUND" : "UNREADABLE_RESPONSE",
@@ -125,6 +142,7 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
       body?.error?.message,
     );
   }
+  // Session responses carry the token for the next writes; keep it whenever one is present.
   if (data && typeof data === "object" && Object.hasOwn(data, "csrf")) {
     setCsrfToken((data as { csrf: string | null }).csrf);
   }

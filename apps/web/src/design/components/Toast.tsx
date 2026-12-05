@@ -1,3 +1,4 @@
+// Pop-up notifications in the corner of the screen, built on the Sonner library.
 import { CircleAlert, CircleCheck, Info, TriangleAlert } from "lucide-react";
 import { Toaster as Sonner, toast as sonner } from "sonner";
 import { haptic } from "../haptics";
@@ -5,7 +6,11 @@ import { useTheme } from "../theme";
 
 type Toast = typeof sonner;
 
-/** Sonner's toast, with the matching haptic on success, warning and error. */
+/**
+ * Sonner's toast, with the matching haptic on success, warning and error. Object.assign starts from
+ * a plain function that calls sonner, copies all of sonner's helpers onto it (info, promise,
+ * dismiss and the rest), then replaces success, warning and error with versions that vibrate first.
+ */
 export const toast: Toast = Object.assign((...args: Parameters<Toast>) => sonner(...args), sonner, {
   success: ((...args) => {
     haptic("success");

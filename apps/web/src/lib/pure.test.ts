@@ -1,3 +1,5 @@
+// Tests for small pure helpers used across the app: pack codes, the custody trail, verify
+// outcomes and formatting.
 import { describe, expect, it } from "vitest";
 import { middleTruncate } from "@/design/components/Hash";
 import { custodySteps } from "@/lib/console/custody";

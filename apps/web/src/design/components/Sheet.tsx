@@ -1,10 +1,15 @@
+// Sheets: panels that slide in from the right edge (or up from the bottom on phones) over the page.
+// Built on the Radix UI dialog, so focus stays inside while open.
 import * as RadixDialog from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
 import type { ReactNode } from "react";
 import { cn } from "../cn";
 
+/** The sheet. Holds whether it is open; wrap the trigger and SheetContent in it. */
 export const Sheet = RadixDialog.Root;
+/** The element that opens the sheet. */
 export const SheetTrigger = RadixDialog.Trigger;
+/** Closes the sheet when pressed. */
 export const SheetClose = RadixDialog.Close;
 
 export interface SheetContentProps {
@@ -18,6 +23,10 @@ export interface SheetContentProps {
   className?: string;
 }
 
+/**
+ * Position and entry animation for each side. env(safe-area-inset-bottom) keeps the bottom sheet's
+ * content above the home bar on phones without a home button.
+ */
 const sides = {
   right:
     "inset-y-0 right-0 h-dvh w-full max-w-md border-l animate-sheet-in-right sm:inset-y-2 sm:right-2 sm:h-[calc(100dvh-16px)] sm:rounded-xl sm:border",
@@ -44,8 +53,11 @@ export function SheetContent({
           sides[side],
           className,
         )}
+        // Without a description, aria-describedby is set to undefined on purpose: that tells Radix the
+        // sheet has none, instead of pointing screen readers at a missing element.
         {...(description ? {} : { "aria-describedby": undefined })}
       >
+        {/* The grab handle at the top of a bottom sheet. */}
         {side === "bottom" && (
           <span
             aria-hidden

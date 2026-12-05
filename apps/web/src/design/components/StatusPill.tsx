@@ -1,3 +1,4 @@
+// A rounded label with an icon for the state of a record, such as Pending or Recalled.
 import { CircleCheck, CircleDashed, CircleX, Clock, Info } from "lucide-react";
 import type { ReactNode } from "react";
 import { cn } from "../cn";

@@ -1,3 +1,5 @@
+// A square button that shows only an icon. Its label is read by screen readers and shown as a
+// tooltip, so the purpose is never hidden.
 import type { ButtonHTMLAttributes, ReactNode, Ref } from "react";
 import { cn } from "../cn";
 import { Spinner } from "./Spinner";
@@ -13,12 +15,14 @@ export interface IconButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonEle
   ref?: Ref<HTMLButtonElement>;
 }
 
+// The medium size grows to 44px on phones, the smallest comfortable tap target.
 const sizes = { sm: "size-8", md: "size-9 max-sm:size-11", lg: "size-11" };
 const variants = {
   ghost: "text-fg-muted hover:bg-surface-2 hover:text-fg",
   secondary: "border border-border-strong bg-surface text-fg shadow-xs hover:bg-surface-2",
 };
 
+/** An icon-only button with a tooltip. While loading it shows a spinner and cannot be pressed. */
 export function IconButton({
   label,
   icon,

@@ -1,3 +1,4 @@
+// A checkbox built on Radix UI, with an optional label and description beside it.
 import * as RadixCheckbox from "@radix-ui/react-checkbox";
 import { Check, Minus } from "lucide-react";
 import { useId, type ReactNode } from "react";
@@ -18,6 +19,10 @@ export interface CheckboxProps {
   "aria-label"?: string;
 }
 
+/**
+ * A checkbox. "indeterminate" shows a dash, for a box that stands for a partly selected list.
+ * onCheckedChange always reports a plain true or false.
+ */
 export function Checkbox({
   label,
   description,
@@ -26,6 +31,7 @@ export function Checkbox({
   className,
   ...props
 }: CheckboxProps) {
+  // The label and description point at the box by id, so it needs one even when none is given.
   const generated = useId();
   const controlId = id ?? generated;
   const box = (
@@ -39,6 +45,7 @@ export function Checkbox({
         "data-[state=checked]:border-accent data-[state=checked]:bg-accent data-[state=checked]:text-accent-fg",
         "data-[state=indeterminate]:border-accent data-[state=indeterminate]:bg-accent data-[state=indeterminate]:text-accent-fg",
         "disabled:cursor-not-allowed disabled:opacity-50",
+        // With a label, className goes on the whole row instead (below).
         !label && className,
       )}
       {...props}

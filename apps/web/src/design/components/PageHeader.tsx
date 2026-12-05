@@ -1,3 +1,4 @@
+// The heading block at the top of every screen.
 import type { ReactNode } from "react";
 import { cn } from "../cn";
 

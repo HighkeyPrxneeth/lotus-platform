@@ -1,3 +1,4 @@
+// A tinted message box that sits in the flow of a page (errors, warnings, notes).
 import { CircleAlert, CircleCheck, Info, TriangleAlert } from "lucide-react";
 import type { ReactNode } from "react";
 import { cn } from "../cn";
@@ -31,6 +32,7 @@ const icons = {
 export function Callout({ tone = "info", title, children, icon, action, className }: CalloutProps) {
   return (
     <div
+      // Screen readers announce an "alert" at once; a "status" is read when they are free.
       role={tone === "danger" ? "alert" : "status"}
       className={cn("flex gap-3 rounded-lg border px-3.5 py-3 text-base", styles[tone], className)}
     >

@@ -1,8 +1,10 @@
+// Controls for choosing the color theme: a one-click light/dark button and a three-way picker.
 import { Monitor, Moon, Sun } from "lucide-react";
 import { useTheme, type ThemeChoice } from "../theme";
 import { cn } from "../cn";
 import { IconButton } from "./IconButton";
 
+/** The order the picker shows the choices in. */
 const order: ThemeChoice[] = ["light", "dark", "system"];
 const labels: Record<ThemeChoice, string> = { light: "Light", dark: "Dark", system: "System" };
 const icons = {

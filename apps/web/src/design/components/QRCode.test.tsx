@@ -1,3 +1,4 @@
+// Tests for the QR code component and its enlarge button.
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";

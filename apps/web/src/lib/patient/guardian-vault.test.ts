@@ -1,3 +1,4 @@
+// Tests for the guardian's on-device vault. fake-indexeddb stands in for the browser database.
 import "fake-indexeddb/auto";
 import { describe, expect, it } from "vitest";
 import type { GuardianHandover } from "./credentials";

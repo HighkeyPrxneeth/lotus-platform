@@ -1,3 +1,5 @@
+// A drop-down list for choosing one option, built on Radix UI. Inside a Field it picks up the
+// field's label, hint, error and required flag.
 import * as RadixSelect from "@radix-ui/react-select";
 import { Check, ChevronDown } from "lucide-react";
 import type { ReactNode } from "react";
@@ -28,6 +30,7 @@ export interface SelectProps {
   "aria-label"?: string;
 }
 
+/** A select box. Each option can have a second line of description under its label. */
 export function Select({
   options,
   value,
@@ -74,6 +77,8 @@ export function Select({
           position="popper"
           sideOffset={4}
           collisionPadding={8}
+          // Radix provides these CSS variables: the list is never taller than the space left on
+          // screen, and never narrower than the box that opened it.
           className={cn(
             "z-50 max-h-(--radix-select-content-available-height) min-w-(--radix-select-trigger-width)",
             "overflow-hidden rounded-lg border border-border bg-surface shadow-popover animate-pop-in",

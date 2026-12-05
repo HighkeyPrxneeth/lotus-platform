@@ -1,3 +1,4 @@
+// A single-line text input. Inside a Field it picks up the field's id, hint, error and required flag.
 import type { InputHTMLAttributes, ReactNode, Ref } from "react";
 import { cn } from "../cn";
 import { controlClasses, readOnlyClasses } from "./control";
@@ -12,6 +13,7 @@ export interface InputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 
   ref?: Ref<HTMLInputElement>;
 }
 
+/** Text input, optionally monospace or with an icon at the start. */
 export function Input({
   size = "md",
   mono,
@@ -22,6 +24,7 @@ export function Input({
   ref,
   ...props
 }: InputProps) {
+  // Props set directly on the input win over what the surrounding Field provides.
   const field = useFieldControl();
   const input = (
     <input

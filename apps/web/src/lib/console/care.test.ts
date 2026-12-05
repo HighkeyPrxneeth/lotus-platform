@@ -1,3 +1,5 @@
+// Tests for the prescriber and safety authority helpers: permit credentials and states, imported
+// recall notices, and recall figures and provenance.
 import { describe, expect, it } from "vitest";
 import { lotFixture, recallFixture } from "@/test/care-fixtures";
 import type { ImportBatch, Permit } from "@/lib/api/types";

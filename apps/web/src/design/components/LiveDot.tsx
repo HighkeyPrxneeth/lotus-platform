@@ -1,3 +1,5 @@
+// A colored status dot for live connections (the landing page's network strip, the integrations
+// activity stream).
 import { cn } from "../cn";
 
 export type LiveState = "live" | "connecting" | "offline";

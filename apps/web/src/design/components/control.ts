@@ -1,6 +1,7 @@
 /**
  * Shared look for text-like controls (Input, Textarea, Select trigger). Phones get 16px text so
- * iOS Safari does not zoom the page when a control gains focus.
+ * iOS Safari does not zoom the page when a control gains focus. An invalid control (aria-invalid,
+ * set by Field when it has an error) gets a red border and focus ring.
  */
 export const controlClasses =
   "w-full min-w-0 rounded-md border border-border-strong bg-surface text-fg shadow-xs " +

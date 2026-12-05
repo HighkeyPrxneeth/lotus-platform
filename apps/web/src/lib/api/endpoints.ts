@@ -1,3 +1,5 @@
+// One function per API route, grouped by area. Each returns the parsed response or throws an
+// ApiError (see client.ts). Screens usually reach these through the hooks in queries.ts.
 import { ApiError, getCsrfToken, request, RETRYABLE_CODES, isApiError } from "./client";
 import { bytesToBase64, sha256Hex } from "@/lib/encoding";
 import type {
@@ -55,6 +57,10 @@ export const join = (body: { token: string; password: string }) =>
 
 export const getWorkspace = () => request<Workspace>("/workspace");
 
+/**
+ * sessionStorage key for commands sent but not yet settled: a map from each command's fingerprint
+ * to the request id it was sent with. sessionStorage lasts for the tab, so a reload keeps it.
+ */
 const PENDING_KEY = "lotus.pending-commands";
 
 function readPending(): Record<string, string> {
@@ -73,6 +79,10 @@ function writePending(pending: Record<string, string>) {
   }
 }
 
+/**
+ * A SHA-256 fingerprint of the command, its payload and the session's CSRF token. The same
+ * command in the same session gets the same fingerprint, so it finds its earlier request id.
+ */
 async function commandFingerprint(name: string, payload: unknown) {
   const material = new TextEncoder().encode(
     JSON.stringify({ name, payload, csrf: getCsrfToken() }),
@@ -91,9 +101,11 @@ export async function runCommand<Result = Record<string, unknown>>(
 ): Promise<CommandResponse<Result>> {
   const key = await commandFingerprint(name, payload);
   const pending = readPending();
+  // Reuse the id of an unsettled attempt at this same command; otherwise start a new one.
   const id = requestId ?? pending[key] ?? crypto.randomUUID();
   writePending({ ...pending, [key]: id });
-  const settle = () => {
+  // Once the outcome is known, the next identical command is a new operation with a new id.
+  const forgetRequestId = () => {
     const current = readPending();
     delete current[key];
     writePending(current);
@@ -102,10 +114,12 @@ export async function runCommand<Result = Record<string, unknown>>(
     const result = await request<CommandResponse<Result>>("/commands", {
       body: { command: name, payload, requestId: id },
     });
-    settle();
+    forgetRequestId();
     return result;
   } catch (error) {
-    if (!isApiError(error) || !RETRYABLE_CODES.has(error.code)) settle();
+    // A plain refusal is a known outcome. For a timeout or outage the command may have gone
+    // through, so the id is kept for the retry.
+    if (!isApiError(error) || !RETRYABLE_CODES.has(error.code)) forgetRequestId();
     throw error;
   }
 }
@@ -124,8 +138,10 @@ export const getIntegrations = () => request<IntegrationsResponse>("/integration
 
 /* Documents and drafts */
 
+/** The largest document the API accepts: 5 MB. */
 export const MAX_DOCUMENT_BYTES = 5 * 1024 * 1024;
 
+/** Uploads a file as base64 in a JSON body. Public documents can be opened from the verify page. */
 export async function uploadDocument(file: File, isPublic = true): Promise<DocumentRecord> {
   if (file.size > MAX_DOCUMENT_BYTES) throw new Error("Choose a document under 5 MB.");
   return request<DocumentRecord>("/documents", {
@@ -148,13 +164,14 @@ export async function getDocumentDigest(id: string): Promise<string | null> {
   return response.headers.get("X-Content-SHA256");
 }
 
+/** A saved draft: private working data stored sealed on the server for the signed-in person. */
 export const getDraft = <T>(id: string) =>
   request<{ draft: T | null }>(`/drafts/${encodeURIComponent(id)}`);
 
 export const saveDraft = (id: string, draft: unknown) =>
   request<{ ok: true }>(`/drafts/${encodeURIComponent(id)}`, { method: "PUT", body: draft });
 
-/* Regulator: recall sources and sandbox replay */
+/* Regulator (shown as "Safety authority"): recall sources and sandbox replay */
 
 export const getImports = () => request<{ imports: ImportBatch[] }>("/imports");
 
@@ -182,13 +199,16 @@ export function verifyPack({ code, lot, namespace }: VerifyQuery) {
   return request<VerifyResult>(`/public/verify?${query}`);
 }
 
+/** The safety authority's public key, which patients use to encrypt side-effect reports. */
 export const getSafetyKey = () => request<{ jwk: JsonWebKey }>("/public/safety-key");
 
 /* Anonymous relay (patient proofs) */
 
+/** Uploads an encrypted side-effect report; the response says where it is stored for the proof. */
 export const uploadAnonymousReport = (envelope: { v: 1; key: string; iv: string; data: string }) =>
   request<AnonymousUpload>("/anonymous/upload", { body: { envelope } });
 
+/** Sends a recall acknowledgement or report with its zero-knowledge proof, without any cookie. */
 export const submitAnonymous = (kind: "ack" | "report", proof: Record<string, unknown>) =>
   request<{ status: "committed"; result: Record<string, unknown> }>(`/anonymous/${kind}`, {
     body: proof,

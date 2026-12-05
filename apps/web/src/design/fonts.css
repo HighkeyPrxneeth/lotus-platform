@@ -1,7 +1,11 @@
 /*
- * Self-hosted variable fonts, Latin and Latin Extended only. The offline service worker precaches
- * every emitted asset, so loading only these subsets keeps the installed app small. Scripts outside
- * these ranges (Devanagari, Kannada, Telugu) fall back to the system UI font.
+ * Self-hosted variable fonts (one file covers every weight), Latin and Latin Extended only. The
+ * offline service worker saves every built file on the device, so loading only these subsets keeps
+ * the installed app small. Scripts outside these ranges (Devanagari, Kannada, Telugu) fall back to
+ * the system UI font.
+ *
+ * unicode-range lists the characters each file covers; the browser downloads a file only when the
+ * page uses one of them. font-display: swap shows the fallback font until the file has arrived.
  */
 @font-face {
   font-family: "Inter Variable";

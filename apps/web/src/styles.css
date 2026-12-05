@@ -1,7 +1,13 @@
+/*
+ * The one stylesheet the app loads. It pulls in Tailwind, the self-hosted fonts and the design
+ * tokens (colors, sizes and radii), then sets a few page-wide base styles.
+ */
 @import "tailwindcss";
 @import "./design/fonts.css";
 @import "./design/tokens.css";
 
+/* Tailwind's `dark:` prefix follows the theme the app picked (data-theme on <html>), not only the
+   operating system setting, so a person can choose light or dark in Settings. */
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 @layer base {
@@ -56,6 +62,7 @@
   }
 }
 
+/* People who ask their system for less motion get near-instant animations and transitions. */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

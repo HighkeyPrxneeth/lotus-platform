@@ -1,8 +1,9 @@
 # @lotus/web
 
 The LOTUS browser app: the public landing and pack verification pages, the staff console, the
-patient PWA and the guardian vault. React 19, TypeScript, Vite, Tailwind CSS 4, Radix primitives,
-TanStack Query and React Router.
+patient PWA (a progressive web app: a website that installs like a phone app and works offline)
+and the guardian vault. React 19, TypeScript, Vite, Tailwind CSS 4, Radix UI primitives
+(accessible, unstyled building blocks), TanStack Query and React Router.
 
 ## Run
 
@@ -52,8 +53,9 @@ e2e/care-flow.ts        care, safety and administration journey (see below)
 e2e/support/            shared stacks, seeding and page helpers for those journeys
 ```
 
-`public/zk` links to the shipped proof artifacts; the browser loads `/zk/lotus_membership.wasm` and
-`/zk/lotus_final.zkey`, and the service worker precaches them with the app shell.
+`public/zk` links to the shipped proof artifacts (the compiled circuit and its proving key); the
+browser loads `/zk/lotus_membership.wasm` and `/zk/lotus_final.zkey`, and the service worker saves
+them on the device with the app shell, so proofs can be made offline.
 
 ## Design tokens
 
@@ -76,11 +78,11 @@ paired with an icon or a word; quantities use `tabular-nums`; monospace only thr
 lot codes. Any subtree can be forced into a theme with `data-theme="dark"`.
 
 The theme is applied before first paint by `public/theme-init.js` (an external file because the
-API's CSP forbids inline scripts) and kept in sync by `ThemeProvider`.
+API's Content-Security-Policy forbids inline scripts) and kept in sync by `ThemeProvider`.
 
 ## Components
 
-The live catalogue is the **`/design`** route: every component in light, dark or side by side.
+The live catalog is the **`/design`** route: every component in light, dark or side by side.
 Everything is exported from `@/design`:
 
 Button, IconButton, Input, PasswordInput, Textarea, Select, Checkbox, Switch, Field, Card
@@ -103,8 +105,8 @@ shapes; `src/lib/api/queries.ts` wraps them in hooks (`useSession`, `useWorkspac
 `usePublicFeed`, `useVerify`, …). `runCommand` keeps a stable request id per (command, payload,
 session) until the outcome is known, so retrying after a timeout never records twice.
 
-`src/lib/ledger.tsx` reads `/api/ledger/status`, `/api/ledger/activity` and the SSE stream
-`/api/ledger/stream`. These routes are optional: on a 404 the hooks fall back to `/api/session`
+`src/lib/ledger.tsx` reads `/api/ledger/status`, `/api/ledger/activity` and the live stream
+`/api/ledger/stream` (server-sent events: one long-lived response the server keeps writing to). These routes are optional: on a 404 the hooks fall back to `/api/session`
 (mode and network, no block height) and the activity drawer explains that no feed is available.
 `<LedgerStreamProvider>` opens one stream per shell and merges events into the query cache.
 

@@ -1,3 +1,4 @@
+// An on/off switch built on Radix UI, with an optional label and description beside it.
 import * as RadixSwitch from "@radix-ui/react-switch";
 import { useId, type ReactNode } from "react";
 import { cn } from "../cn";
@@ -15,7 +16,9 @@ export interface SwitchProps {
   "aria-label"?: string;
 }
 
+/** An on/off switch. With a label it renders as a row: text on the left, switch on the right. */
 export function Switch({ label, description, id, className, ...props }: SwitchProps) {
+  // The label and description point at the switch by id, so it needs one even when none is given.
   const generated = useId();
   const controlId = id ?? generated;
   const control = (
@@ -26,6 +29,7 @@ export function Switch({ label, description, id, className, ...props }: SwitchPr
         "relative inline-flex h-7 w-12 shrink-0 items-center rounded-full border border-transparent bg-border-strong",
         "transition-colors duration-150 ease-out data-[state=checked]:bg-accent",
         "disabled:cursor-not-allowed disabled:opacity-50",
+        // With a label, className goes on the whole row instead (below).
         !label && className,
       )}
       {...props}

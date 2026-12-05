@@ -1,5 +1,5 @@
 /**
- * Shapes of the LOTUS HTTP API (apps/api/src/server.js and the domain projections in
+ * Shapes of the LOTUS HTTP API (the routes in apps/api/src/routes and the domain projections in
  * packages/domain). Quantities are decimal strings because the ledger stores them as bigints;
  * times from the ledger are Unix seconds, times from the API process are milliseconds.
  */
@@ -140,7 +140,9 @@ export interface Permit {
   quantity: string;
   expiry: number;
   prescriberId: string;
+  /** keccak256 hash of the permit secret: the patient proves they hold the permit by showing the secret. */
   holderCommit: string;
+  /** The pharmacy that may fill the permit (set by its first fill or a transfer), or null before. */
   boundOrgId: string | null;
   createdAt: number;
 }
@@ -152,6 +154,7 @@ export interface Receipt {
   pharmacy: string;
   region: number;
   quantity: string;
+  /** The one-time number recorded for this fill in place of the patient's identity. */
   commitment: string;
   at: number;
 }
@@ -176,6 +179,7 @@ export interface Recall {
   documentId: string | null;
   regulatorId: string;
   issuedAt: number;
+  /** How many dispense records the lot had when the recall was issued (they are the ones affected). */
   cutoffRecords: number;
   acks: number;
   /** Acknowledgement counts keyed by action 1 | 2 | 3. */
@@ -301,6 +305,10 @@ export interface PublicRecall {
   issuedAt: number;
 }
 
+/**
+ * A fill's commitment as a leaf of its lot's Merkle tree (a tree of hashes whose single top hash,
+ * the root, stands for every leaf). Patients recompute the tree to prove a fill is theirs.
+ */
 interface PublicLeaf {
   lotId: string;
   commitment: string;
@@ -322,6 +330,7 @@ export interface PublicFeed {
   roots: { key: string }[];
   network: string;
   checkedAt: number;
+  /** The fewest fills a lot's tree must hold before a proof against it is accepted. */
   anonymityFloor: number;
   receiptKey: JsonWebKey;
 }

@@ -1,3 +1,4 @@
+// A tile showing one key number with its label, such as "Lots on hand" on a dashboard.
 import type { ReactNode } from "react";
 import { cn } from "../cn";
 import { Skeleton } from "./Skeleton";
@@ -13,6 +14,7 @@ export interface StatProps {
   className?: string;
 }
 
+/** Fill and color of the icon square for each tone. */
 const iconTones = {
   default: "bg-surface-2 text-fg-muted",
   warning: "bg-warning-soft text-warning-text",
@@ -20,6 +22,7 @@ const iconTones = {
   success: "bg-success-soft text-success-text",
 };
 
+/** Color of the big number for each tone. */
 const valueTones = {
   default: "text-fg",
   warning: "text-warning-text",

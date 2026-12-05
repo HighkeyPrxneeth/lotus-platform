@@ -18,6 +18,11 @@ const labels: Record<string, string> = {
   report: "Side-effect reported",
 };
 
+/**
+ * The label for a command. A name without one is spelled out from its camelCase form, so
+ * "sealPending" becomes "Seal pending": a space before each capital, then all lowercase except
+ * the first letter.
+ */
 export function commandLabel(command: string): string {
   if (labels[command]) return labels[command];
   const words = command.replace(/([a-z0-9])([A-Z])/g, "$1 $2").toLowerCase();

@@ -1,9 +1,10 @@
+// The LOTUS logo: the lotus mark on its own, and the mark with the LOTUS wordmark.
 import { cn } from "../cn";
 
 /** One petal, pointing up from its base at (32, 46) in a 64-unit box. */
 const PETAL = "M32 46C21 40 21.5 24 32 13c10.5 11 11 27 0 33Z";
 
-/** Outer, middle and centre petals, back to front; each pair mirrors around the base. */
+/** Outer, middle and center petals, back to front; each pair mirrors around the base. */
 const PETALS = [
   { fill: "#7fd3c7", transform: "rotate(-62 32 46) translate(0 3) scale(1 .86)" },
   { fill: "#7fd3c7", transform: "rotate(62 32 46) translate(0 3) scale(1 .86)" },
@@ -44,6 +45,7 @@ export function LogoMark({ className }: { className?: string }) {
   );
 }
 
+/** The mark followed by the word LOTUS, for headers. */
 export function Logo({ className }: { className?: string }) {
   return (
     <span className={cn("inline-flex items-center gap-2", className)}>

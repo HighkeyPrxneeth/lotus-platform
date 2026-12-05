@@ -1,3 +1,5 @@
+// Tests for the patient vault: passphrase storage, counter code allocation, guardian shares and
+// backups. fake-indexeddb stands in for the browser database.
 import "fake-indexeddb/auto";
 import { commitmentAt, recoverSecret } from "@lotus/zk";
 import { canonical, topic } from "@lotus/domain/crypto";

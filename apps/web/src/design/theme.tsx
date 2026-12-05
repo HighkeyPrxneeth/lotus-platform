@@ -1,3 +1,6 @@
+// Theme settings for the whole app: light, dark or follow the system, high contrast and larger
+// text. ThemeProvider remembers the choices in localStorage and writes them onto <html> as data
+// attributes (data-theme, data-contrast, data-text), which tokens.css and styles.css respond to.
 import {
   createContext,
   useCallback,
@@ -12,12 +15,16 @@ export type ThemeChoice = "light" | "dark" | "system";
 export type ResolvedTheme = "light" | "dark";
 export type TextSize = "default" | "large";
 
+// localStorage keys. Each holds a value only when it differs from the default; public/theme-init.js
+// reads the theme key too, before React starts.
 const STORAGE_KEY = "lotus.theme";
 const CONTRAST_KEY = "lotus.contrast";
 const TEXT_KEY = "lotus.text-size";
 
 interface ThemeContextValue {
+  /** What the person picked, which may be "system". */
   choice: ThemeChoice;
+  /** The theme actually shown: the choice, or the system's setting when the choice is "system". */
   resolved: ResolvedTheme;
   setChoice: (choice: ThemeChoice) => void;
   /** High contrast: black on white (or white on black), strong edges, no tints. */
@@ -50,6 +57,7 @@ function writeChoice(choice: ThemeChoice) {
   }
 }
 
+/** Reads a contrast or text size setting; null when unset or unreadable. */
 function readFlag(key: string): string | null {
   try {
     return localStorage.getItem(key);
@@ -58,6 +66,7 @@ function readFlag(key: string): string | null {
   }
 }
 
+/** Saves a contrast or text size setting; null removes it, which means the default. */
 function writeFlag(key: string, value: string | null) {
   try {
     if (value === null) localStorage.removeItem(key);
@@ -67,6 +76,7 @@ function writeFlag(key: string, value: string | null) {
   }
 }
 
+/** The operating system's light or dark setting (light where it cannot be read, as in tests). */
 function systemTheme(): ResolvedTheme {
   return typeof window !== "undefined" &&
     window.matchMedia?.("(prefers-color-scheme: dark)").matches
@@ -74,6 +84,7 @@ function systemTheme(): ResolvedTheme {
     : "light";
 }
 
+/** Holds the theme settings for everything inside it. Mounted once in app/providers.tsx. */
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [choice, setChoiceState] = useState<ThemeChoice>(readChoice);
   const [system, setSystem] = useState<ResolvedTheme>(systemTheme);
@@ -82,6 +93,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     readFlag(TEXT_KEY) === "large" ? "large" : "default",
   );
 
+  // Follow the system setting live, so "system" switches when the phone goes into dark mode.
   useEffect(() => {
     const query = window.matchMedia?.("(prefers-color-scheme: dark)");
     if (!query) return;
@@ -92,6 +104,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
   const resolved: ResolvedTheme = choice === "system" ? system : choice;
 
+  // Write the settings onto <html>, where the CSS in tokens.css and styles.css picks them up.
   useEffect(() => {
     const root = document.documentElement;
     root.dataset.theme = resolved;
@@ -121,6 +134,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     setTextSizeState(size);
   }, []);
 
+  // Memoized so components reading the theme re-render only when a setting changes.
   const value = useMemo(
     () => ({ choice, resolved, setChoice, contrast, setContrast, textSize, setTextSize }),
     [choice, resolved, setChoice, contrast, setContrast, textSize, setTextSize],
@@ -128,6 +142,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 }
 
+/** The current theme settings and their setters. Throws outside <ThemeProvider>. */
 export function useTheme(): ThemeContextValue {
   const context = useContext(ThemeContext);
   if (!context) throw new Error("useTheme must be used inside <ThemeProvider>.");

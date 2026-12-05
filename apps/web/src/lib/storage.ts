@@ -10,6 +10,7 @@ export function readStored(key: string): string | null {
   }
 }
 
+/** Saves a value; null removes the key. Failures are ignored. */
 export function writeStored(key: string, value: string | null) {
   try {
     if (value === null) localStorage.removeItem(key);

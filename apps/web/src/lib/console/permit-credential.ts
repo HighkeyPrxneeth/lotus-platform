@@ -1,3 +1,4 @@
+// The prescription credential a prescriber hands to a patient, as a QR code or a link.
 import { base64UrlToText, textToBase64Url } from "@/lib/encoding";
 import type { Permit } from "@/lib/api/types";
 
@@ -7,6 +8,7 @@ import type { Permit } from "@/lib/api/types";
  * in the URL fragment, which browsers never send to a server.
  */
 export interface PermitCredential {
+  /** Format version, so a future format can be told apart. */
   v: 2;
   id: string;
   code: string;
@@ -18,9 +20,12 @@ export interface PermitCredential {
   network: string;
 }
 
+/** The patient app page that imports a credential from a link. */
 const PERMIT_IMPORT_PATH = "/patient/medicines";
+/** What comes right after "#" in a permit link; the encoded credential follows it. */
 const FRAGMENT_KEY = "permit=";
 
+/** The credential for a permit, built from the permit record and the secret only the prescriber has. */
 export function permitCredential(
   permit: Permit,
   permitSecret: string,
@@ -33,6 +38,7 @@ export function permitCredential(
 /** The JSON a QR code carries. */
 export const permitCode = (credential: PermitCredential) => JSON.stringify(credential);
 
+/** A link that opens the patient app and imports the credential, kept in the URL fragment. */
 export const permitLink = (credential: PermitCredential, origin: string) =>
   `${origin}${PERMIT_IMPORT_PATH}#${FRAGMENT_KEY}${textToBase64Url(permitCode(credential))}`;
 
@@ -47,10 +53,10 @@ export function unwrapPermitLink(input: string): string {
 export function parsePermitCredential(input: string): PermitCredential | null {
   try {
     const credential = JSON.parse(unwrapPermitLink(input)) as Partial<PermitCredential>;
-    return credential.v === 2 && credential.id && credential.permitSecret
-      ? (credential as PermitCredential)
-      : null;
+    if (credential.v !== 2 || !credential.id || !credential.permitSecret) return null;
+    return credential as PermitCredential;
   } catch {
+    // Not JSON, not decodable, or not an object at all.
     return null;
   }
 }

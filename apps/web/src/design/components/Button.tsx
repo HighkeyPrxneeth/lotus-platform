@@ -1,3 +1,5 @@
+// The app's buttons in four styles and three sizes. buttonClasses gives the same look to elements
+// that are not a Button, such as a router <Link>.
 import { Slot, Slottable } from "@radix-ui/react-slot";
 import type { ButtonHTMLAttributes, ReactNode, Ref } from "react";
 import { cn } from "../cn";
@@ -37,10 +39,15 @@ const sizes: Record<ButtonSize, string> = {
   lg: "h-12 px-5 text-lg",
 };
 
+/** The class names for a button of this variant and size, for use outside <Button>. */
 export function buttonClasses(variant: ButtonVariant = "primary", size: ButtonSize = "md") {
   return cn(base, variants[variant], sizes[size]);
 }
 
+/**
+ * A button. With asChild it renders its single child instead (Radix Slot passes the props and
+ * classes down to it), so a router <Link> can look like a button and still be a real link.
+ */
 export function Button({
   variant = "primary",
   size = "md",
@@ -56,6 +63,7 @@ export function Button({
   ...props
 }: ButtonProps) {
   const Component = asChild ? Slot : "button";
+  // type and disabled only make sense on a real <button>, so they are left off a child element.
   return (
     <Component
       ref={ref}

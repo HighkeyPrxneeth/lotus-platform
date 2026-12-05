@@ -1,9 +1,11 @@
 /*
  * LOTUS design tokens: calm surfaces, one brand teal for actions, soft role tints.
  *
- * Raw values live on :root / [data-theme] so any subtree can be forced into a theme (the /design
- * gallery renders both side by side). Tailwind utilities read them through `@theme inline`, which
- * keeps every utility a live var() reference instead of a baked-in color.
+ * Tokens are CSS custom properties: named values such as `--bg: #f5f5f2` that any rule can read
+ * with var(--bg), and that a parent element can change for everything inside it. Raw values live
+ * on :root / [data-theme] so any subtree can be forced into a theme (the /design gallery renders
+ * both side by side). Tailwind utilities read them through `@theme inline`, which keeps every
+ * utility a live var() reference instead of a baked-in color.
  */
 
 /* Light: soft neutral ground, white cards, one brand teal for actions. */
@@ -138,7 +140,9 @@
   --shadow-sm: none;
 }
 
-/* Role tints: a soft fill and a deep label color for each organization type. */
+/* Role tints: a soft fill and a deep label color for each organization type. An element with
+   data-role (the console frame, the landing page's role cards) sets them for everything inside;
+   bg-role and text-on-role read them, falling back to the brand teal outside any role. */
 [data-role="patient"] {
   --role: #dcf1ec;
   --on-role: #0b5f58;
@@ -221,7 +225,11 @@
   --on-role: #b9c7d6;
 }
 
+/* Tailwind's color utilities (bg-surface, text-fg, border-border and so on). `inline` makes each
+   utility use var(--surface) itself, so it follows the theme of the element it sits in. */
 @theme inline {
+  /* Clears Tailwind's built-in palette (red-500 and the rest), so only these colors exist and
+     every color in the app comes from a token. */
   --color-*: initial;
   --color-transparent: transparent;
   --color-current: currentColor;
@@ -269,7 +277,8 @@
   --font-sans: "Inter Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: "JetBrains Mono Variable", ui-monospace, "SFMono-Regular", Menlo, monospace;
 
-  /* Type scale: 12 / 13 / 14 / 16 / 20 / 24 / 32. UI body text is 14px (text-base). */
+  /* Type scale: 12 / 13 / 14 / 16 / 20 / 24 / 32. UI body text is 14px (text-base).
+     `--text-*: initial` clears Tailwind's own sizes, so only the ones below exist. */
   --text-*: initial;
   --text-xs: 12px;
   --text-xs--line-height: 16px;
@@ -295,6 +304,7 @@
   --radius-lg: 14px;
   --radius-xl: 20px;
 
+  /* Starts fast and settles gently; used by every animation below. */
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
 
   --animate-pulse-dot: pulse-dot 2s var(--ease-out) infinite;

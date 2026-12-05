@@ -1,9 +1,16 @@
-/** Recall matching: everything here runs on the device, against the public feed. */
+/**
+ * Recall matching: everything here runs on the device, against the public feed. The patient's
+ * secret regenerates every commitment the patient's fills recorded, so the app can pick out its
+ * own fills among everyone's without the server ever learning which ones they are.
+ */
 import { commitmentAt } from "@lotus/zk";
 import type { PublicFeed, PublicLot, PublicRecall } from "@/lib/api/types";
 import type { VaultReceipt, Wallet } from "./vault";
 
-/** Consecutive unknown indices to try past the last one known, like wallet address discovery. */
+/**
+ * How many unused indexes in a row to try past the last one known before giving up (the same idea
+ * crypto wallets use to find their addresses again after a restore).
+ */
 const DISCOVERY_GAP = 20;
 
 /** One of the patient's fills. `leafIndex` and `segment` appear once the fill has been sealed. */
@@ -36,10 +43,12 @@ export function readiness(
 /** A feed saved for offline use may carry no pending list. */
 type FillFeed = Pick<PublicFeed, "leaves"> & Partial<Pick<PublicFeed, "pending">>;
 
+/** Sealed fills (already in a lot tree) and fills still waiting to be sealed, together. */
 const everyFill = ({ leaves, pending = [] }: FillFeed) => [...leaves, ...pending];
 
 /** Finds this patient's dispense records in the public feed, entirely on-device. */
 export function matching(wallet: Wallet, feed: FillFeed): MatchedLeaf[] {
+  // Each commitment this patient has handed out, mapped back to its index.
   const commitments = new Map<string, number>();
   for (const index of wallet.issuedIndices)
     commitments.set(commitmentAt(wallet.secret, index).toString(), index);
@@ -56,9 +65,12 @@ export function discover(wallet: Wallet, feed: FillFeed): Wallet {
   const known = new Set(wallet.issuedIndices);
   const recorded = new Set(everyFill(feed).map((leaf) => leaf.commitment));
   const found: number[] = [];
+  // Search up to DISCOVERY_GAP past the last index in use; each find pushes the limit further.
   let end = wallet.nextIndex + DISCOVERY_GAP;
   for (let index = 0; index < end; index++) {
-    if (known.has(index) || !recorded.has(commitmentAt(wallet.secret, index).toString())) continue;
+    if (known.has(index)) continue;
+    const commitment = commitmentAt(wallet.secret, index).toString();
+    if (!recorded.has(commitment)) continue;
     found.push(index);
     end = Math.max(end, index + 1 + DISCOVERY_GAP);
   }
@@ -95,6 +107,7 @@ export function affectedRecalls(
   });
 }
 
+/** One fill as the Medicines screen shows it, with whatever is known about its lot. */
 export interface Medicine {
   record: MatchedLeaf;
   lot: PublicLot | undefined;

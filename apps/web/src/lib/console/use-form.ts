@@ -1,5 +1,7 @@
+// A small form helper for the console's sheets: field values, validation messages and submit.
 import { useState, type ChangeEvent, type FormEvent } from "react";
 
+/** An error message per field; a field without an entry is valid. */
 export type FormErrors<Values> = Partial<Record<keyof Values, string>>;
 
 /**
@@ -13,8 +15,9 @@ export function useForm<Values extends Record<string, unknown>>(
   const [values, setValues] = useState(initial);
   const [touched, setTouched] = useState<Partial<Record<keyof Values, boolean>>>({});
   const [attempted, setAttempted] = useState(false);
+  // Every error is worked out on each render; only the ones the person should see are shown.
   const live = validate(values);
-  const visible = (key: keyof Values) => (attempted || touched[key] ? live[key] : undefined);
+  const visibleError = (key: keyof Values) => (attempted || touched[key] ? live[key] : undefined);
 
   const set = <Key extends keyof Values>(key: Key, value: Values[Key]) =>
     setValues((current) => ({ ...current, [key]: value }));
@@ -23,7 +26,7 @@ export function useForm<Values extends Record<string, unknown>>(
     values,
     set,
     errors: Object.fromEntries(
-      (Object.keys(live) as (keyof Values)[]).map((key) => [key, visible(key)]),
+      (Object.keys(live) as (keyof Values)[]).map((key) => [key, visibleError(key)]),
     ) as FormErrors<Values>,
     isValid: Object.keys(live).length === 0,
     /** Props for a text-like control bound to a string field. */
@@ -34,6 +37,7 @@ export function useForm<Values extends Record<string, unknown>>(
         set(key, event.target.value as Values[typeof key]),
       onBlur: () => setTouched((current) => ({ ...current, [key]: true })),
     }),
+    /** A form onSubmit handler: shows every error, and runs the action only when all are valid. */
     submit: (action: (values: Values) => void) => (event: FormEvent) => {
       event.preventDefault();
       setAttempted(true);

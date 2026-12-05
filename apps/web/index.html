@@ -14,9 +14,11 @@
     <link rel="icon" href="/icon-192.png" type="image/png" sizes="192x192" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <title>LOTUS · Medicine you can trace</title>
+    <!-- Runs before the page is drawn so the saved light or dark theme applies at once. -->
     <script src="/theme-init.js"></script>
   </head>
   <body>
+    <!-- The single page the app is built from: src/main.tsx mounts React into #root. -->
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

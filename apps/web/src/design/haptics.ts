@@ -18,8 +18,10 @@ const HAPTIC_PATTERNS: Record<HapticKind, number | number[]> = {
   commit: [10, 30, 10, 30, 60],
 };
 
+/** localStorage key: "off" when the person turned haptics off, absent otherwise. */
 const STORAGE_KEY = "lotus.haptics";
 
+/** Whether haptics are on (the default). Storage errors count as on. */
 export function hapticsEnabled(): boolean {
   try {
     return localStorage.getItem(STORAGE_KEY) !== "off";
@@ -28,6 +30,7 @@ export function hapticsEnabled(): boolean {
   }
 }
 
+/** Turns haptics on or off and remembers the choice on this device. */
 export function setHapticsEnabled(on: boolean) {
   try {
     if (on) localStorage.removeItem(STORAGE_KEY);
@@ -37,6 +40,7 @@ export function setHapticsEnabled(on: boolean) {
   }
 }
 
+/** Plays one pattern, if this device can vibrate and the person has not turned haptics off. */
 export function haptic(kind: HapticKind) {
   if (typeof navigator === "undefined" || typeof navigator.vibrate !== "function") return;
   if (!hapticsEnabled()) return;

@@ -1,7 +1,10 @@
+// A React hook for a list saved in the signed-in person's private draft store on the server, such
+// as the counter's batch queue or the documents index.
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { getDraft, saveDraft } from "@/lib/api/endpoints";
 import { queryKeys } from "@/lib/api/queries";
 
+/** How the list is stored in the draft. */
 interface DraftList<Item> {
   items: Item[];
 }
@@ -19,6 +22,7 @@ export function useDraftList<Item>(id: string | undefined, limit = 300) {
     enabled: Boolean(id),
   });
 
+  /** Replaces the whole list, then updates the cached copy so the screen shows it at once. */
   const write = async (items: Item[]) => {
     await saveDraft(id!, { items });
     client.setQueryData(key, items);
@@ -29,7 +33,7 @@ export function useDraftList<Item>(id: string | undefined, limit = 300) {
     isPending: query.isPending,
     error: query.error,
     write,
-    /** Newest first, for logs. */
+    /** Newest first, for logs. Keeps at most `limit` items, dropping the oldest. */
     append: async (item: Item) => {
       const latest = (await getDraft<DraftList<Item>>(id!)).draft?.items ?? [];
       await write([item, ...latest].slice(0, limit));

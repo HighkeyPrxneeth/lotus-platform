@@ -1,3 +1,5 @@
+// The design system's public entry: every shared component, hook and helper is imported from
+// "@/design" through this file, so screens never reach into the component files directly.
 export { cn } from "./cn";
 export {
   ThemeProvider,

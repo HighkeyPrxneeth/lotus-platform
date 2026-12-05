@@ -1,7 +1,13 @@
+// React hooks for API data, built on TanStack Query: a library that fetches, caches and refreshes
+// server data, so screens showing the same data share one request and one cached copy.
 import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import * as api from "./endpoints";
 import type { AuthResult, FdaEvent, Session } from "./types";
 
+/**
+ * The cache key of each kind of data. Hooks and mutations use the same keys, so a mutation can
+ * mark exactly the data it changed as out of date ("invalidate" it), which makes it reload.
+ */
 export const queryKeys = {
   session: ["session"] as const,
   workspace: ["workspace"] as const,
@@ -21,9 +27,11 @@ export const queryKeys = {
 
 /* Queries */
 
+/** Who is signed in, the ledger mode and the CSRF token. Fresh for 30 seconds before rechecking. */
 export const useSession = () =>
   useQuery({ queryKey: queryKeys.session, queryFn: api.getSession, staleTime: 30_000 });
 
+/** Everything the signed-in organization can see: lots, stock, shipments, permits and recalls. */
 export const useWorkspace = (enabled = true) =>
   useQuery({
     queryKey: queryKeys.workspace,
@@ -32,7 +40,7 @@ export const useWorkspace = (enabled = true) =>
     staleTime: 10_000,
   });
 
-/** Selects part of the workspace snapshot; components re-render only when that part changes. */
+/** The audit journal of ledger activity. */
 export const useAudit = () => useQuery({ queryKey: queryKeys.audit, queryFn: api.getAudit });
 
 export const useInvitations = (enabled: boolean) =>
@@ -48,6 +56,7 @@ export const useIntegrations = () =>
 export const useImports = () =>
   useQuery({ queryKey: queryKeys.imports, queryFn: async () => (await api.getImports()).imports });
 
+/** The public recall feed the patient app matches against. Callers may set a polling interval. */
 export const usePublicFeed = (options: { refetchInterval?: number } = {}) =>
   useQuery({
     queryKey: queryKeys.publicFeed,
@@ -56,6 +65,7 @@ export const usePublicFeed = (options: { refetchInterval?: number } = {}) =>
     ...options,
   });
 
+/** Looks up a pack for the verify page. A failed lookup is shown at once, not retried. */
 export const useVerify = (query: api.VerifyQuery | null) =>
   useQuery({
     queryKey: queryKeys.verify(query ?? { code: "", lot: "" }),
@@ -81,6 +91,10 @@ export const useReport = (id: string | undefined) =>
 
 /* Session mutations */
 
+/**
+ * After signing in, setting up or joining: show the new user straight away, recheck the session,
+ * and drop any workspace cached for a previous user.
+ */
 function signedIn(client: QueryClient, result: AuthResult) {
   client.setQueryData<Session>(queryKeys.session, (current) =>
     current ? { ...current, user: result.user, csrf: result.csrf, setupRequired: false } : current,
@@ -109,6 +123,7 @@ export function useLogout() {
   return useMutation({
     mutationFn: api.logout,
     onSuccess: () => {
+      // Clear the user and remove every staff-only cache, so nothing private stays in memory.
       client.setQueryData<Session>(queryKeys.session, (current) =>
         current ? { ...current, user: null, csrf: null } : current,
       );

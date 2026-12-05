@@ -1,7 +1,10 @@
+// A form field: label, the control, an error message and a hint. The control inside (Input, Select,
+// Textarea) is linked to the label and messages automatically, through React context.
 import { createContext, useContext, useId, type ReactNode } from "react";
 import { CircleAlert } from "lucide-react";
 import { cn } from "../cn";
 
+/** What a Field passes down to the control inside it. */
 interface FieldContextValue {
   id: string;
   describedBy: string | undefined;
@@ -27,6 +30,7 @@ export interface FieldProps {
   children: ReactNode;
 }
 
+/** A labeled form field. Shows the error (if any) above the hint, both linked to the control. */
 export function Field({
   label,
   hint,
@@ -39,6 +43,8 @@ export function Field({
   const id = useId();
   const hintId = hint ? `${id}-hint` : undefined;
   const errorId = error ? `${id}-error` : undefined;
+  // aria-describedby lists the ids of the error and hint, so screen readers read them with the
+  // control. With neither, the attribute is left off.
   const describedBy = [errorId, hintId].filter(Boolean).join(" ") || undefined;
   return (
     <FieldContext.Provider value={{ id, describedBy, invalid: Boolean(error), required }}>

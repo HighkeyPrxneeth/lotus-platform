@@ -1,9 +1,13 @@
-/** Patient-facing text in English and three regional languages. */
+/**
+ * Patient-facing text in English and three regional languages (Hindi, Kannada, Telugu). Only the
+ * patient app is translated; the staff console and the guardian pages are in English.
+ */
 import { en, type MessageKey } from "./messages/en";
 import { hi } from "./messages/hi";
 import { kn } from "./messages/kn";
 import { te } from "./messages/te";
 
+/** Each language's code and its name written in that language, as people look for it. */
 export const LANGUAGES = { en: "English", hi: "हिन्दी", kn: "ಕನ್ನಡ", te: "తెలుగు" } as const;
 export type Language = keyof typeof LANGUAGES;
 
@@ -14,8 +18,10 @@ export const languageOptions = Object.entries(LANGUAGES).map(([value, label]) =>
 }));
 export type { MessageKey };
 
+/** Every message in every language. */
 export const catalogs: Record<Language, Record<MessageKey, string>> = { en, hi, kn, te };
 
+/** Whether a stored value names a supported language. */
 export const isLanguage = (value: string | null): value is Language =>
   value !== null && Object.hasOwn(LANGUAGES, value);
 
@@ -27,6 +33,7 @@ export function t(
 ): string {
   const template = catalogs[language][key];
   if (!values) return template;
+  // Each {name} is replaced by values.name; a placeholder with no value is left as it is.
   return template.replace(/\{(\w+)\}/g, (match, name: string) => String(values[name] ?? match));
 }
 
@@ -61,6 +68,7 @@ export function clockTime(ms: number, language: Language, now = Date.now()): str
   }).format(new Date(ms));
 }
 
+/** A calendar date in the patient's language, from Unix seconds. */
 export const dateIn = (seconds: number, language: Language) =>
   new Intl.DateTimeFormat(language, { day: "numeric", month: "short", year: "numeric" }).format(
     new Date(seconds * 1000),
