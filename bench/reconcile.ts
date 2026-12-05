@@ -1,4 +1,5 @@
-// Compares what Caliper counted as committed with what the ledger holds afterwards.
+// Compares what Caliper counted as committed with what the ledger holds afterwards: units dispensed
+// on this run's lots, and lots registered by the register-lot rounds. A mismatch fails the run.
 import type { GatewayConfig } from "../network/lib/identities.ts";
 import { SMOKE_CHANNEL } from "../network/lib/settings.ts";
 import { decode, Gateways } from "../network/test/support.ts";
@@ -20,13 +21,15 @@ export async function reconcile(
   staff: readonly Staff[],
 ): Promise<Reconciliation> {
   const fillsPerTx = new Map(plan.map((round) => [round.label, round.fills]));
+  /** Fills (or registrations) Caliper saw committed in rounds of these kinds. */
   const committed = (...kinds: string[]) =>
     results
       .filter((result) => kinds.includes(result.kind))
-      .reduce((sum, r) => sum + r.succeeded * fillsPerTx.get(r.label)!, 0);
+      .reduce((sum, result) => sum + result.succeeded * fillsPerTx.get(result.label)!, 0);
 
   const gateways = new Gateways();
   try {
+    /** The ledger as one staff member sees it. */
     const view = async (id: string) => {
       const { identity } = staff.find((member) => member.id === id)!;
       const contract = gateways.contract(identity, SMOKE_CHANNEL, config.chaincode);
@@ -37,7 +40,7 @@ export async function reconcile(
       fixture.workers.flatMap(({ slots }) =>
         Object.values(slots)
           .flat()
-          .map((s) => s.lotId),
+          .map((slot) => slot.lotId),
       ),
     );
     for (const { pharmacy } of fixture.workers) {
@@ -46,6 +49,7 @@ export async function reconcile(
         if (runLots.has(stock.lotId)) fills += Number(stock.dispensed);
     }
     const { lots } = await view(fixture.manufacturer.id);
+    // Lots registered inside the measured rounds carry this prefix (see workloads/lotus.cjs).
     const prefix = `${fixture.runId}-load-`;
     const registered = (lots as { lotNumber: string }[]).filter((lot) =>
       lot.lotNumber.startsWith(prefix),

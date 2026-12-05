@@ -48,8 +48,8 @@ binds to `127.0.0.1`.
 | `npm run network:down`              | Stop and remove the containers; ledger volumes and `network/.state/` are kept                                            |
 | `npm run network:reset`             | Remove the containers, their Docker volumes and `network/.state/`                                                        |
 | `npm run network:channel -- <name>` | Add an empty channel with chaincode, FireFly listeners and its own connection files in `network/.state/channels/<name>/` |
-| `npm run test:fabric`               | End-to-end tests against the running network, on a channel of their own                                                  |
-| `npm run start:fabric`              | Start the API against this network, using `network/.state/api.env`                                                       |
+| `npm run test:fabric`               | Smoke tests on `lotus-smoke`, then the API's integration tests on a new channel of their own                             |
+| `npm run start:fabric`              | Start the API against this network; it reads `gateway.json` and `firefly.json` from `network/.state/` by default         |
 
 Add `-- --verbose` to `up` to stream Docker and Fabric CLI output. `up` is idempotent: every step
 checks what already exists (crypto, genesis blocks, channel membership, installed package,
@@ -119,14 +119,17 @@ tlsCertificate}` with absolute paths), `identityPool` (unassigned Org1 `User2..1
   identity it enrolls; `up` keeps those entries.
 - `firefly.json` (read by `FireFlyClient`): `baseUrl`, `channel`, `chaincode`, `namespaceByMsp`,
   plus `namespaces`, `api`, `listener` (the operational channel's listener) and `smoke`.
-- `api.env`: `LOTUS_LEDGER`, `LOTUS_FABRIC_CONFIG`, `LOTUS_FIREFLY_CONFIG`, `LOTUS_IPFS_API`.
+- `api.env`: `LOTUS_LEDGER`, `LOTUS_FABRIC_CONFIG`, `LOTUS_FIREFLY_CONFIG`, `LOTUS_IPFS_API`, for
+  starting the API by hand with other settings. No script reads it: `npm run start:fabric` already
+  defaults to these paths.
 
 The operator actor ID defaults to `lotus-operator` (override with `LOTUS_OPERATOR_ID` before the
 first `up`). The API's first-run setup claims that ID for the first operator account.
 
 ## Tests
 
-`npm run test:fabric` runs `test/smoke.test.ts` against the running network. It checks the
+`npm run test:fabric` runs `test/smoke.test.ts` against the running network, then the API's
+integration tests on a channel it adds for them. The smoke test checks the
 connection files, then runs a full scenario on the `lotus-smoke` channel through the Fabric
 Gateway (custody, permit with transient secret, dispense, recall, a Groth16 acknowledgement
 verified in the chaincode, nullifier replay), commits through FireFly with Org2 signing and waits

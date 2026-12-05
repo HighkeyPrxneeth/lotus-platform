@@ -1,6 +1,8 @@
 # Development certificates for `cryptogen generate`. The `Users` pools are the client identities
 # the API assigns to invited staff (Org1: care & safety roles, Org2: supply roles).
-# `localhost` is a SAN on every node so host clients can connect through the published ports.
+# `localhost` is a SAN (an extra name the TLS certificate is valid for) on every node, so host
+# clients can connect through the published ports. EnableNodeOUs marks each certificate as admin,
+# peer, orderer or client, which the policies in configtx.yaml rely on.
 OrdererOrgs:
   - Name: Orderer
     Domain: example.com

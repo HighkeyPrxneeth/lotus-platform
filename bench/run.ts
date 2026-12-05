@@ -1,6 +1,10 @@
 // `npm run bench`: checks the network, prepares fixtures on lotus-smoke, runs Caliper and writes
 // the results to test-results/caliper/<run-id>/. Options: --seconds <n> per round (default 20),
 // --rounds <prefix> to run only the rounds whose label starts with it.
+//
+// Hyperledger Caliper is a benchmark tool for blockchains: it sends transactions at a set rate
+// from several worker processes and records how each one fared. A round is one rate and one kind
+// of transaction; plan.ts lists them.
 import { execFileSync, spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { createWriteStream, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -11,7 +15,7 @@ import type { GatewayConfig } from "../network/lib/identities.ts";
 import { SMOKE_CHANNEL } from "../network/lib/settings.ts";
 import { decode, Gateways } from "../network/test/support.ts";
 import { WATCHED_CONTAINERS, writeCaliperConfig } from "./caliper-config.ts";
-import { buildPlan, commitmentsPerWorker, DEFAULT_SECONDS } from "./plan.ts";
+import { buildPlan, commitmentsPerWorker, DEFAULT_SECONDS, type Round } from "./plan.ts";
 import { prepareFixture } from "./prepare.ts";
 import { probeReads } from "./probe.ts";
 import { reconcile } from "./reconcile.ts";
@@ -25,7 +29,8 @@ const CALIPER = join(BENCH_DIR, "node_modules/@hyperledger/caliper-cli/caliper.j
 const NOT_RUNNING = "The Fabric network is not running. Start it with `npm run network:up`.";
 
 const started = Date.now();
-const step = (message: string) =>
+/** Prints a progress line with the seconds since the run started. */
+const progress = (message: string) =>
   console.log(`[${((Date.now() - started) / 1000).toFixed(0).padStart(4)}s] ${message}`);
 
 function readGateway(): GatewayConfig {
@@ -34,6 +39,7 @@ function readGateway(): GatewayConfig {
   return JSON.parse(readFileSync(path, "utf8"));
 }
 
+/** Checks every node's health URL and that lotus-smoke answers; returns the ledger's size. */
 async function checkNetwork(config: GatewayConfig) {
   for (const { name, healthUrl } of [...config.peers, config.orderer]) {
     const healthy = await fetch(healthUrl, { signal: AbortSignal.timeout(3000) }).then(
@@ -53,6 +59,34 @@ async function checkNetwork(config: GatewayConfig) {
   } finally {
     gateways.close();
   }
+}
+
+/** Reads and checks the command-line options. */
+function readOptions() {
+  const { values } = parseArgs({
+    options: { seconds: { type: "string" }, rounds: { type: "string" } },
+  });
+  const seconds = Number(values.seconds ?? DEFAULT_SECONDS);
+  if (!Number.isInteger(seconds) || seconds < 1) throw new Error("--seconds is a whole number.");
+  return { seconds, roundPrefix: values.rounds };
+}
+
+/** Caliper lives in bench/node_modules, its own npm project, and is installed on first use. */
+function installCaliperOnce() {
+  if (existsSync(CALIPER)) return;
+  progress("Installing Caliper into bench/node_modules");
+  execFileSync("npm", ["ci", "--no-audit", "--no-fund"], { cwd: BENCH_DIR, stdio: "inherit" });
+}
+
+/**
+ * A short, sortable, unique run ID: `b`, the UTC time as YYMMDDHHmm, then four random hex digits.
+ * For example 2026-12-04T10:20:30Z gives `b2612041020` plus the random part.
+ */
+function newRunId() {
+  // "2026-12-04T10:20:30.123Z" without - : T is "20261204102030.123Z"; characters 2 to 11 are
+  // the two-digit year through the minute.
+  const stamp = new Date().toISOString().replace(/[-:T]/g, "").slice(2, 12);
+  return `b${stamp}${randomBytes(2).toString("hex")}`;
 }
 
 function launchCaliper(dir: string, network: string, benchmark: string) {
@@ -85,45 +119,46 @@ function launchCaliper(dir: string, network: string, benchmark: string) {
   });
 }
 
-async function main() {
-  const { values } = parseArgs({
-    options: { seconds: { type: "string" }, rounds: { type: "string" } },
-  });
-  const seconds = Number(values.seconds ?? DEFAULT_SECONDS);
-  if (!Number.isInteger(seconds) || seconds < 1) throw new Error("--seconds is a whole number.");
-
-  const config = readGateway();
-  const before = await checkNetwork(config);
-  step(`Network healthy; ${SMOKE_CHANNEL} holds ${before.lots} lots, ${before.leaves} leaves`);
-  if (!existsSync(CALIPER)) {
-    step("Installing Caliper into bench/node_modules");
-    execFileSync("npm", ["ci", "--no-audit", "--no-fund"], { cwd: BENCH_DIR, stdio: "inherit" });
-  }
-
-  const stamp = new Date().toISOString().replace(/[-:T]/g, "").slice(2, 12);
-  const runId = `b${stamp}${randomBytes(2).toString("hex")}`;
-  const dir = join(ROOT, "test-results/caliper", runId);
-  mkdirSync(dir, { recursive: true });
-
-  step(`Run ${runId}: preparing fixtures`);
-  const { fixture, staff } = await prepareFixture(config, runId, commitmentsPerWorker(seconds));
-  const capacity = await probeReads(config, staff.find((s) => s.role === "pharmacy")!.identity);
-  step(
-    `Probed ${capacity.feedTps.toFixed(1)} feeds/s and ${capacity.snapshotTps.toFixed(1)} ` +
-      `snapshots/s on ${capacity.lots} lots, ${capacity.leaves} leaves`,
-  );
-  const plan = buildPlan(seconds, capacity).filter((round) =>
-    round.label.startsWith(values.rounds ?? ""),
-  );
-  if (!plan.length) throw new Error(`No round starts with "${values.rounds}".`);
-  const { network, benchmark } = writeCaliperConfig(config, plan, fixture, staff, dir, BENCH_DIR);
-
-  step(`Fixtures ready; running ${plan.length} rounds of about ${seconds}s`);
+/**
+ * Runs Caliper while sampling container CPU and sealing pending fills in the background, then
+ * stops both. The sealer stops first, so its last pass seals what the rounds left pending.
+ */
+async function runRounds(config: GatewayConfig, dir: string, network: string, benchmark: string) {
   const sampler = startCpuSampler(WATCHED_CONTAINERS);
   const sealer = startSealer(config);
   await launchCaliper(dir, network, benchmark);
   const sealing = await sealer.stop();
   const samples = await sampler.stop();
+  return { sealing, samples };
+}
+
+async function main() {
+  const { seconds, roundPrefix } = readOptions();
+
+  const config = readGateway();
+  const before = await checkNetwork(config);
+  progress(`Network healthy; ${SMOKE_CHANNEL} holds ${before.lots} lots, ${before.leaves} leaves`);
+  installCaliperOnce();
+
+  const runId = newRunId();
+  const dir = join(ROOT, "test-results/caliper", runId);
+  mkdirSync(dir, { recursive: true });
+
+  progress(`Run ${runId}: preparing fixtures`);
+  const { fixture, staff } = await prepareFixture(config, runId, commitmentsPerWorker(seconds));
+  const capacity = await probeReads(config, staff.find((s) => s.role === "pharmacy")!.identity);
+  progress(
+    `Probed ${capacity.feedTps.toFixed(1)} feeds/s and ${capacity.snapshotTps.toFixed(1)} ` +
+      `snapshots/s on ${capacity.lots} lots, ${capacity.leaves} leaves`,
+  );
+  const plan: Round[] = buildPlan(seconds, capacity).filter((round) =>
+    round.label.startsWith(roundPrefix ?? ""),
+  );
+  if (!plan.length) throw new Error(`No round starts with "${roundPrefix}".`);
+  const { network, benchmark } = writeCaliperConfig(config, plan, fixture, staff, dir, BENCH_DIR);
+
+  progress(`Fixtures ready; running ${plan.length} rounds of about ${seconds}s`);
+  const { sealing, samples } = await runRounds(config, dir, network, benchmark);
 
   const causes = failureCauses(dir);
   const results = plan.map((round) => roundResult(dir, round, samples, causes.get(round.label)));
@@ -147,9 +182,9 @@ async function main() {
   console.log(`Ledger after the run: ${after.lots} lots, ${after.leaves} leaves`);
   console.log(`Reconciliation: ${JSON.stringify(reconciliation)}`);
   console.log(`Sealing: ${JSON.stringify(sealing)}`);
-  step(`Done. Report: ${join(dir, "report.html")}`);
-  const wrong = results.reduce((sum, result) => sum + result.wrongAnswers, 0);
-  if (!reconciliation.matches || wrong)
+  progress(`Done. Report: ${join(dir, "report.html")}`);
+  const wrongAnswers = results.reduce((sum, result) => sum + result.wrongAnswers, 0);
+  if (!reconciliation.matches || wrongAnswers)
     throw new Error("Caliper's counts disagree with the ledger; see summary.json.");
 }
 
@@ -157,7 +192,9 @@ main().then(
   // snarkjs, pulled in through @lotus/zk, keeps a worker-backed curve alive.
   () => process.exit(0),
   (error: Error & { details?: { message: string }[] }) => {
-    console.error([error.message, ...(error.details ?? []).map((d) => d.message)].join("\n"));
+    console.error(
+      [error.message, ...(error.details ?? []).map((detail) => detail.message)].join("\n"),
+    );
     process.exit(1);
   },
 );

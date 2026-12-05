@@ -1,3 +1,7 @@
+// Configuration and registration for Hyperledger FireFly, a REST gateway in front of Fabric.
+// FireFly reaches Fabric through FabConnect, a connector service (one per organization here) that
+// signs and submits transactions with the Fabric SDK. FireFly runs in gateway mode: one namespace
+// per organization, each with its own FabConnect, its own signing key and the LOTUS contract API.
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { waitFor } from "./docker.ts";
@@ -21,10 +25,11 @@ import {
 const FIREFLY_DIR = join(STATE_DIR, "firefly");
 export const FIREFLY_CLIENT_FILE = join(STATE_DIR, "firefly.json");
 export const FIREFLY_URL = `http://127.0.0.1:${FIREFLY_PORT}`;
-const INTERFACE = JSON.parse(readFileSync(join(NETWORK_DIR, "firefly", "lotus.ffi.json"), "utf8"));
+/** The contract interface (FFI): the chaincode's methods and events, described for FireFly. */
+const CONTRACT_INTERFACE = JSON.parse(
+  readFileSync(join(NETWORK_DIR, "firefly", "lotus.ffi.json"), "utf8"),
+);
 const API_NAME = "lotus";
-
-/** Crypto material as mounted inside the FabConnect containers. */
 
 /**
  * FireFly signing key for a certificate: `<MSP>::x509::<subject>::<issuer>`. FireFly passes the
@@ -33,28 +38,60 @@ const API_NAME = "lotus";
 export const fireflyKey = (mspId: string, certificate: string) =>
   `${mspId}::${identityId(certificate)}`;
 
-/** Embedded cryptogen users of an organization, keyed by `User1@org1.example.com` etc. */
+/**
+ * Embedded cryptogen users of an organization, keyed by `User1@org1.example.com` etc. Paths are as
+ * mounted inside the FabConnect containers; each msp folder holds one key and one certificate.
+ */
 function embeddedUsers(org: PeerOrg) {
   const usersDir = join(CRYPTO_DIR, "peerOrganizations", org.domain, "users");
   return Object.fromEntries(
     readdirSync(usersDir).map((name) => {
       const msp = join(usersDir, name, "msp");
-      const inContainer = (dir: string) =>
+      const onlyFileInContainer = (dir: string) =>
         `${CONTAINER_CRYPTO_DIR}/peerOrganizations/${org.domain}/users/${name}/msp/${dir}/${readdirSync(join(msp, dir))[0]}`;
       return [
         name,
-        { key: { path: inContainer("keystore") }, cert: { path: inContainer("signcerts") } },
+        {
+          key: { path: onlyFileInContainer("keystore") },
+          cert: { path: onlyFileInContainer("signcerts") },
+        },
       ];
     }),
   );
 }
 
-/**
- * Fabric SDK connection profile for one organization's FabConnect. The SDK requires embedded
- * users for every organization it knows, but FabConnect only signs as its own organization.
- */
-function connectionProfile(own: PeerOrg) {
-  const peers = Object.fromEntries(
+/** The Fabric SDK's client settings. BCCSP is Fabric's crypto provider; SW means software keys. */
+const clientSection = (ownOrg: PeerOrg) => ({
+  organization: ownOrg.mspId,
+  credentialStore: { path: "/data/wallet", cryptoStore: { path: "/data/wallet" } },
+  BCCSP: {
+    security: {
+      enabled: true,
+      default: { provider: "SW" },
+      hashAlgorithm: "SHA2",
+      level: 256,
+      softVerify: true,
+    },
+  },
+});
+
+const organizationsSection = () =>
+  Object.fromEntries(
+    ORGS.map((org) => [
+      org.mspId,
+      {
+        mspid: org.mspId,
+        peers: [org.peer],
+        // The SDK needs a CA entry per organization; no CA server runs because every identity
+        // is a pre-generated cryptogen user.
+        certificateAuthorities: [`ca.${org.domain}`],
+        users: embeddedUsers(org),
+      },
+    ]),
+  );
+
+const peersSection = () =>
+  Object.fromEntries(
     ORGS.map((org) => [
       org.peer,
       {
@@ -64,71 +101,63 @@ function connectionProfile(own: PeerOrg) {
       },
     ]),
   );
-  return {
-    name: `lotus-${own.mspId}`,
-    version: "1.0.0",
-    client: {
-      organization: own.mspId,
-      credentialStore: { path: "/data/wallet", cryptoStore: { path: "/data/wallet" } },
-      BCCSP: {
-        security: {
-          enabled: true,
-          default: { provider: "SW" },
-          hashAlgorithm: "SHA2",
-          level: 256,
-          softVerify: true,
-        },
-      },
+
+const orderersSection = () => ({
+  [ORDERER.host]: {
+    url: `grpcs://${ORDERER.host}:${ORDERER.port}`,
+    tlsCACerts: {
+      path: `${CONTAINER_CRYPTO_DIR}/ordererOrganizations/example.com/orderers/${ORDERER.host}/tls/ca.crt`,
     },
-    organizations: Object.fromEntries(
-      ORGS.map((org) => [
-        org.mspId,
-        {
-          mspid: org.mspId,
-          peers: [org.peer],
-          // The SDK needs a CA entry per organization; no CA server runs because every identity
-          // is a pre-generated cryptogen user.
-          certificateAuthorities: [`ca.${org.domain}`],
-          users: embeddedUsers(org),
-        },
-      ]),
-    ),
-    peers,
-    orderers: {
-      [ORDERER.host]: {
-        url: `grpcs://${ORDERER.host}:${ORDERER.port}`,
+    grpcOptions: { "ssl-target-name-override": ORDERER.host },
+  },
+});
+
+/** Every served channel, with both peers taking every role. */
+const channelsSection = () =>
+  Object.fromEntries(
+    servedChannels().map((channel) => [
+      channel,
+      {
+        orderers: [ORDERER.host],
+        peers: Object.fromEntries(
+          ORGS.map((org) => [
+            org.peer,
+            { endorsingPeer: true, chaincodeQuery: true, ledgerQuery: true, eventSource: true },
+          ]),
+        ),
+      },
+    ]),
+  );
+
+const certificateAuthoritiesSection = () =>
+  Object.fromEntries(
+    ORGS.map((org) => [
+      `ca.${org.domain}`,
+      {
+        url: `https://ca.${org.domain}:7054`,
+        caName: `ca.${org.domain}`,
         tlsCACerts: {
-          path: `${CONTAINER_CRYPTO_DIR}/ordererOrganizations/example.com/orderers/${ORDERER.host}/tls/ca.crt`,
+          path: `${CONTAINER_CRYPTO_DIR}/peerOrganizations/${org.domain}/ca/ca.${org.domain}-cert.pem`,
         },
-        grpcOptions: { "ssl-target-name-override": ORDERER.host },
       },
-    },
-    channels: Object.fromEntries(
-      servedChannels().map((channel) => [
-        channel,
-        {
-          orderers: [ORDERER.host],
-          peers: Object.fromEntries(
-            ORGS.map((org) => [
-              org.peer,
-              { endorsingPeer: true, chaincodeQuery: true, ledgerQuery: true, eventSource: true },
-            ]),
-          ),
-        },
-      ]),
-    ),
-    certificateAuthorities: Object.fromEntries(
-      ORGS.map((org) => [
-        `ca.${org.domain}`,
-        {
-          url: `https://ca.${org.domain}:7054`,
-          caName: `ca.${org.domain}`,
-          tlsCACerts: {
-            path: `${CONTAINER_CRYPTO_DIR}/peerOrganizations/${org.domain}/ca/ca.${org.domain}-cert.pem`,
-          },
-        },
-      ]),
-    ),
+    ]),
+  );
+
+/**
+ * Fabric SDK connection profile for one organization's FabConnect. The SDK requires embedded
+ * users for every organization it knows, but FabConnect only signs as its own organization.
+ * Key order matters only for the written file, which is compared to decide on a restart.
+ */
+function connectionProfile(ownOrg: PeerOrg) {
+  return {
+    name: `lotus-${ownOrg.mspId}`,
+    version: "1.0.0",
+    client: clientSection(ownOrg),
+    organizations: organizationsSection(),
+    peers: peersSection(),
+    orderers: orderersSection(),
+    channels: channelsSection(),
+    certificateAuthorities: certificateAuthoritiesSection(),
   };
 }
 
@@ -148,6 +177,7 @@ const fabconnectConfig = {
   events: { webhooksAllowPrivateIPs: true, leveldb: { path: "/data/events" } },
 };
 
+/** FireFly core: SQLite storage, and one Fabric plugin and one namespace per organization. */
 function coreConfig() {
   return {
     log: { level: "info" },
@@ -204,7 +234,7 @@ function servedChannels() {
 /** Writes FireFly and FabConnect configuration under network/.state/firefly/; true if any file changed. */
 export function writeFireflyConfigs(): boolean {
   let changed = false;
-  const write = (file: string, value: unknown) => {
+  const writeIfChanged = (file: string, value: unknown) => {
     const text = JSON.stringify(value, null, 2) + "\n";
     if (existsSync(file) && readFileSync(file, "utf8") === text) return;
     writeFileSync(file, text);
@@ -213,14 +243,15 @@ export function writeFireflyConfigs(): boolean {
   for (const org of ORGS) {
     const dir = join(FIREFLY_DIR, `org${org.org}`);
     mkdirSync(dir, { recursive: true });
-    write(join(dir, "ccp.json"), connectionProfile(org));
-    write(join(dir, "fabconnect.json"), fabconnectConfig);
+    writeIfChanged(join(dir, "ccp.json"), connectionProfile(org));
+    writeIfChanged(join(dir, "fabconnect.json"), fabconnectConfig);
   }
-  write(join(FIREFLY_DIR, "core.json"), coreConfig());
+  writeIfChanged(join(FIREFLY_DIR, "core.json"), coreConfig());
   return changed;
 }
 
-async function request<T>(namespace: string, path: string, body?: unknown): Promise<T> {
+/** Calls FireFly's REST API in one namespace: POST when there is a body, GET otherwise. */
+async function fireflyRequest<T>(namespace: string, path: string, body?: unknown): Promise<T> {
   const response = await fetch(`${FIREFLY_URL}/api/v1/namespaces/${namespace}${path}`, {
     method: body ? "POST" : "GET",
     headers: { "Content-Type": "application/json" },
@@ -233,48 +264,50 @@ async function request<T>(namespace: string, path: string, body?: unknown): Prom
 }
 
 export const fireflyStatus = (namespace: string) =>
-  request<{ namespace: { name: string } }>(namespace, "/status");
+  fireflyRequest<{ namespace: { name: string } }>(namespace, "/status");
 
 /**
  * Registers, in each namespace, the contract interface and its REST API (bound to the operational
- * channel) and one durable LotusCommitted listener per channel.
+ * channel) and one durable LotusCommitted listener per channel. Each is skipped if it exists.
  */
 export async function registerFirefly(): Promise<string[]> {
-  const ref = { name: INTERFACE.name, version: INTERFACE.version };
+  const interfaceRef = { name: CONTRACT_INTERFACE.name, version: CONTRACT_INTERFACE.version };
   const registered: string[] = [];
   for (const org of ORGS) {
-    const ns = org.namespace;
-    await waitFor(`FireFly namespace ${ns}`, 120, () => fireflyStatus(ns));
-    const interfaces = await request<unknown[]>(
-      ns,
-      `/contracts/interfaces?name=${ref.name}&version=${ref.version}`,
+    const namespace = org.namespace;
+    await waitFor(`FireFly namespace ${namespace}`, 120, () => fireflyStatus(namespace));
+    const interfaces = await fireflyRequest<unknown[]>(
+      namespace,
+      `/contracts/interfaces?name=${interfaceRef.name}&version=${interfaceRef.version}`,
     );
-    if (!interfaces.length) await request(ns, "/contracts/interfaces?confirm=true", INTERFACE);
-    const apis = await request<{ name: string }[]>(ns, `/apis?name=${API_NAME}`);
+    if (!interfaces.length)
+      await fireflyRequest(namespace, "/contracts/interfaces?confirm=true", CONTRACT_INTERFACE);
+    const apis = await fireflyRequest<{ name: string }[]>(namespace, `/apis?name=${API_NAME}`);
     if (!apis.length)
-      await request(ns, "/apis?confirm=true", {
+      await fireflyRequest(namespace, "/apis?confirm=true", {
         name: API_NAME,
-        interface: ref,
+        interface: interfaceRef,
         location: { channel: CHANNEL, chaincode: CHAINCODE.name },
       });
     for (const { channel, listener } of CHANNELS) {
-      await registerListener(ns, channel, listener);
-      registered.push(`${ns}/${listener}`);
+      await registerListener(namespace, channel, listener);
+      registered.push(`${namespace}/${listener}`);
     }
   }
   return registered;
 }
 
+/** A listener that delivers every LotusCommitted chaincode event on a channel, from the first. */
 async function registerListener(namespace: string, channel: string, listener: string) {
-  const existing = await request<{ name: string }[]>(
+  const existing = await fireflyRequest<{ name: string }[]>(
     namespace,
     `/contracts/listeners?name=${listener}`,
   );
   if (existing.length) return;
-  await request(namespace, "/contracts/listeners", {
+  await fireflyRequest(namespace, "/contracts/listeners", {
     name: listener,
     topic: listener,
-    interface: { name: INTERFACE.name, version: INTERFACE.version },
+    interface: { name: CONTRACT_INTERFACE.name, version: CONTRACT_INTERFACE.version },
     eventPath: "LotusCommitted",
     location: { channel, chaincode: CHAINCODE.name },
     options: { firstEvent: "oldest" },
@@ -298,7 +331,7 @@ export function writeFireflyClientConfig() {
     namespaces: ORGS.map((org) => org.namespace),
     api: {
       name: API_NAME,
-      interface: { name: INTERFACE.name, version: INTERFACE.version },
+      interface: { name: CONTRACT_INTERFACE.name, version: CONTRACT_INTERFACE.version },
       swagger: ORGS.map(
         (org) => `${FIREFLY_URL}/api/v1/namespaces/${org.namespace}/apis/${API_NAME}/api`,
       ),

@@ -1,6 +1,10 @@
 # Channel definition for `configtxgen -profile LotusChannel` (run inside the tools container,
 # where network/.state is mounted at /state). There is no system channel: the orderer joins
 # the application channel through the channel participation API (osnadmin).
+#
+# Each organization is known by its MSP (membership service provider), a folder of certificates
+# that says who belongs to it. Policies say whose signatures an action needs: `member` is anyone
+# in the organization, `admin` its administrators, `peer` its peers and `client` its users.
 Organizations:
   - &OrdererOrg
     Name: OrdererOrg
@@ -41,6 +45,7 @@ Capabilities:
   Orderer: &OrdererCapabilities { V2_0: true }
   Application: &ApplicationCapabilities { V2_5: true }
 
+# Rules for the application side of the channel: who may read, write and change it.
 Application: &ApplicationDefaults
   Organizations:
   Policies:
@@ -52,6 +57,9 @@ Application: &ApplicationDefaults
     Endorsement: { Type: ImplicitMeta, Rule: MAJORITY Endorsement }
   Capabilities: *ApplicationCapabilities
 
+# Ordering: Raft (etcdraft) is the consensus protocol the orderers use to agree on blocks; here a
+# single orderer is the whole cluster. A block is cut after 1 s, 20 transactions or about 512 KB,
+# whichever comes first.
 Orderer: &OrdererDefaults
   OrdererType: etcdraft
   EtcdRaft:

@@ -11,6 +11,7 @@ export interface CpuSample {
   cpu: Record<string, number>;
 }
 
+/** Reads `docker stats` about every half second until `stop`, which returns every sample. */
 export function startCpuSampler(containers: readonly string[]) {
   const samples: CpuSample[] = [];
   let running = true;
@@ -23,6 +24,7 @@ export function startCpuSampler(containers: readonly string[]) {
         "{{.Name}} {{.CPUPerc}}",
         ...containers,
       ]);
+      // Each line is `<container> <percent>%`; parseFloat ignores the trailing %.
       const cpu = Object.fromEntries(
         stdout
           .trim()
