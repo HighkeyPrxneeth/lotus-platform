@@ -1,9 +1,14 @@
+/**
+ * The safety authority's "Import source notices" sheet: paste or load openFDA enforcement JSON
+ * (official recall notices), or a built-in sample, and import it to be matched to lots.
+ */
 import { useState } from "react";
 import { Button, Callout, Field, Input, Sheet, SheetContent, Textarea, toast } from "@/design";
 import { errorMessage } from "@/lib/api/client";
 import { useImportEvents } from "@/lib/api/queries";
 import { parseNotices } from "@/lib/console/notices";
 
+/** A hint of the expected shape: a list of openFDA enforcement records. */
 const PLACEHOLDER = '[{ "recall_number": "…", "product_ndc": ["…"], "code_info": "Lot …" }]';
 
 export function ImportSheet({
@@ -23,6 +28,7 @@ export function ImportSheet({
     setError(undefined);
   };
 
+  // Loaded on demand, so the sample file isn't part of the page's main bundle.
   const loadSample = async () => {
     const sample = await import("@/data/fda-replay.json");
     setText(JSON.stringify(sample.events, null, 2));
@@ -68,7 +74,7 @@ export function ImportSheet({
               type="file"
               accept="application/json,.json"
               className="py-1.5"
-              onChange={(e) => loadFile(e.target.files?.[0])}
+              onChange={(event) => loadFile(event.target.files?.[0])}
             />
           </Field>
           <Field
@@ -92,8 +98,8 @@ export function ImportSheet({
               className="font-mono text-[12.5px]"
               placeholder={PLACEHOLDER}
               value={text}
-              onChange={(e) => {
-                setText(e.target.value);
+              onChange={(event) => {
+                setText(event.target.value);
                 setError(undefined);
               }}
             />

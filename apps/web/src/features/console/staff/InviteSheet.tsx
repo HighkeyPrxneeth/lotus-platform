@@ -1,5 +1,10 @@
+/**
+ * The "Invite staff" side sheet for the network operator. It creates a one-time invitation link
+ * (shown once, as text and a QR code) for a person to join an organization; their role comes
+ * from the organization's type.
+ */
 import { CircleCheck } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import { useState, type FormEvent, type ReactNode } from "react";
 import { Button, Callout, Field, Input, QRCode, Select, Sheet, SheetContent } from "@/design";
 import { errorMessage } from "@/lib/api/client";
 import { useCreateInvitation } from "@/lib/api/queries";
@@ -8,12 +13,26 @@ import { formatDateMs } from "@/lib/format";
 import { roleName } from "@/lib/roles";
 import { CopyField } from "../shared/CopyField";
 
-interface Errors {
+interface InviteErrors {
   name?: string;
   email?: string;
   orgId?: string;
 }
 
+function inviteErrors(
+  name: string,
+  email: string,
+  organization: Organization | undefined,
+): InviteErrors {
+  const errors: InviteErrors = {};
+  if (!name.trim()) errors.name = "Enter their name.";
+  // A light check: something@something.something, with no spaces.
+  if (!/^\S+@\S+\.\S+$/.test(email.trim())) errors.email = "Enter a valid email address.";
+  if (!organization) errors.orgId = "Choose an organization.";
+  return errors;
+}
+
+/** The created invitation: its link as a QR code and as text to copy. */
 function InvitationResult({
   invitation,
   name,
@@ -61,18 +80,16 @@ export function InviteSheet({
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [orgId, setOrgId] = useState(initialOrgId);
-  const [errors, setErrors] = useState<Errors>({});
+  const [errors, setErrors] = useState<InviteErrors>({});
   const invite = useCreateInvitation();
-  const organization = organizations.find((o) => o.id === orgId);
+  const organization = organizations.find((candidate) => candidate.id === orgId);
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    const next: Errors = {};
-    if (!name.trim()) next.name = "Enter their name.";
-    if (!/^\S+@\S+\.\S+$/.test(email.trim())) next.email = "Enter a valid email address.";
-    if (!organization) next.orgId = "Choose an organization.";
-    setErrors(next);
-    if (Object.keys(next).length || !organization) return;
+    const nextErrors = inviteErrors(name, email, organization);
+    setErrors(nextErrors);
+    // `!organization` repeats a check above so TypeScript knows it is set below.
+    if (Object.keys(nextErrors).length || !organization) return;
     invite.mutate({
       name: name.trim(),
       email: email.trim(),
@@ -81,11 +98,74 @@ export function InviteSheet({
     });
   };
 
-  const reset = () => {
+  // Back to the form for another person; the organization stays chosen.
+  const inviteAnother = () => {
     invite.reset();
     setName("");
     setEmail("");
   };
+
+  let body: ReactNode;
+  if (invite.data) {
+    body = (
+      <InvitationResult invitation={invite.data} name={name.trim()} onAnother={inviteAnother} />
+    );
+  } else if (organizations.length === 0) {
+    body = (
+      <div className="p-4">
+        <Callout tone="info" title="Approve an organization first">
+          Every staff member belongs to an approved organization.
+        </Callout>
+      </div>
+    );
+  } else {
+    body = (
+      <form id="invite-staff" onSubmit={submit} noValidate className="grid gap-4 p-4">
+        <Field label="Name" required error={errors.name}>
+          <Input
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+            autoComplete="off"
+          />
+        </Field>
+        <Field
+          label="Email"
+          required
+          error={errors.email}
+          hint="Used to sign in. No message is sent to it."
+        >
+          <Input
+            type="email"
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+            autoComplete="off"
+          />
+        </Field>
+        <Field
+          label="Organization"
+          required
+          error={errors.orgId}
+          hint={organization ? `Role: ${roleName(organization.type)}` : undefined}
+        >
+          <Select
+            value={orgId}
+            onValueChange={setOrgId}
+            placeholder="Choose an organization"
+            options={organizations.map((option) => ({
+              value: option.id,
+              label: option.name,
+              description: roleName(option.type),
+            }))}
+          />
+        </Field>
+        {invite.isError && (
+          <Callout tone="danger" title="The invitation wasn’t created">
+            {errorMessage(invite.error)}
+          </Callout>
+        )}
+      </form>
+    );
+  }
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
@@ -105,56 +185,7 @@ export function InviteSheet({
           )
         }
       >
-        {invite.data ? (
-          <InvitationResult invitation={invite.data} name={name.trim()} onAnother={reset} />
-        ) : organizations.length === 0 ? (
-          <div className="p-4">
-            <Callout tone="info" title="Approve an organization first">
-              Every staff member belongs to an approved organization.
-            </Callout>
-          </div>
-        ) : (
-          <form id="invite-staff" onSubmit={submit} noValidate className="grid gap-4 p-4">
-            <Field label="Name" required error={errors.name}>
-              <Input value={name} onChange={(e) => setName(e.target.value)} autoComplete="off" />
-            </Field>
-            <Field
-              label="Email"
-              required
-              error={errors.email}
-              hint="Used to sign in. No message is sent to it."
-            >
-              <Input
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                autoComplete="off"
-              />
-            </Field>
-            <Field
-              label="Organization"
-              required
-              error={errors.orgId}
-              hint={organization ? `Role: ${roleName(organization.type)}` : undefined}
-            >
-              <Select
-                value={orgId}
-                onValueChange={setOrgId}
-                placeholder="Choose an organization"
-                options={organizations.map((o) => ({
-                  value: o.id,
-                  label: o.name,
-                  description: roleName(o.type),
-                }))}
-              />
-            </Field>
-            {invite.isError && (
-              <Callout tone="danger" title="The invitation wasn’t created">
-                {errorMessage(invite.error)}
-              </Callout>
-            )}
-          </form>
-        )}
+        {body}
       </SheetContent>
     </Sheet>
   );

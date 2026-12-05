@@ -1,3 +1,7 @@
+/**
+ * The "Store a document" side sheet on the Documents screen (manufacturer, distributor, pharmacy).
+ * The file is encrypted at rest on the server and only its SHA-256 digest goes on the ledger.
+ */
 import { FileUp } from "lucide-react";
 import { useId, useState, type FormEvent } from "react";
 import { Button, Callout, Field, Select, Sheet, SheetClose, SheetContent, toast } from "@/design";
@@ -5,7 +9,7 @@ import { errorMessage } from "@/lib/api/client";
 import { useAttachment } from "@/lib/console/use-documents";
 import { FileField } from "../supply/FileField";
 
-const access = [
+const accessOptions = [
   { value: "public", label: "Public", description: "Anyone verifying a pack can download it" },
   {
     value: "private",
@@ -18,6 +22,7 @@ function UploadForm({ onClose }: { onClose: () => void }) {
   const formId = useId();
   const [file, setFile] = useState<File | null>(null);
   const [visibility, setVisibility] = useState("private");
+  // True after submitting with no file chosen, to show "Choose a file first."
   const [missing, setMissing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<unknown>(null);
@@ -53,7 +58,7 @@ function UploadForm({ onClose }: { onClose: () => void }) {
         />
         {missing && <Callout tone="danger">Choose a file first.</Callout>}
         <Field label="Access" required>
-          <Select options={access} value={visibility} onValueChange={setVisibility} />
+          <Select options={accessOptions} value={visibility} onValueChange={setVisibility} />
         </Field>
         {Boolean(failure) && <Callout tone="danger">{errorMessage(failure)}</Callout>}
       </form>

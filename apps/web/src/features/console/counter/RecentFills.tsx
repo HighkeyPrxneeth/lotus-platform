@@ -1,3 +1,7 @@
+/**
+ * The pharmacy counter's "Recent fills" card: the last six fills, each able to show its receipt
+ * again.
+ */
 import { ReceiptText } from "lucide-react";
 import { useState } from "react";
 import { Button, Card, CardBody, CardHeader, EmptyState } from "@/design";
@@ -7,9 +11,11 @@ import { lotById } from "@/lib/console/supply";
 import { ReceiptDialog } from "./ReceiptView";
 
 export function RecentFills({ workspace }: { workspace: Workspace }) {
-  const [open, setOpen] = useState<string | null>(null);
-  const fills = [...workspace.receipts].sort((a, b) => b.at - a.at).slice(0, 6);
-  const openLot = workspace.receipts.find((receipt) => receipt.id === open)?.lotId;
+  const [openReceiptId, setOpenReceiptId] = useState<string | null>(null);
+  const fills = [...workspace.receipts]
+    .sort((left, right) => right.at - left.at) // newest first
+    .slice(0, 6);
+  const openLotId = workspace.receipts.find((receipt) => receipt.id === openReceiptId)?.lotId;
   return (
     <Card>
       <CardHeader title="Recent fills" description="Reissue a receipt without dispensing twice." />
@@ -34,7 +40,7 @@ export function RecentFills({ workspace }: { workspace: Workspace }) {
                     {formatQuantity(fill.quantity)} units · {formatDate(fill.at)}
                   </div>
                 </div>
-                <Button size="sm" variant="ghost" onClick={() => setOpen(fill.id)}>
+                <Button size="sm" variant="ghost" onClick={() => setOpenReceiptId(fill.id)}>
                   Receipt
                 </Button>
               </li>
@@ -43,9 +49,9 @@ export function RecentFills({ workspace }: { workspace: Workspace }) {
         )}
       </CardBody>
       <ReceiptDialog
-        receiptId={open}
-        lot={openLot ? lotById(workspace, openLot) : undefined}
-        onClose={() => setOpen(null)}
+        receiptId={openReceiptId}
+        lot={openLotId ? lotById(workspace, openLotId) : undefined}
+        onClose={() => setOpenReceiptId(null)}
       />
     </Card>
   );

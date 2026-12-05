@@ -1,7 +1,9 @@
+/** The recall classification picker (Class I, II or III) in the "Issue a recall" sheet. */
 import { cn } from "@/design";
 import type { RecallClass } from "@/lib/api/types";
 import { recallClassDescriptions, recallClassNames } from "@/lib/roles";
 
+/** Class I is the most serious, Class III the least. */
 const CLASSES = [1, 2, 3] as const;
 
 /** Three radio cards: the class is a decision worth reading, not a dropdown default. */

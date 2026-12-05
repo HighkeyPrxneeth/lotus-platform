@@ -1,3 +1,4 @@
+/** Tests for `lossEntries`: how ledger loss records become rows on the Losses screen. */
 import { describe, expect, it } from "vitest";
 import type { StockAdjustment } from "@/lib/api/types";
 import { lossEntries, type LossEntry } from "./categories";

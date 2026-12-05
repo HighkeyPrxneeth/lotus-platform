@@ -1,3 +1,8 @@
+/**
+ * "Recall sources" for the safety authority: official recall notices pulled from openFDA (the US
+ * Food and Drug Administration's public data service) or imported from a saved file, each matched
+ * to the exact registered lots it names. Importing a notice never issues a recall by itself.
+ */
 import { CloudDownload, FileJson2, Inbox } from "lucide-react";
 import { useMemo, useState } from "react";
 import {
@@ -22,6 +27,16 @@ import { ImportSheet } from "./ImportSheet";
 import { NoticeSheet } from "./NoticeSheet";
 
 type Filter = "all" | ImportItem["status"];
+
+/** How many registered lots the notice matched exactly, or "Unresolved" when none could be. */
+function LotMatchCell({ item }: { item: ImportItem }) {
+  if (item.status === "unresolved") return <StatusPill tone="warning">Unresolved</StatusPill>;
+  return (
+    <StatusPill tone="success">
+      {item.lotIds.length} exact {item.lotIds.length === 1 ? "lot" : "lots"}
+    </StatusPill>
+  );
+}
 
 const columns: Column<ImportItem>[] = [
   {
@@ -48,16 +63,10 @@ const columns: Column<ImportItem>[] = [
     id: "status",
     header: "Lot match",
     sortValue: (item) => item.status,
-    cell: (item) =>
-      item.status === "unresolved" ? (
-        <StatusPill tone="warning">Unresolved</StatusPill>
-      ) : (
-        <StatusPill tone="success">
-          {item.lotIds.length} exact {item.lotIds.length === 1 ? "lot" : "lots"}
-        </StatusPill>
-      ),
+    cell: (item) => <LotMatchCell item={item} />,
   },
   {
+    // The SHA-256 digest of the notice exactly as published, so it can be shown to be unchanged.
     id: "digest",
     header: "Source digest",
     hideOnMobile: true,
@@ -66,18 +75,20 @@ const columns: Column<ImportItem>[] = [
 ];
 
 export default function ImportsSection() {
-  const workspace = useWorkspace();
-  const imports = useImports();
+  const workspaceQuery = useWorkspace();
+  const importsQuery = useImports();
   const fetchOfficial = useFetchImports();
   const importEvents = useImportEvents();
   const [importing, setImporting] = useState(false);
   const [filter, setFilter] = useState<Filter>("all");
-  const [opened, setOpened] = useState<ImportItem | null>(null);
+  const [openedNotice, setOpenedNotice] = useState<ImportItem | null>(null);
 
-  const notices = useMemo(() => latestNotices(imports.data ?? []), [imports.data]);
+  const notices = useMemo(() => latestNotices(importsQuery.data ?? []), [importsQuery.data]);
   const unresolved = notices.filter((item) => item.status === "unresolved").length;
   const rows = filter === "all" ? notices : notices.filter((item) => item.status === filter);
 
+  // Two steps: the API fetches the current notices from openFDA, then they are imported and
+  // matched to lots like any saved file.
   const fetchNotices = async () => {
     try {
       const source = await fetchOfficial.mutateAsync();
@@ -90,6 +101,7 @@ export default function ImportsSection() {
     }
   };
 
+  // While the import sheet is open it reports its own progress and errors, so the page doesn't.
   const busy = fetchOfficial.isPending || (importEvents.isPending && !importing);
   const failure = fetchOfficial.error ?? (importing ? null : importEvents.error);
 
@@ -122,26 +134,19 @@ export default function ImportsSection() {
           {errorMessage(failure)}
         </Callout>
       )}
-      <Tabs value={filter} onValueChange={(value) => setFilter(value as Filter)} className="mb-4">
-        <TabsList aria-label="Filter notices by lot match">
-          <TabsTrigger value="all" count={notices.length}>
-            All
-          </TabsTrigger>
-          <TabsTrigger value="exact-candidates" count={notices.length - unresolved}>
-            Exact lots
-          </TabsTrigger>
-          <TabsTrigger value="unresolved" count={unresolved}>
-            Unresolved
-          </TabsTrigger>
-        </TabsList>
-      </Tabs>
+      <NoticeFilterTabs
+        filter={filter}
+        onFilter={setFilter}
+        total={notices.length}
+        unresolved={unresolved}
+      />
       <DataTable
         caption="Imported source notices"
         columns={columns}
         rows={rows}
         rowKey={(item) => item.sourceDigest}
-        loading={imports.isPending}
-        onRowClick={setOpened}
+        loading={importsQuery.isPending}
+        onRowClick={setOpenedNotice}
         empty={
           <EmptyState
             icon={<Inbox aria-hidden />}
@@ -154,9 +159,9 @@ export default function ImportsSection() {
           />
         }
       />
-      {imports.isError && (
+      {importsQuery.isError && (
         <Callout tone="danger" title="Couldn’t load imported notices" className="mt-4">
-          {errorMessage(imports.error)}
+          {errorMessage(importsQuery.error)}
         </Callout>
       )}
       <p className="mt-3 text-sm text-fg-muted">
@@ -164,10 +169,39 @@ export default function ImportsSection() {
       </p>
       <ImportSheet open={importing} onOpenChange={setImporting} />
       <NoticeSheet
-        item={opened}
-        lots={workspace.data?.lots ?? []}
-        onClose={() => setOpened(null)}
+        item={openedNotice}
+        lots={workspaceQuery.data?.lots ?? []}
+        onClose={() => setOpenedNotice(null)}
       />
     </>
+  );
+}
+
+/** All, exact matches or unresolved, each tab with its count. */
+function NoticeFilterTabs({
+  filter,
+  onFilter,
+  total,
+  unresolved,
+}: {
+  filter: Filter;
+  onFilter: (filter: Filter) => void;
+  total: number;
+  unresolved: number;
+}) {
+  return (
+    <Tabs value={filter} onValueChange={(value) => onFilter(value as Filter)} className="mb-4">
+      <TabsList aria-label="Filter notices by lot match">
+        <TabsTrigger value="all" count={total}>
+          All
+        </TabsTrigger>
+        <TabsTrigger value="exact-candidates" count={total - unresolved}>
+          Exact lots
+        </TabsTrigger>
+        <TabsTrigger value="unresolved" count={unresolved}>
+          Unresolved
+        </TabsTrigger>
+      </TabsList>
+    </Tabs>
   );
 }

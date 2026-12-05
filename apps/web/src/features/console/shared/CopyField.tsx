@@ -1,3 +1,4 @@
+/** A read-only box with a copy button, for links and codes staff must pass on to someone. */
 import { Check, Copy } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Button, copyText, toast } from "@/design";
@@ -13,13 +14,14 @@ interface CopyFieldProps {
 export function CopyField({ label, value, buttonLabel = "Copy" }: CopyFieldProps) {
   const [copied, setCopied] = useState(false);
 
+  // The button says "Copied" for a moment, then goes back to its label.
   useEffect(() => {
     if (!copied) return;
     const timer = setTimeout(() => setCopied(false), 1600);
     return () => clearTimeout(timer);
   }, [copied]);
 
-  const copy = async () => {
+  const copyValue = async () => {
     if (await copyText(value)) setCopied(true);
     else toast.error("Couldn’t copy. Select the text and copy it yourself.");
   };
@@ -36,7 +38,7 @@ export function CopyField({ label, value, buttonLabel = "Copy" }: CopyFieldProps
       />
       <Button
         variant="secondary"
-        onClick={copy}
+        onClick={copyValue}
         leadingIcon={copied ? <Check aria-hidden /> : <Copy aria-hidden />}
       >
         {copied ? "Copied" : buttonLabel}

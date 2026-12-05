@@ -1,3 +1,8 @@
+/**
+ * The dialog for accepting or rejecting a shipment or return addressed to this organization. It
+ * shows exactly how stock will change before anything is committed, and a rejection needs a
+ * reason the sender can act on.
+ */
 import { ArrowRight, Check, X } from "lucide-react";
 import { useState } from "react";
 import {
@@ -18,11 +23,13 @@ import { formatQuantity } from "@/lib/format";
 import { decisionImpact, lotById, orgName, type StockChange } from "@/lib/console/supply";
 import { LotCell } from "./LotCell";
 
+/** A shipment and what the user chose to do with it. */
 export interface Decision {
   shipment: Shipment;
   action: "accept" | "reject";
 }
 
+/** One stock bucket before and after the decision; buckets that change are emphasized. */
 function ChangeRow({ change }: { change: StockChange }) {
   const changed = change.after !== change.before;
   return (
@@ -39,11 +46,17 @@ function ChangeRow({ change }: { change: StockChange }) {
   );
 }
 
+/** Why accepted units go to quarantine instead of available stock. */
 const diversionNotes = {
   return: "Returned stock always arrives in quarantine and can’t be dispensed or forwarded.",
   recalled: "This lot is recalled, so accepted units go straight to quarantine.",
   expired: "This lot has expired, so accepted units go straight to quarantine.",
 };
+
+function submitLabel(committing: boolean, rejecting: boolean) {
+  if (committing) return "Committing…";
+  return rejecting ? "Reject shipment" : "Accept shipment";
+}
 
 function DecisionBody({
   decision,
@@ -60,6 +73,7 @@ function DecisionBody({
   const impact = decisionImpact(workspace, shipment, action);
   const command = useCommand();
   const [reason, setReason] = useState("");
+  // The reason's error appears only after the first attempt to commit.
   const [attempted, setAttempted] = useState(false);
   const reasonError =
     rejecting && reason.trim().length < 3 ? "Say why, so the sender can act on it." : undefined;
@@ -104,7 +118,7 @@ function DecisionBody({
             leadingIcon={rejecting ? <X aria-hidden /> : <Check aria-hidden />}
             onClick={commit}
           >
-            {command.isPending ? "Committing…" : rejecting ? "Reject shipment" : "Accept shipment"}
+            {submitLabel(command.isPending, rejecting)}
           </Button>
         </>
       }
@@ -122,6 +136,7 @@ function DecisionBody({
           </div>
         </div>
         <p className="text-base text-fg-muted">{impact.sender}</p>
+        {/* A rejection sends the units back, so where accepted units would go doesn't apply. */}
         {impact.diverted && !rejecting && (
           <Callout tone="warning">{diversionNotes[impact.diverted]}</Callout>
         )}
@@ -154,6 +169,7 @@ export function DecisionDialog({
 }) {
   return (
     <Dialog open={Boolean(decision)} onOpenChange={(open) => !open && onClose()}>
+      {/* Keyed by shipment and action, so each decision starts with an empty reason. */}
       {decision && workspace && (
         <DecisionBody
           key={`${decision.shipment.id}-${decision.action}`}

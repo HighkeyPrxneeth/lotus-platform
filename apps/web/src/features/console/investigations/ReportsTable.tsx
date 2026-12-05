@@ -1,3 +1,4 @@
+/** The safety authority's "Report inbox" table of anonymous side-effect reports, newest first. */
 import { FileLock2 } from "lucide-react";
 import { useMemo } from "react";
 import { Button, DataTable, EmptyState, Hash, type Column } from "@/design";
@@ -17,18 +18,20 @@ export function ReportsTable({
   onOpen: (report: Report) => void;
 }) {
   const columns = useMemo<Column<Report>[]>(() => {
-    const lot = (report: Report) => lots.find((l) => l.id === report.lotId);
+    const lotOf = (report: Report) => lots.find((lot) => lot.id === report.lotId);
     return [
       {
         id: "lot",
         header: "Medicine and lot",
         primary: true,
-        sortValue: (r) => lot(r)?.name ?? "",
-        cell: (r) => (
+        sortValue: (report) => lotOf(report)?.name ?? "",
+        cell: (report) => (
           <div className="min-w-0">
-            <div className="truncate font-medium text-fg">{lot(r)?.name ?? "Unknown lot"}</div>
+            <div className="truncate font-medium text-fg">
+              {lotOf(report)?.name ?? "Unknown lot"}
+            </div>
             <div className="truncate text-sm font-normal text-fg-subtle">
-              Lot {lot(r)?.lotNumber ?? "unknown"}
+              Lot {lotOf(report)?.lotNumber ?? "unknown"}
             </div>
           </div>
         ),
@@ -36,22 +39,27 @@ export function ReportsTable({
       {
         id: "severity",
         header: "Severity",
-        sortValue: (r) => r.severity,
-        cell: (r) => <SeverityMeter severity={r.severity} />,
+        sortValue: (report) => report.severity,
+        cell: (report) => <SeverityMeter severity={report.severity} />,
       },
-      { id: "received", header: "Received", sortValue: (r) => r.at, cell: (r) => formatDate(r.at) },
+      {
+        id: "received",
+        header: "Received",
+        sortValue: (report) => report.at,
+        cell: (report) => formatDate(report.at),
+      },
       {
         id: "id",
         header: "Report id",
         hideOnMobile: true,
-        cell: (r) => <Hash value={r.id} label="Report id" />,
+        cell: (report) => <Hash value={report.id} label="Report id" />,
       },
       {
         id: "action",
         header: <span className="sr-only">Action</span>,
         align: "right",
-        cell: (r) => (
-          <Button size="sm" variant="secondary" onClick={() => onOpen(r)}>
+        cell: (report) => (
+          <Button size="sm" variant="secondary" onClick={() => onOpen(report)}>
             Read narrative
           </Button>
         ),

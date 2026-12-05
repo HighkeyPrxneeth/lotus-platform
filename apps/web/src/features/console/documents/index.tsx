@@ -1,3 +1,8 @@
+/**
+ * The Documents screen for manufacturers, distributors and pharmacies: certificates, manifests and
+ * recall notices this organization can see. Each file's SHA-256 digest (a fingerprint that changes
+ * if even one byte changes) is anchored on the ledger, so every download can be checked against it.
+ */
 import { FileText, FileUp, Globe, Lock } from "lucide-react";
 import { useMemo, useState } from "react";
 import {
@@ -17,9 +22,25 @@ import { DocumentAction } from "../supply/DocumentAction";
 import { documentRows, type DocumentRow } from "./rows";
 import { UploadSheet } from "./UploadSheet";
 
-function columns(
-  verified: Record<string, string>,
-  remember: (id: string, digest: string) => void,
+/** Who may download the file: unknown until the ledger record is visible to this organization. */
+function AccessCell({ row }: { row: DocumentRow }) {
+  if (!row.record) return <span className="text-fg-subtle">Set by owner</span>;
+  if (row.record.public)
+    return (
+      <Badge tone="info" icon={<Globe aria-hidden />}>
+        Public
+      </Badge>
+    );
+  return <Badge icon={<Lock aria-hidden />}>Organization</Badge>;
+}
+
+/**
+ * The table columns. `verifiedDigests` holds digests this browser computed while verifying a
+ * download, for rows whose ledger record isn't visible here; `rememberDigest` adds one.
+ */
+function documentColumns(
+  verifiedDigests: Record<string, string>,
+  rememberDigest: (id: string, digest: string) => void,
 ): Column<DocumentRow>[] {
   return [
     {
@@ -37,22 +58,13 @@ function columns(
     {
       id: "access",
       header: "Access",
-      cell: (row) =>
-        !row.record ? (
-          <span className="text-fg-subtle">Set by owner</span>
-        ) : row.record.public ? (
-          <Badge tone="info" icon={<Globe aria-hidden />}>
-            Public
-          </Badge>
-        ) : (
-          <Badge icon={<Lock aria-hidden />}>Organization</Badge>
-        ),
+      cell: (row) => <AccessCell row={row} />,
     },
     {
       id: "digest",
       header: "SHA-256",
       cell: (row) => {
-        const digest = row.record?.digest ?? verified[row.id];
+        const digest = row.record?.digest ?? verifiedDigests[row.id];
         return digest ? (
           <Hash value={digest} label="SHA-256 digest" head={8} tail={6} />
         ) : (
@@ -82,7 +94,7 @@ function columns(
           id={row.id}
           digest={row.record?.digest}
           compact
-          onVerified={(digest) => remember(row.id, digest)}
+          onVerified={(digest) => rememberDigest(row.id, digest)}
         />
       ),
     },
@@ -92,21 +104,24 @@ function columns(
 export default function DocumentsSection() {
   const section = useConsoleSection();
   const { data: workspace, isPending } = useWorkspace();
-  const index = useDocumentIndex();
+  // Files this user stored, remembered in their sealed draft store (the ledger has no file list).
+  const documentIndex = useDocumentIndex();
   const [uploading, setUploading] = useState(false);
-  const [verified, setVerified] = useState<Record<string, string>>({});
+  const [verifiedDigests, setVerifiedDigests] = useState<Record<string, string>>({});
 
   const rows = useMemo(
-    () => (workspace ? documentRows(workspace, index.items) : []),
-    [workspace, index.items],
+    () => (workspace ? documentRows(workspace, documentIndex.items) : []),
+    [workspace, documentIndex.items],
   );
   const tableColumns = useMemo(
     () =>
-      columns(verified, (id, digest) => setVerified((current) => ({ ...current, [id]: digest }))),
-    [verified],
+      documentColumns(verifiedDigests, (id, digest) =>
+        setVerifiedDigests((current) => ({ ...current, [id]: digest })),
+      ),
+    [verifiedDigests],
   );
 
-  const upload = (
+  const uploadButton = (
     <Button leadingIcon={<FileUp aria-hidden />} onClick={() => setUploading(true)}>
       Store document
     </Button>
@@ -114,7 +129,11 @@ export default function DocumentsSection() {
 
   return (
     <>
-      <PageHeader title={section?.title} description={section?.description} actions={upload} />
+      <PageHeader
+        title={section?.title}
+        description={section?.description}
+        actions={uploadButton}
+      />
       {rows.length > 0 && (
         <Callout tone="neutral" className="mb-4">
           Every download is hashed in your browser and compared with the recorded digest. A file
@@ -126,14 +145,14 @@ export default function DocumentsSection() {
         columns={tableColumns}
         rows={rows}
         rowKey={(row) => row.id}
-        loading={isPending || index.isPending}
+        loading={isPending || documentIndex.isPending}
         initialSort={{ id: "title", direction: "asc" }}
         empty={
           <EmptyState
             icon={<FileText aria-hidden />}
             title="No documents yet"
             description="Certificates attached to lots and manifests attached to shipments appear here. You can also store a document directly."
-            action={upload}
+            action={uploadButton}
           />
         }
       />

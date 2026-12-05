@@ -1,3 +1,8 @@
+/**
+ * The prescription form on the "Issue a permit" page. A permit authorizes a product and quantity
+ * until a date. It names no patient: it carries a fresh one-time secret, and only a hash of that
+ * secret goes to the ledger.
+ */
 import { newPermit } from "@lotus/zk";
 import { useMemo, useRef, useState, type FormEvent } from "react";
 import { Button, Callout, Field, Input, Select, toast } from "@/design";
@@ -6,18 +11,39 @@ import { useCommand } from "@/lib/api/queries";
 import type { Permit, Workspace } from "@/lib/api/types";
 import { endOfDay, formatQuantity } from "@/lib/format";
 import { permitCredential, type PermitCredential } from "@/lib/console/permit-credential";
-import { productsOf } from "@/lib/console/permits";
+import { productsOf, type Product } from "@/lib/console/permits";
 
+/** The product menu's value for "Another product", which reveals the manual code fields. */
 const OTHER_PRODUCT = "other";
 const DAY_MS = 86_400_000;
 
-const dateInput = (ms: number) => new Date(ms).toISOString().slice(0, 10);
+/** A time as "yyyy-mm-dd" (in UTC), the value format of a date input. */
+const toDateInputValue = (ms: number) => new Date(ms).toISOString().slice(0, 10);
 
-interface Errors {
+interface IssueErrors {
   product?: string;
   code?: string;
   quantity?: string;
   expiry?: string;
+}
+
+function issueErrors(inputs: {
+  enteringCode: boolean;
+  product: Product | undefined;
+  code: string;
+  quantity: string;
+  expiry: string;
+}): IssueErrors {
+  const errors: IssueErrors = {};
+  if (!inputs.enteringCode && !inputs.product) errors.product = "Choose a product.";
+  if (inputs.enteringCode && !inputs.code.trim()) errors.code = "Enter the product code.";
+  // A positive whole number of at most 18 digits, with no leading zero.
+  if (!/^[1-9][0-9]{0,17}$/.test(inputs.quantity))
+    errors.quantity = "Enter a positive whole number of base units.";
+  if (!inputs.expiry) errors.expiry = "Choose the last valid day.";
+  else if (endOfDay(inputs.expiry) * 1000 <= Date.now())
+    errors.expiry = "Choose a date in the future.";
+  return errors;
 }
 
 export function IssueForm({
@@ -35,45 +61,45 @@ export function IssueForm({
   const [namespace, setNamespace] = useState("NDC");
   const [code, setCode] = useState("");
   const [quantity, setQuantity] = useState("");
-  const [expiry, setExpiry] = useState(() => dateInput(Date.now() + 30 * DAY_MS));
-  const [errors, setErrors] = useState<Errors>({});
+  const [expiry, setExpiry] = useState(() => toDateInputValue(Date.now() + 30 * DAY_MS));
+  const [errors, setErrors] = useState<IssueErrors>({});
   const command = useCommand<{ permit: Permit }>();
   // A retry of the same prescription must reuse its credential, or it could record a second permit.
-  const attempt = useRef<{ fingerprint: string; credential: ReturnType<typeof newPermit> }>(null);
+  const lastAttempt = useRef<{
+    fingerprint: string;
+    credential: ReturnType<typeof newPermit>;
+  }>(null);
 
-  const product = products.find((p) => p.key === productKey);
-  const manual = productKey === OTHER_PRODUCT || products.length === 0;
+  const product = products.find((candidate) => candidate.key === productKey);
+  // The code is typed in by hand for "Another product", or when no product is registered at all.
+  const enteringCode = productKey === OTHER_PRODUCT || products.length === 0;
 
   const validate = () => {
-    const next: Errors = {};
-    if (!manual && !product) next.product = "Choose a product.";
-    if (manual && !code.trim()) next.code = "Enter the product code.";
-    if (!/^[1-9][0-9]{0,17}$/.test(quantity))
-      next.quantity = "Enter a positive whole number of base units.";
-    if (!expiry) next.expiry = "Choose the last valid day.";
-    else if (endOfDay(expiry) * 1000 <= Date.now()) next.expiry = "Choose a date in the future.";
-    setErrors(next);
-    return Object.keys(next).length === 0;
+    const nextErrors = issueErrors({ enteringCode, product, code, quantity, expiry });
+    setErrors(nextErrors);
+    return Object.keys(nextErrors).length === 0;
   };
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
     if (!validate()) return;
     const fields = {
-      code: manual ? code.trim() : product!.code,
-      namespace: manual ? namespace : product!.namespace,
+      code: enteringCode ? code.trim() : product!.code,
+      namespace: enteringCode ? namespace : product!.namespace,
       quantity,
       expiry: endOfDay(expiry),
     };
+    // newPermit makes a random permit secret and its holder commitment (a keccak-256 hash of the
+    // secret). Only the commitment is sent; the secret goes to the patient in the handover.
     const fingerprint = JSON.stringify(fields);
-    if (attempt.current?.fingerprint !== fingerprint)
-      attempt.current = { fingerprint, credential: newPermit() };
-    const { credential } = attempt.current;
+    if (lastAttempt.current?.fingerprint !== fingerprint)
+      lastAttempt.current = { fingerprint, credential: newPermit() };
+    const { credential } = lastAttempt.current;
     command.mutate(
       { name: "issuePermit", payload: { ...fields, holderCommit: credential.holderCommit } },
       {
         onSuccess: ({ result }) => {
-          attempt.current = null;
+          lastAttempt.current = null;
           onIssued(permitCredential(result.permit, credential.permitSecret, workspace.network));
           setQuantity("");
           toast.success("Permit committed to the ledger");
@@ -82,7 +108,7 @@ export function IssueForm({
     );
   };
 
-  const recalled = product?.recalledLots ?? 0;
+  const recalledLotCount = product?.recalledLots ?? 0;
 
   return (
     <form onSubmit={submit} noValidate className="grid gap-4">
@@ -93,10 +119,10 @@ export function IssueForm({
             onValueChange={setProductKey}
             placeholder="Choose a registered product"
             options={[
-              ...products.map((p) => ({
-                value: p.key,
-                label: p.name,
-                description: `${p.namespace} ${p.code}`,
+              ...products.map((registered) => ({
+                value: registered.key,
+                label: registered.name,
+                description: `${registered.namespace} ${registered.code}`,
               })),
               {
                 value: OTHER_PRODUCT,
@@ -107,13 +133,13 @@ export function IssueForm({
           />
         </Field>
       )}
-      {recalled > 0 && (
+      {recalledLotCount > 0 && (
         <Callout tone="warning" title="This product has a recalled lot">
-          {recalled} of {product!.lots} lots are recalled. Pharmacies can’t dispense those lots, but
-          this permit stays valid for other lots of the product.
+          {recalledLotCount} of {product!.lots} lots are recalled. Pharmacies can’t dispense those
+          lots, but this permit stays valid for other lots of the product.
         </Callout>
       )}
-      {manual && (
+      {enteringCode && (
         <div className="grid gap-4 sm:grid-cols-[120px_minmax(0,1fr)]">
           <Field label="Code type" required>
             <Select
@@ -123,7 +149,12 @@ export function IssueForm({
             />
           </Field>
           <Field label="Product code" required error={errors.code}>
-            <Input mono value={code} onChange={(e) => setCode(e.target.value)} autoComplete="off" />
+            <Input
+              mono
+              value={code}
+              onChange={(event) => setCode(event.target.value)}
+              autoComplete="off"
+            />
           </Field>
         </div>
       )}
@@ -137,7 +168,7 @@ export function IssueForm({
           <Input
             inputMode="numeric"
             value={quantity}
-            onChange={(e) => setQuantity(e.target.value.trim())}
+            onChange={(event) => setQuantity(event.target.value.trim())}
             autoComplete="off"
           />
         </Field>
@@ -150,8 +181,8 @@ export function IssueForm({
           <Input
             type="date"
             value={expiry}
-            min={dateInput(Date.now())}
-            onChange={(e) => setExpiry(e.target.value)}
+            min={toDateInputValue(Date.now())}
+            onChange={(event) => setExpiry(event.target.value)}
           />
         </Field>
       </div>

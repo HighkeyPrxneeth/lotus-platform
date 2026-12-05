@@ -1,3 +1,8 @@
+/**
+ * The side sheet for one imported recall notice (safety authority). It lists the exact lots the
+ * notice matched, each with a link to draft a recall, or explains why nothing matched, and shows
+ * the source record unchanged.
+ */
 import { ShieldPlus } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link } from "react-router";
@@ -5,6 +10,7 @@ import { Button, Callout, Hash, Sheet, SheetContent, StatusPill } from "@/design
 import type { ImportItem, Lot } from "@/lib/api/types";
 import { noticeCodes, noticeTitle, unresolvedReason } from "@/lib/console/notices";
 
+/** One field quoted from the source notice. */
 function Quoted({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div>
@@ -14,7 +20,11 @@ function Quoted({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-function Candidate({ lot, digest }: { lot: Lot; digest: string }) {
+/**
+ * A lot the notice names exactly. Drafting a recall opens the recall form prefilled through the
+ * URL; `noticeDigest` tells that form which notice the recall comes from.
+ */
+function LotCandidate({ lot, noticeDigest }: { lot: Lot; noticeDigest: string }) {
   return (
     <li className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-border p-3">
       <div className="min-w-0">
@@ -31,7 +41,9 @@ function Candidate({ lot, digest }: { lot: Lot; digest: string }) {
         </Button>
       ) : (
         <Button asChild size="sm" leadingIcon={<ShieldPlus aria-hidden />}>
-          <Link to={`/console/recalls?issue=1&notice=${digest}&lot=${encodeURIComponent(lot.id)}`}>
+          <Link
+            to={`/console/recalls?issue=1&notice=${noticeDigest}&lot=${encodeURIComponent(lot.id)}`}
+          >
             Draft a recall
           </Link>
         </Button>
@@ -72,7 +84,7 @@ export function NoticeSheet({
                 </div>
                 <ul className="grid gap-2">
                   {candidates.map((lot) => (
-                    <Candidate key={lot.id} lot={lot} digest={item.sourceDigest} />
+                    <LotCandidate key={lot.id} lot={lot} noticeDigest={item.sourceDigest} />
                   ))}
                 </ul>
                 <p className="mt-2 text-sm text-fg-muted">

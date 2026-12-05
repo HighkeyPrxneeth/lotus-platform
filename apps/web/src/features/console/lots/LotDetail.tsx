@@ -1,3 +1,8 @@
+/**
+ * The side sheet for one of the manufacturer's lots: its key facts, custody trail (which
+ * organizations have held it), this organization's stock, the certificate of analysis and the
+ * printable pack QR code.
+ */
 import { Download } from "lucide-react";
 import { Callout, CustodyTrail, EmptyState, Hash, Section, Sheet, SheetContent } from "@/design";
 import type { Lot, Workspace } from "@/lib/api/types";
@@ -9,11 +14,16 @@ import { LotStatus } from "../supply/LotCell";
 import { BucketList, StockBar } from "../supply/StockBar";
 import { PackLabel } from "./PackLabel";
 
-const row = "flex items-baseline justify-between gap-4 py-1.5";
+/** Classes for one label and value row of the facts list. */
+const factRow = "flex items-baseline justify-between gap-4 py-1.5";
 
+/**
+ * The lot's certificate of analysis. The name and digest come from this user's own document index,
+ * so a certificate someone else uploaded shows a generic name and no digest.
+ */
 function Certificate({ documentId }: { documentId: string }) {
-  const index = useDocumentIndex();
-  const record = index.items.find((item) => item.id === documentId);
+  const documentIndex = useDocumentIndex();
+  const record = documentIndex.items.find((item) => item.id === documentId);
   return (
     <div className="grid gap-2 rounded-md border border-border p-3">
       <div className="min-w-0">
@@ -54,32 +64,7 @@ export function LotDetail({
                 Dispensing is blocked everywhere. Remaining stock can move only as a return.
               </Callout>
             )}
-            <dl className="divide-y divide-border text-base">
-              <div className={row}>
-                <dt className="text-fg-muted">Status</dt>
-                <dd>
-                  <LotStatus lot={lot} />
-                </dd>
-              </div>
-              <div className={row}>
-                <dt className="text-fg-muted">Expiry</dt>
-                <dd className="text-fg">{formatDate(lot.expiry)}</dd>
-              </div>
-              <div className={row}>
-                <dt className="text-fg-muted">Issued</dt>
-                <dd className="text-fg tabular-nums">{formatQuantity(lot.quantity)} units</dd>
-              </div>
-              <div className={row}>
-                <dt className="text-fg-muted">Registered</dt>
-                <dd className="text-fg">{formatDate(lot.registeredAt)}</dd>
-              </div>
-              <div className={row}>
-                <dt className="text-fg-muted">Lot id</dt>
-                <dd className="shrink-0">
-                  <Hash value={lot.id} label="Lot id" />
-                </dd>
-              </div>
-            </dl>
+            <LotFacts lot={lot} />
             <Section title="Custody">
               <CustodyTrail steps={lotCustody(workspace, lot)} />
             </Section>
@@ -109,5 +94,37 @@ export function LotDetail({
         </SheetContent>
       )}
     </Sheet>
+  );
+}
+
+/** Status, expiry, issued units, registration date and id. */
+function LotFacts({ lot }: { lot: Lot }) {
+  return (
+    <dl className="divide-y divide-border text-base">
+      <div className={factRow}>
+        <dt className="text-fg-muted">Status</dt>
+        <dd>
+          <LotStatus lot={lot} />
+        </dd>
+      </div>
+      <div className={factRow}>
+        <dt className="text-fg-muted">Expiry</dt>
+        <dd className="text-fg">{formatDate(lot.expiry)}</dd>
+      </div>
+      <div className={factRow}>
+        <dt className="text-fg-muted">Issued</dt>
+        <dd className="text-fg tabular-nums">{formatQuantity(lot.quantity)} units</dd>
+      </div>
+      <div className={factRow}>
+        <dt className="text-fg-muted">Registered</dt>
+        <dd className="text-fg">{formatDate(lot.registeredAt)}</dd>
+      </div>
+      <div className={factRow}>
+        <dt className="text-fg-muted">Lot id</dt>
+        <dd className="shrink-0">
+          <Hash value={lot.id} label="Lot id" />
+        </dd>
+      </div>
+    </dl>
   );
 }

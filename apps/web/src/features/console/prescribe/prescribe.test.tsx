@@ -1,3 +1,4 @@
+/** Tests for issuing a permit: the one-time handover appears only after the ledger commits. */
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { keccak256 } from "ethers";

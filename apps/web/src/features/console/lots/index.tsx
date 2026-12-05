@@ -1,3 +1,8 @@
+/**
+ * "Products & lots" for manufacturers: every lot this organization registered, with its stock,
+ * expiry and recall status. "Register lot" creates a new lot on the ledger; selecting a row opens
+ * the lot's details.
+ */
 import { Package, PackagePlus, ShieldAlert, Timer, Truck } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Button, DataTable, EmptyState, PageHeader, Stat, type Column } from "@/design";
@@ -11,7 +16,8 @@ import { ExpiryCell, LotCell, LotStatus } from "../supply/LotCell";
 import { LotDetail } from "./LotDetail";
 import { RegisterLotSheet } from "./RegisterLotSheet";
 
-const columns = (workspace: Workspace): Column<Lot>[] => [
+/** The "Registered lots" table. Stock columns show this organization's own stock of each lot. */
+const lotColumns = (workspace: Workspace): Column<Lot>[] => [
   {
     id: "name",
     header: "Medicine",
@@ -59,23 +65,18 @@ export default function LotsSection() {
   const section = useConsoleSection();
   const { data: workspace, isPending } = useWorkspace();
   const [registering, setRegistering] = useState(false);
-  const [selected, setSelected] = useState<string | null>(null);
+  const [selectedLotId, setSelectedLotId] = useState<string | null>(null);
   const [query, setQuery] = useState("");
 
-  const own = useMemo(
+  // Only the lots this organization registered itself.
+  const ownLots = useMemo(
     () => workspace?.lots.filter((lot) => lot.manufacturerId === workspace.user.orgId) ?? [],
     [workspace],
   );
-  const rows = own.filter((lot) => matchesLot(lot, query));
-  const tableColumns = useMemo(() => (workspace ? columns(workspace) : []), [workspace]);
-  const issued = sumUnits(own.map((lot) => lot.quantity));
-  const inTransit = sumUnits(
-    workspace ? own.map((lot) => stockOf(workspace, lot.id)?.inTransit ?? "0") : [],
-  );
-  const soon = own.filter(expiresSoon).length;
-  const recalled = own.filter((lot) => lot.recallId).length;
+  const shownLots = ownLots.filter((lot) => matchesLot(lot, query));
+  const tableColumns = useMemo(() => (workspace ? lotColumns(workspace) : []), [workspace]);
 
-  const register = (
+  const registerButton = (
     <Button leadingIcon={<PackagePlus aria-hidden />} onClick={() => setRegistering(true)}>
       Register lot
     </Button>
@@ -86,62 +87,32 @@ export default function LotsSection() {
       <PageHeader
         title={section?.title ?? "Products & lots"}
         description={section?.description}
-        actions={workspace && own.length > 0 ? register : undefined}
+        actions={workspace && ownLots.length > 0 ? registerButton : undefined}
       />
-      <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Stat
-          loading={isPending}
-          label="Lots registered"
-          value={own.length}
-          hint={`${own.filter((lot) => lotState(lot) === "active").length} active`}
-          icon={<Package aria-hidden />}
-        />
-        <Stat
-          loading={isPending}
-          label="Units issued"
-          value={formatQuantity(issued)}
-          hint={`${formatQuantity(inTransit)} in transit`}
-          icon={<Truck aria-hidden />}
-        />
-        <Stat
-          loading={isPending}
-          label="Expiring soon"
-          value={soon}
-          hint="Within 90 days"
-          tone={soon ? "warning" : "default"}
-          icon={<Timer aria-hidden />}
-        />
-        <Stat
-          loading={isPending}
-          label="Recalled"
-          value={recalled}
-          hint={recalled ? "Stock moves only as a return" : "None of your lots"}
-          tone={recalled ? "danger" : "default"}
-          icon={<ShieldAlert aria-hidden />}
-        />
-      </div>
-      {own.length > 0 && (
+      <LotStats workspace={workspace} ownLots={ownLots} loading={isPending} />
+      {ownLots.length > 0 && (
         <div className="mb-3">
           <FilterInput value={query} onChange={setQuery} label="Filter by medicine, code or lot" />
         </div>
       )}
       <DataTable
         caption="Registered lots"
+        // The table needs at least one column, even while the workspace is still loading.
         columns={tableColumns.length ? tableColumns : [{ id: "x", header: "", cell: () => null }]}
-        rows={rows}
+        rows={shownLots}
         rowKey={(lot) => lot.id}
         loading={isPending}
         initialSort={{ id: "expiry", direction: "asc" }}
-        onRowClick={(lot) => setSelected(lot.id)}
+        onRowClick={(lot) => setSelectedLotId(lot.id)}
         empty={
-          own.length ? (
+          ownLots.length ? (
             <EmptyState title="No lots match" description="Try a different name, code or lot." />
           ) : (
             <EmptyState
               icon={<Package aria-hidden />}
               title="Register your first lot"
               description="A lot needs its product code, lot number, expiry and base units. You can attach the certificate of analysis as you go."
-              action={register}
+              action={registerButton}
             />
           )
         }
@@ -152,15 +123,68 @@ export default function LotsSection() {
             open={registering}
             onOpenChange={setRegistering}
             workspace={workspace}
-            onRegistered={(lot) => setSelected(lot.id)}
+            onRegistered={(lot) => setSelectedLotId(lot.id)}
           />
           <LotDetail
             workspace={workspace}
-            lot={workspace.lots.find((lot) => lot.id === selected) ?? null}
-            onClose={() => setSelected(null)}
+            lot={workspace.lots.find((lot) => lot.id === selectedLotId) ?? null}
+            onClose={() => setSelectedLotId(null)}
           />
         </>
       )}
     </>
+  );
+}
+
+/** The four counts across the top of the page, over this organization's own lots. */
+function LotStats({
+  workspace,
+  ownLots,
+  loading,
+}: {
+  workspace: Workspace | undefined;
+  ownLots: Lot[];
+  loading: boolean;
+}) {
+  const activeCount = ownLots.filter((lot) => lotState(lot) === "active").length;
+  const issued = sumUnits(ownLots.map((lot) => lot.quantity));
+  const inTransit = sumUnits(
+    workspace ? ownLots.map((lot) => stockOf(workspace, lot.id)?.inTransit ?? "0") : [],
+  );
+  const expiringSoon = ownLots.filter(expiresSoon).length;
+  const recalledCount = ownLots.filter((lot) => lot.recallId).length;
+  return (
+    <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <Stat
+        loading={loading}
+        label="Lots registered"
+        value={ownLots.length}
+        hint={`${activeCount} active`}
+        icon={<Package aria-hidden />}
+      />
+      <Stat
+        loading={loading}
+        label="Units issued"
+        value={formatQuantity(issued)}
+        hint={`${formatQuantity(inTransit)} in transit`}
+        icon={<Truck aria-hidden />}
+      />
+      <Stat
+        loading={loading}
+        label="Expiring soon"
+        value={expiringSoon}
+        hint="Within 90 days"
+        tone={expiringSoon ? "warning" : "default"}
+        icon={<Timer aria-hidden />}
+      />
+      <Stat
+        loading={loading}
+        label="Recalled"
+        value={recalledCount}
+        hint={recalledCount ? "Stock moves only as a return" : "None of your lots"}
+        tone={recalledCount ? "danger" : "default"}
+        icon={<ShieldAlert aria-hidden />}
+      />
+    </div>
   );
 }

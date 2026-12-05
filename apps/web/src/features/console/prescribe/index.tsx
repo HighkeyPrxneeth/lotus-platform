@@ -1,3 +1,7 @@
+/**
+ * "Issue a permit" for prescribers: the prescription form on the left, and on the right the
+ * one-time patient handover once a permit is issued (or a placeholder explaining it until then).
+ */
 import { QrCode, ShieldCheck } from "lucide-react";
 import { useState } from "react";
 import { Card, CardBody, CardHeader, EmptyState, PageHeader, Skeleton } from "@/design";
@@ -8,7 +12,8 @@ import { IssueForm } from "./IssueForm";
 
 export default function PrescribeSection() {
   const workspace = useWorkspace();
-  const [issued, setIssued] = useState<PermitCredential | null>(null);
+  // The credential just issued, kept only while its one-time handover is on screen.
+  const [issuedCredential, setIssuedCredential] = useState<PermitCredential | null>(null);
 
   return (
     <>
@@ -26,8 +31,8 @@ export default function PrescribeSection() {
             {workspace.data ? (
               <IssueForm
                 workspace={workspace.data}
-                onIssued={setIssued}
-                handoverOpen={issued !== null}
+                onIssued={setIssuedCredential}
+                handoverOpen={issuedCredential !== null}
               />
             ) : (
               <div className="grid gap-4" aria-busy="true">
@@ -38,23 +43,30 @@ export default function PrescribeSection() {
             )}
           </CardBody>
         </Card>
-        {issued ? (
-          <Handover credential={issued} onDone={() => setIssued(null)} />
+        {issuedCredential ? (
+          <Handover credential={issuedCredential} onDone={() => setIssuedCredential(null)} />
         ) : (
-          <Card className="lg:sticky lg:top-20">
-            <EmptyState
-              icon={<QrCode aria-hidden />}
-              title="The patient handover appears here"
-              description="Issuing a permit creates a QR code and a private link. The patient imports either one into their app before visiting a pharmacy."
-            />
-            <p className="flex items-start gap-2 border-t border-border px-5 py-3 text-sm text-fg-muted">
-              <ShieldCheck className="mt-0.5 size-4 shrink-0 text-accent-text" aria-hidden />
-              Only a keccak-256 commitment of the credential reaches the ledger, so permits can’t be
-              linked to each other or to a person.
-            </p>
-          </Card>
+          <HandoverPlaceholder />
         )}
       </div>
     </>
+  );
+}
+
+/** Explains the handover before any permit is issued. */
+function HandoverPlaceholder() {
+  return (
+    <Card className="lg:sticky lg:top-20">
+      <EmptyState
+        icon={<QrCode aria-hidden />}
+        title="The patient handover appears here"
+        description="Issuing a permit creates a QR code and a private link. The patient imports either one into their app before visiting a pharmacy."
+      />
+      <p className="flex items-start gap-2 border-t border-border px-5 py-3 text-sm text-fg-muted">
+        <ShieldCheck className="mt-0.5 size-4 shrink-0 text-accent-text" aria-hidden />
+        Only a keccak-256 commitment of the credential reaches the ledger, so permits can’t be
+        linked to each other or to a person.
+      </p>
+    </Card>
   );
 }

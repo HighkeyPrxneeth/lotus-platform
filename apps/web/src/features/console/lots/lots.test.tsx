@@ -1,3 +1,7 @@
+/**
+ * Tests for registering a lot: inline validation, duplicate detection, storing and checking the
+ * certificate before the lot is registered, and keeping the form open when the ledger refuses.
+ */
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";

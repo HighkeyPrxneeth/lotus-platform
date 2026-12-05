@@ -1,3 +1,9 @@
+/**
+ * "Stock losses" for manufacturers, distributors and pharmacies: record units that were damaged,
+ * went missing or were destroyed, so every unit stays accounted for. The ledger keeps these as
+ * shrinkage (units that left the stock without being shipped, returned or dispensed), and an
+ * entry can never be edited or removed.
+ */
 import { Lock, PackageX } from "lucide-react";
 import { useMemo, useState } from "react";
 import {
@@ -23,12 +29,13 @@ import { lossEntries, type LossEntry } from "./categories";
 import { RecordLossSheet } from "./RecordLossSheet";
 import { useLossLog } from "./use-loss-log";
 
+/** One row of the "By lot" table: the lot's total shrinkage for this organization. */
 interface LotTotal {
   lotId: string;
   lost: bigint;
 }
 
-const totalColumns = (workspace: Workspace): Column<LotTotal>[] => [
+const lotTotalColumns = (workspace: Workspace): Column<LotTotal>[] => [
   {
     id: "lot",
     header: "Medicine",
@@ -45,7 +52,8 @@ const totalColumns = (workspace: Workspace): Column<LotTotal>[] => [
   },
 ];
 
-const entryColumns = (workspace: Workspace): Column<LossEntry>[] => [
+/** The "Entries" table: one row per loss on the ledger. */
+const lossEntryColumns = (workspace: Workspace): Column<LossEntry>[] => [
   {
     id: "lot",
     header: "Medicine",
@@ -99,9 +107,10 @@ const entryColumns = (workspace: Workspace): Column<LossEntry>[] => [
 export default function LossesSection() {
   const section = useConsoleSection();
   const { data: workspace, isPending } = useWorkspace();
-  const log = useLossLog();
+  const lossLog = useLossLog();
   const [recording, setRecording] = useState(false);
 
+  // A loss can come out of available or quarantined stock, the same lots a return can.
   const lots = workspace ? returnableLots(workspace) : [];
   const totals = useMemo<LotTotal[]>(() => {
     if (!workspace) return [];
@@ -113,14 +122,14 @@ export default function LossesSection() {
     );
   }, [workspace]);
   const entries = useMemo(
-    () => lossEntries(workspace?.adjustments ?? [], log.items),
-    [workspace?.adjustments, log.items],
+    () => lossEntries(workspace?.adjustments ?? [], lossLog.items),
+    [workspace?.adjustments, lossLog.items],
   );
-  const lost = totals.reduce((sum, row) => sum + row.lost, 0n);
-  const totalTable = useMemo(() => (workspace ? totalColumns(workspace) : []), [workspace]);
-  const entryTable = useMemo(() => (workspace ? entryColumns(workspace) : []), [workspace]);
+  const totalLost = totals.reduce((sum, row) => sum + row.lost, 0n);
+  const totalsColumns = useMemo(() => (workspace ? lotTotalColumns(workspace) : []), [workspace]);
+  const entriesColumns = useMemo(() => (workspace ? lossEntryColumns(workspace) : []), [workspace]);
 
-  const record = (
+  const recordButton = (
     <Button
       leadingIcon={<PackageX aria-hidden />}
       disabled={!lots.length}
@@ -132,23 +141,17 @@ export default function LossesSection() {
 
   return (
     <>
-      <PageHeader title={section?.title} description={section?.description} actions={record} />
-      <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-3">
-        <Stat
-          loading={isPending}
-          label="Units written off"
-          value={formatQuantity(lost)}
-          tone={lost ? "danger" : "default"}
-          icon={<PackageX aria-hidden />}
-        />
-        <Stat loading={isPending} label="Lots affected" value={totals.length} />
-        <Stat
-          loading={isPending}
-          className="col-span-2 lg:col-span-1"
-          label="Ledger entries"
-          value={entries.length}
-        />
-      </div>
+      <PageHeader
+        title={section?.title}
+        description={section?.description}
+        actions={recordButton}
+      />
+      <LossStats
+        loading={isPending}
+        totalLost={totalLost}
+        lotsAffected={totals.length}
+        entryCount={entries.length}
+      />
       <Callout
         tone="neutral"
         icon={<Lock aria-hidden />}
@@ -161,7 +164,10 @@ export default function LossesSection() {
       <Section title="By lot" description="Ledger totals for your organization.">
         <DataTable
           caption="Losses by lot"
-          columns={totalTable.length ? totalTable : [{ id: "x", header: "", cell: () => null }]}
+          // The table needs at least one column, even while the workspace is still loading.
+          columns={
+            totalsColumns.length ? totalsColumns : [{ id: "x", header: "", cell: () => null }]
+          }
           rows={totals}
           rowKey={(row) => row.lotId}
           loading={isPending}
@@ -183,7 +189,9 @@ export default function LossesSection() {
         <Section title="Entries" description="Every loss on the ledger, with reason and evidence.">
           <DataTable
             caption="Loss entries"
-            columns={entryTable.length ? entryTable : [{ id: "x", header: "", cell: () => null }]}
+            columns={
+              entriesColumns.length ? entriesColumns : [{ id: "x", header: "", cell: () => null }]
+            }
             rows={entries}
             rowKey={(entry) => entry.id}
             initialSort={{ id: "at", direction: "desc" }}
@@ -192,5 +200,37 @@ export default function LossesSection() {
       )}
       <RecordLossSheet open={recording} onOpenChange={setRecording} lots={lots} />
     </>
+  );
+}
+
+/** The three counts across the top of the page. */
+function LossStats({
+  loading,
+  totalLost,
+  lotsAffected,
+  entryCount,
+}: {
+  loading: boolean;
+  totalLost: bigint;
+  lotsAffected: number;
+  entryCount: number;
+}) {
+  return (
+    <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-3">
+      <Stat
+        loading={loading}
+        label="Units written off"
+        value={formatQuantity(totalLost)}
+        tone={totalLost ? "danger" : "default"}
+        icon={<PackageX aria-hidden />}
+      />
+      <Stat loading={loading} label="Lots affected" value={lotsAffected} />
+      <Stat
+        loading={loading}
+        className="col-span-2 lg:col-span-1"
+        label="Ledger entries"
+        value={entryCount}
+      />
+    </div>
   );
 }

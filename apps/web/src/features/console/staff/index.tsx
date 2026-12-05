@@ -1,3 +1,7 @@
+/**
+ * "Staff access" for the network operator: every staff account with its role, organization and
+ * status, invitations still waiting to be accepted, and the sheets to invite or revoke someone.
+ */
 import { MailX, UserPlus, Users } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router";
@@ -18,35 +22,36 @@ import { roleName } from "@/lib/roles";
 import { InviteSheet } from "./InviteSheet";
 import { RevokeDialog } from "./RevokeDialog";
 
-function columnsFor(workspace: Workspace, onRevoke: (actor: Actor) => void): Column<Actor>[] {
-  const organization = (actor: Actor) =>
-    workspace.organizations.find((o) => o.id === actor.orgId)?.name ?? "Consortium";
+function staffColumns(workspace: Workspace, onRevoke: (actor: Actor) => void): Column<Actor>[] {
+  // Staff with no organization run the network itself, so they belong to the consortium as a whole.
+  const organizationName = (actor: Actor) =>
+    workspace.organizations.find((org) => org.id === actor.orgId)?.name ?? "Consortium";
   return [
     {
       id: "name",
       header: "Name",
       primary: true,
-      sortValue: (a) => a.name,
-      cell: (a) => <span className="font-medium text-fg">{a.name}</span>,
+      sortValue: (actor) => actor.name,
+      cell: (actor) => <span className="font-medium text-fg">{actor.name}</span>,
     },
     {
       id: "role",
       header: "Role",
-      sortValue: (a) => roleName(a.role),
-      cell: (a) => roleName(a.role),
+      sortValue: (actor) => roleName(actor.role),
+      cell: (actor) => roleName(actor.role),
     },
     {
       id: "organization",
       header: "Organization",
-      sortValue: organization,
-      cell: organization,
+      sortValue: organizationName,
+      cell: organizationName,
     },
     {
       id: "status",
       header: "Status",
-      sortValue: (a) => (a.active ? 0 : 1),
-      cell: (a) =>
-        a.active ? (
+      sortValue: (actor) => (actor.active ? 0 : 1),
+      cell: (actor) =>
+        actor.active ? (
           <StatusPill tone="success">Active</StatusPill>
         ) : (
           <StatusPill tone="danger">Revoked</StatusPill>
@@ -56,9 +61,10 @@ function columnsFor(workspace: Workspace, onRevoke: (actor: Actor) => void): Col
       id: "action",
       header: <span className="sr-only">Action</span>,
       align: "right",
-      cell: (a) =>
-        a.active && a.id !== workspace.user.id ? (
-          <Button size="sm" variant="ghost" onClick={() => onRevoke(a)}>
+      // Only active accounts can be revoked, and never your own.
+      cell: (actor) =>
+        actor.active && actor.id !== workspace.user.id ? (
+          <Button size="sm" variant="ghost" onClick={() => onRevoke(actor)}>
             Revoke
           </Button>
         ) : null,
@@ -88,31 +94,38 @@ const invitationColumns = (organizations: Organization[]): Column<PendingInvitat
 ];
 
 export default function StaffSection() {
-  const workspace = useWorkspace();
-  const data = workspace.data;
-  const pending = useInvitations(data?.user.role === "operator");
-  const [params, setParams] = useSearchParams();
+  const workspaceQuery = useWorkspace();
+  const workspace = workspaceQuery.data;
+  // Invitations are loaded only for the operator, so the request waits until the role is known.
+  const pendingInvitations = useInvitations(workspace?.user.role === "operator");
+  const [searchParams, setSearchParams] = useSearchParams();
   const [inviting, setInviting] = useState(false);
-  const [inviteOrg, setInviteOrg] = useState("");
+  const [inviteOrgId, setInviteOrgId] = useState("");
+  // The invite sheet's key: raised for each new invitation so the form starts empty.
   const [inviteKey, setInviteKey] = useState(0);
   const [revoking, setRevoking] = useState<Actor | null>(null);
 
   const startInvite = (orgId = "") => {
-    setInviteOrg(orgId);
+    setInviteOrgId(orgId);
     setInviteKey((key) => key + 1);
     setInviting(true);
   };
 
-  const linkedOrg = params.get("org");
+  // A link from the Organizations screen (?org=) opens the sheet for that organization, then the
+  // URL is cleared so a reload doesn't open it again.
+  const linkedOrgId = searchParams.get("org");
   useEffect(() => {
-    if (!linkedOrg) return;
-    setInviteOrg(linkedOrg);
+    if (!linkedOrgId) return;
+    setInviteOrgId(linkedOrgId);
     setInviteKey((key) => key + 1);
     setInviting(true);
-    setParams({}, { replace: true });
-  }, [linkedOrg, setParams]);
+    setSearchParams({}, { replace: true });
+  }, [linkedOrgId, setSearchParams]);
 
-  const columns = useMemo(() => (data ? columnsFor(data, setRevoking) : []), [data]);
+  const columns = useMemo(
+    () => (workspace ? staffColumns(workspace, setRevoking) : []),
+    [workspace],
+  );
 
   return (
     <>
@@ -137,9 +150,9 @@ export default function StaffSection() {
       <DataTable
         caption="Staff accounts"
         columns={columns}
-        rows={data?.actors}
+        rows={workspace?.actors}
         rowKey={(actor) => actor.id}
-        loading={workspace.isPending}
+        loading={workspaceQuery.isPending}
         initialSort={{ id: "name", direction: "asc" }}
         empty={
           <EmptyState
@@ -149,7 +162,7 @@ export default function StaffSection() {
           />
         }
       />
-      {pending.data && pending.data.length > 0 && (
+      {pendingInvitations.data && pendingInvitations.data.length > 0 && (
         <Section
           title="Invitations waiting"
           description="Each link works once and can’t be shown again, because only its hash is kept."
@@ -157,8 +170,8 @@ export default function StaffSection() {
         >
           <DataTable
             caption="Invitations waiting to be accepted"
-            columns={invitationColumns(data?.organizations ?? [])}
-            rows={pending.data}
+            columns={invitationColumns(workspace?.organizations ?? [])}
+            rows={pendingInvitations.data}
             rowKey={(invitation) => invitation.email}
           />
         </Section>
@@ -167,8 +180,8 @@ export default function StaffSection() {
         key={inviteKey}
         open={inviting}
         onOpenChange={setInviting}
-        organizations={data?.organizations ?? []}
-        initialOrgId={inviteOrg}
+        organizations={workspace?.organizations ?? []}
+        initialOrgId={inviteOrgId}
       />
       <RevokeDialog actor={revoking} onClose={() => setRevoking(null)} />
     </>

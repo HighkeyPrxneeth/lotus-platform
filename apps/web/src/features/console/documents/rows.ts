@@ -1,3 +1,7 @@
+/**
+ * Builds the rows of the Documents screen (manufacturer, distributor, pharmacy) by joining the
+ * documents referenced by lots, shipments and recalls with the files this user stored directly.
+ */
 import type { DocumentRecord, Workspace } from "@/lib/api/types";
 import { formatDateMs } from "@/lib/format";
 import type { IndexedDocument } from "@/lib/console/use-documents";
@@ -15,12 +19,13 @@ export interface DocumentRow {
  * and CID, and lots, shipments and recalls say what it belongs to.
  */
 export function documentRows(workspace: Workspace, index: IndexedDocument[]): DocumentRow[] {
+  // Keyed by document id, so a file referenced twice is listed once, under its first mention.
   const rows = new Map<string, DocumentRow>();
-  const stored = [...workspace.documents, ...index];
-  const record = (id: string) => stored.find((item) => item.id === id);
+  const knownRecords = [...workspace.documents, ...index];
+  const recordOf = (id: string) => knownRecords.find((item) => item.id === id);
   const add = (id: string | null, title: string, subject: string) => {
     if (!id || rows.has(id)) return;
-    rows.set(id, { id, title: record(id)?.name ?? title, subject, record: record(id) });
+    rows.set(id, { id, title: recordOf(id)?.name ?? title, subject, record: recordOf(id) });
   };
   const lotName = (id: string) => {
     const lot = workspace.lots.find((item) => item.id === id);
@@ -29,7 +34,9 @@ export function documentRows(workspace: Workspace, index: IndexedDocument[]): Do
   // The lot list is network-wide, but a certificate only matters to the lots this org handles.
   const { orgId, role } = workspace.user;
   const overseesAll = role === "regulator" || role === "auditor";
-  const handled = new Set(workspace.stocks.filter((s) => s.orgId === orgId).map((s) => s.lotId));
+  const handled = new Set(
+    workspace.stocks.filter((stock) => stock.orgId === orgId).map((stock) => stock.lotId),
+  );
   for (const lot of workspace.lots)
     if (overseesAll || lot.manufacturerId === orgId || handled.has(lot.id))
       add(lot.documentId, "Certificate of analysis", lotName(lot.id));

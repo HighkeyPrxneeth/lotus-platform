@@ -1,8 +1,14 @@
+/**
+ * A recall's "Affected stock" card: units dispensed versus not, and the number of dispense records
+ * frozen when the recall was issued. Units and records measure different things, and neither
+ * counts people.
+ */
 import { Card, CardBody, CardHeader } from "@/design";
 import type { Lot, Recall } from "@/lib/api/types";
 import { formatQuantity } from "@/lib/format";
 import { affectedStock } from "@/lib/console/recall-records";
 
+/** One labeled number with a hint underneath. */
 function Figure({ label, value, hint }: { label: string; value: string; hint: string }) {
   return (
     <div className="min-w-0">
@@ -15,7 +21,8 @@ function Figure({ label, value, hint }: { label: string; value: string; hint: st
 
 export function AffectedStockCard({ lot, recall }: { lot: Lot; recall: Recall }) {
   const stock = affectedStock(lot, recall);
-  const dispensedShare =
+  // Percent to one decimal place, worked out in bigint so very large quantities stay exact.
+  const dispensedPercent =
     stock.registered > 0n ? Number((stock.dispensed * 1000n) / stock.registered) / 10 : 0;
 
   return (
@@ -48,7 +55,7 @@ export function AffectedStockCard({ lot, recall }: { lot: Lot; recall: Recall })
           aria-label={`${formatQuantity(stock.dispensed)} of ${formatQuantity(stock.registered)} registered units dispensed`}
         >
           {stock.dispensed > 0n && (
-            <div className="rounded-l-sm bg-accent" style={{ width: `${dispensedShare}%` }} />
+            <div className="rounded-l-sm bg-accent" style={{ width: `${dispensedPercent}%` }} />
           )}
           <div className="min-w-1 flex-1 rounded-r-sm bg-surface-3" />
         </div>

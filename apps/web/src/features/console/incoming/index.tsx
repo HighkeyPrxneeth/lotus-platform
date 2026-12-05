@@ -1,3 +1,8 @@
+/**
+ * "Incoming stock" for distributors and pharmacies: shipments sent to this organization wait here
+ * until someone accepts or rejects them, because custody (who is responsible for the units) only
+ * changes hands on acceptance. Decided shipments stay listed below.
+ */
 import { ArrowDownToLine, Check, Inbox, X } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Button, Callout, DataTable, EmptyState, PageHeader, Section, type Column } from "@/design";
@@ -9,6 +14,7 @@ import { lotById, lotState } from "@/lib/console/supply";
 import { DecisionDialog, type Decision } from "../supply/DecisionDialog";
 import { ShipmentList, shipmentColumns } from "../supply/ShipmentList";
 
+/** The shared shipment columns (without status, since all are pending) plus Accept and Reject. */
 function waitingColumns(
   workspace: Workspace,
   decide: (decision: Decision) => void,
@@ -53,27 +59,29 @@ export default function IncomingSection() {
   const inbound = useMemo(
     () =>
       workspace?.shipments.filter(
-        (s) => s.toOrgId === workspace.user.orgId && s.kind === "shipment",
+        (shipment) => shipment.toOrgId === workspace.user.orgId && shipment.kind === "shipment",
       ) ?? [],
     [workspace],
   );
-  const waiting = inbound.filter((s) => s.status === "pending");
-  const resolved = inbound.filter((s) => s.status !== "pending");
+  const waiting = inbound.filter((shipment) => shipment.status === "pending");
+  const resolved = inbound.filter((shipment) => shipment.status !== "pending");
   const columns = useMemo(
     () => (workspace ? waitingColumns(workspace, setDecision) : []),
     [workspace],
   );
-  const blocked =
+  // Waiting shipments of a recalled or expired lot. Accepting one sends it to quarantine (held
+  // aside: it can't be sold or shipped on, only returned or written off).
+  const unsafeWaitingCount =
     workspace &&
-    waiting.filter((s) => {
-      const lot = lotById(workspace, s.lotId);
+    waiting.filter((shipment) => {
+      const lot = lotById(workspace, shipment.lotId);
       return lot && lotState(lot) !== "active";
     }).length;
 
   return (
     <>
       <PageHeader title={section?.title} description={section?.description} />
-      {Boolean(blocked) && (
+      {Boolean(unsafeWaitingCount) && (
         <Callout tone="warning" title="Recalled or expired stock is on its way" className="mb-4">
           Accepting it puts the units straight into quarantine, where they can only be returned or
           written off. You can also reject it.
@@ -85,9 +93,10 @@ export default function IncomingSection() {
       >
         <DataTable
           caption="Shipments waiting for a decision"
+          // The table needs at least one column, even while the workspace is still loading.
           columns={columns.length ? columns : [{ id: "x", header: "", cell: () => null }]}
           rows={waiting}
-          rowKey={(s) => s.id}
+          rowKey={(shipment) => shipment.id}
           loading={isPending}
           skeletonRows={2}
           initialSort={{ id: "sent", direction: "asc" }}

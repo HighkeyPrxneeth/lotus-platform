@@ -1,3 +1,9 @@
+/**
+ * The Inventory screen for manufacturers, distributors and pharmacies (their own stock) and for
+ * auditors (every organization's stock). Each lot's units are split into stock buckets: separate
+ * counts for available, in transit, quarantined, dispensed, returned and lost ("shrinkage") units,
+ * so every unit is always in exactly one place.
+ */
 import { Boxes, ShieldOff } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Link } from "react-router";
@@ -13,7 +19,7 @@ import {
 } from "@/design";
 import { useConsoleSection } from "@/app/console/useConsoleSection";
 import { useWorkspace } from "@/lib/api/queries";
-import type { Stock, Workspace } from "@/lib/api/types";
+import type { Role, Stock, Workspace } from "@/lib/api/types";
 import { formatQuantity } from "@/lib/format";
 import {
   BUCKETS,
@@ -29,6 +35,7 @@ import { LotCell, LotStatus } from "../supply/LotCell";
 import { BucketLegend, StockBar } from "../supply/StockBar";
 import { QuarantineDialog } from "./QuarantineDialog";
 
+/** A right-aligned number column for one stock bucket. Zero is shown faintly. */
 const bucketColumn = (key: BucketKey, header: string): Column<Stock> => ({
   id: key,
   header,
@@ -42,7 +49,45 @@ const bucketColumn = (key: BucketKey, header: string): Column<Stock> => ({
   },
 });
 
-function columns(
+/** Auditors see every organization's stock, so they get a column saying whose it is. */
+const organizationColumn = (workspace: Workspace): Column<Stock> => ({
+  id: "org",
+  header: "Organization",
+  sortValue: (stock: Stock) => orgName(workspace, stock.orgId),
+  cell: (stock: Stock) => orgName(workspace, stock.orgId),
+});
+
+/**
+ * A button to move available units into quarantine (held aside: they can't be shipped or
+ * dispensed, only returned or written off). Only for the organization's own stock.
+ */
+const quarantineColumn = (
+  workspace: Workspace,
+  onQuarantine: (held: HeldLot) => void,
+): Column<Stock> => ({
+  id: "actions",
+  header: <span className="sr-only">Actions</span>,
+  align: "right" as const,
+  cell: (stock: Stock) => {
+    const lot = lotById(workspace, stock.lotId);
+    if (!lot || bucketValues(stock).available === 0n) return null;
+    return (
+      <IconButton
+        size="sm"
+        variant="secondary"
+        icon={<ShieldOff aria-hidden />}
+        label={`Quarantine ${lot.name} lot ${lot.lotNumber}`}
+        onClick={() => onQuarantine({ lot, stock })}
+      />
+    );
+  },
+});
+
+/**
+ * The table's columns. `oversight` is the auditor's read-only view of every organization: it adds
+ * the organization column and drops the quarantine action.
+ */
+function stockColumns(
   workspace: Workspace,
   oversight: boolean,
   onQuarantine: (held: HeldLot) => void,
@@ -63,16 +108,7 @@ function columns(
         );
       },
     },
-    ...(oversight
-      ? [
-          {
-            id: "org",
-            header: "Organization",
-            sortValue: (stock: Stock) => orgName(workspace, stock.orgId),
-            cell: (stock: Stock) => orgName(workspace, stock.orgId),
-          },
-        ]
-      : []),
+    ...(oversight ? [organizationColumn(workspace)] : []),
     {
       id: "bar",
       header: "Split",
@@ -80,35 +116,21 @@ function columns(
       cell: (stock) => <StockBar stock={stock} className="ml-auto w-20 sm:ml-0" />,
     },
     ...BUCKETS.map((bucket) => bucketColumn(bucket.key, bucket.label)),
-    ...(oversight
-      ? []
-      : [
-          {
-            id: "actions",
-            header: <span className="sr-only">Actions</span>,
-            align: "right" as const,
-            cell: (stock: Stock) => {
-              const lot = lotById(workspace, stock.lotId);
-              if (!lot || bucketValues(stock).available === 0n) return null;
-              return (
-                <IconButton
-                  size="sm"
-                  variant="secondary"
-                  icon={<ShieldOff aria-hidden />}
-                  label={`Quarantine ${lot.name} lot ${lot.lotNumber}`}
-                  onClick={() => onQuarantine({ lot, stock })}
-                />
-              );
-            },
-          },
-        ]),
+    ...(oversight ? [] : [quarantineColumn(workspace, onQuarantine)]),
   ];
+}
+
+/** Any quarantined units are a warning and any lost units are a danger; the rest stay plain. */
+function bucketTone(key: BucketKey, total: bigint) {
+  if (key === "quarantine" && total > 0n) return "warning";
+  if (key === "shrinkage" && total > 0n) return "danger";
+  return "default";
 }
 
 export default function InventorySection() {
   const section = useConsoleSection();
   const { data: workspace, isPending } = useWorkspace();
-  const [query, setQuery] = useState("");
+  const [filterText, setFilterText] = useState("");
   const [quarantining, setQuarantining] = useState<HeldLot | null>(null);
   const oversight = workspace?.user.role === "auditor";
 
@@ -122,10 +144,10 @@ export default function InventorySection() {
     );
   }, [workspace, oversight]);
   const rows = workspace
-    ? stocks.filter((stock) => matchesLot(lotById(workspace, stock.lotId), query))
+    ? stocks.filter((stock) => matchesLot(lotById(workspace, stock.lotId), filterText))
     : [];
   const tableColumns = useMemo(
-    () => (workspace ? columns(workspace, oversight, setQuarantining) : []),
+    () => (workspace ? stockColumns(workspace, oversight, setQuarantining) : []),
     [workspace, oversight],
   );
   const total = (key: BucketKey) =>
@@ -141,26 +163,25 @@ export default function InventorySection() {
             loading={isPending}
             label={bucket.label}
             value={formatQuantity(total(bucket.key))}
-            tone={
-              bucket.key === "quarantine" && total("quarantine") > 0n
-                ? "warning"
-                : bucket.key === "shrinkage" && total("shrinkage") > 0n
-                  ? "danger"
-                  : "default"
-            }
+            tone={bucketTone(bucket.key, total(bucket.key))}
           />
         ))}
       </div>
       <Section>
         {stocks.length > 0 && (
           <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-            <FilterInput value={query} onChange={setQuery} label="Filter by medicine or lot" />
+            <FilterInput
+              value={filterText}
+              onChange={setFilterText}
+              label="Filter by medicine or lot"
+            />
             <BucketLegend />
           </div>
         )}
         <DataTable
-        compact
+          compact
           caption="Stock by lot"
+          // The table needs at least one column, even while the workspace is still loading.
           columns={tableColumns.length ? tableColumns : [{ id: "x", header: "", cell: () => null }]}
           rows={rows}
           rowKey={(stock) => `${stock.lotId}:${stock.orgId}`}
@@ -169,27 +190,34 @@ export default function InventorySection() {
             stocks.length ? (
               <EmptyState title="No lots match" description="Try another name, code or lot." />
             ) : (
-              <EmptyState
-                icon={<Boxes aria-hidden />}
-                title="No stock on record"
-                description={
-                  oversight
-                    ? "Stock appears here once a manufacturer registers a lot."
-                    : "Stock is counted only after your organization accepts custody of it."
-                }
-                action={
-                  oversight || workspace?.user.role === "manufacturer" ? undefined : (
-                    <Link to="/console/incoming" className={buttonClasses("primary")}>
-                      Open incoming
-                    </Link>
-                  )
-                }
-              />
+              <NoStock oversight={oversight} role={workspace?.user.role} />
             )
           }
         />
       </Section>
       <QuarantineDialog held={quarantining} onClose={() => setQuarantining(null)} />
     </>
+  );
+}
+
+/** The empty table. Manufacturers create stock by registering lots, so only others get a link. */
+function NoStock({ oversight, role }: { oversight: boolean; role: Role | undefined }) {
+  return (
+    <EmptyState
+      icon={<Boxes aria-hidden />}
+      title="No stock on record"
+      description={
+        oversight
+          ? "Stock appears here once a manufacturer registers a lot."
+          : "Stock is counted only after your organization accepts custody of it."
+      }
+      action={
+        oversight || role === "manufacturer" ? undefined : (
+          <Link to="/console/incoming" className={buttonClasses("primary")}>
+            Open incoming
+          </Link>
+        )
+      }
+    />
   );
 }

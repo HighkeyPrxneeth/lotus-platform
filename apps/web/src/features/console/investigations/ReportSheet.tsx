@@ -1,3 +1,8 @@
+/**
+ * The side sheet for one anonymous side-effect report (safety authority). The patient's text was
+ * encrypted so only the safety authority can read it; opening the sheet asks the server to
+ * decrypt it, and the server checks it against the digest recorded on the ledger.
+ */
 import { LockOpen } from "lucide-react";
 import { Callout, Hash, Sheet, SheetContent, Skeleton } from "@/design";
 import { errorMessage } from "@/lib/api/client";
@@ -6,6 +11,7 @@ import type { Lot, Report } from "@/lib/api/types";
 import { formatDateTimeMs } from "@/lib/format";
 import { SeverityMeter } from "../shared/SeverityMeter";
 
+/** The decrypted text, loaded only when the sheet opens. */
 function Narrative({ reportId }: { reportId: string }) {
   const narrative = useReport(reportId);
   if (narrative.isPending)

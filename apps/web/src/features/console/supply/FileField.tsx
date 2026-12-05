@@ -1,3 +1,8 @@
+/**
+ * A form field for attaching one document (up to 5 MB). Once a file is chosen it shows the file's
+ * SHA-256 digest, computed in the browser, so the user can see the fingerprint that will be
+ * recorded.
+ */
 import { Check, FileUp, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Field, Hash, IconButton, useFieldControl } from "@/design";
@@ -12,6 +17,7 @@ interface FileFieldProps {
   accept?: string;
 }
 
+/** The "Choose a file" box, with the real file input hidden inside it. */
 function Picker({ onChange, accept }: Pick<FileFieldProps, "onChange" | "accept">) {
   const field = useFieldControl();
   return (
@@ -29,6 +35,7 @@ function Picker({ onChange, accept }: Pick<FileFieldProps, "onChange" | "accept"
         className="sr-only"
         onChange={(event) => {
           onChange(event.target.files?.[0] ?? null);
+          // Cleared so choosing the same file again still counts as a change.
           event.target.value = "";
         }}
       />
@@ -44,13 +51,16 @@ export function FileField({ label, hint, file, onChange, accept }: FileFieldProp
   useEffect(() => {
     setDigest(null);
     if (!file) return;
-    let current = true;
+    // If another file is chosen before hashing finishes, this result is dropped.
+    let stillCurrent = true;
     file
       .arrayBuffer()
       .then(sha256Hex)
-      .then((value) => current && setDigest(value));
+      .then((value) => {
+        if (stillCurrent) setDigest(value);
+      });
     return () => {
-      current = false;
+      stillCurrent = false;
     };
   }, [file]);
 

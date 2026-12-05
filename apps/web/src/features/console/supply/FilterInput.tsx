@@ -1,3 +1,4 @@
+/** The search box above lot and stock tables, and the matching rule it uses. */
 import { Search } from "lucide-react";
 import { Input } from "@/design";
 
@@ -25,12 +26,18 @@ export function FilterInput({
   );
 }
 
+/**
+ * True when the search is empty, or appears (ignoring case) in the lot's medicine name, product
+ * code or lot number. An unknown lot matches only an empty search.
+ */
 export const matchesLot = (
   lot: { name: string; code: string; lotNumber: string } | undefined,
   query: string,
 ) => {
-  const needle = query.trim().toLowerCase();
-  if (!needle) return true;
+  const searchText = query.trim().toLowerCase();
+  if (!searchText) return true;
   if (!lot) return false;
-  return [lot.name, lot.code, lot.lotNumber].some((part) => part.toLowerCase().includes(needle));
+  return [lot.name, lot.code, lot.lotNumber].some((part) =>
+    part.toLowerCase().includes(searchText),
+  );
 };

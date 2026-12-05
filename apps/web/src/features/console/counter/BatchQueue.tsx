@@ -1,3 +1,7 @@
+/**
+ * The pharmacy counter's batch queue card: the fills waiting to be committed together, a button
+ * to submit them as one all-or-nothing batch, and which item stopped the batch if it failed.
+ */
 import { Layers, Send, Trash2 } from "lucide-react";
 import {
   Button,
@@ -40,8 +44,8 @@ export function BatchQueue({
   onClear,
   onSubmit,
 }: BatchQueueProps) {
-  const failed = error?.item ? queue[error.item - 1] : undefined;
-  const failedLot = failed && lotById(workspace, failed.lotId);
+  const failedFill = error?.item ? queue[error.item - 1] : undefined;
+  const failedLot = failedFill && lotById(workspace, failedFill.lotId);
   return (
     <Card>
       <CardHeader
@@ -59,45 +63,17 @@ export function BatchQueue({
           />
         ) : (
           <ol className="grid gap-1.5" aria-label="Queued fills">
-            {queue.map((fill, index) => {
-              const lot = lotById(workspace, fill.lotId);
-              const bad = error?.item === index + 1;
-              return (
-                <li
-                  key={fill.key}
-                  data-failed={bad || undefined}
-                  className={cn(
-                    "flex items-center gap-2.5 rounded-md border px-2.5 py-2",
-                    bad ? "border-danger/50 bg-danger-soft" : "border-border",
-                  )}
-                >
-                  <span
-                    className={cn(
-                      "flex size-5 shrink-0 items-center justify-center rounded-full text-xs font-semibold tabular-nums",
-                      bad ? "bg-danger-solid text-white" : "bg-surface-2 text-fg-muted",
-                    )}
-                  >
-                    {index + 1}
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <div className="truncate text-base font-medium text-fg">
-                      {lot?.name ?? "Unknown lot"}
-                    </div>
-                    <div className="flex items-center gap-1.5 text-sm text-fg-subtle tabular-nums">
-                      {formatQuantity(fill.quantity)} units ·
-                      <Hash value={fill.permitId} label="Prescription id" head={6} tail={4} />
-                    </div>
-                  </div>
-                  <IconButton
-                    label={`Remove item ${index + 1}`}
-                    size="sm"
-                    icon={<Trash2 aria-hidden />}
-                    disabled={submitting}
-                    onClick={() => onRemove(fill.key)}
-                  />
-                </li>
-              );
-            })}
+            {queue.map((fill, index) => (
+              <QueuedFillRow
+                key={fill.key}
+                workspace={workspace}
+                fill={fill}
+                position={index + 1}
+                failed={error?.item === index + 1}
+                submitting={submitting}
+                onRemove={onRemove}
+              />
+            ))}
           </ol>
         )}
         {error && (
@@ -129,5 +105,56 @@ export function BatchQueue({
         </p>
       </CardBody>
     </Card>
+  );
+}
+
+/** One queued fill, numbered from 1 and painted red when it is the one that stopped the batch. */
+function QueuedFillRow({
+  workspace,
+  fill,
+  position,
+  failed,
+  submitting,
+  onRemove,
+}: {
+  workspace: Workspace;
+  fill: QueuedFill;
+  position: number;
+  failed: boolean;
+  submitting: boolean;
+  onRemove: (key: string) => void;
+}) {
+  const lot = lotById(workspace, fill.lotId);
+  return (
+    <li
+      data-failed={failed || undefined}
+      className={cn(
+        "flex items-center gap-2.5 rounded-md border px-2.5 py-2",
+        failed ? "border-danger/50 bg-danger-soft" : "border-border",
+      )}
+    >
+      <span
+        className={cn(
+          "flex size-5 shrink-0 items-center justify-center rounded-full text-xs font-semibold tabular-nums",
+          failed ? "bg-danger-solid text-white" : "bg-surface-2 text-fg-muted",
+        )}
+      >
+        {position}
+      </span>
+      <div className="min-w-0 flex-1">
+        <div className="truncate text-base font-medium text-fg">{lot?.name ?? "Unknown lot"}</div>
+        <div className="flex items-center gap-1.5 text-sm text-fg-subtle tabular-nums">
+          {formatQuantity(fill.quantity)} units ·
+          <Hash value={fill.permitId} label="Prescription id" head={6} tail={4} />
+        </div>
+      </div>
+      <IconButton
+        label={`Remove item ${position}`}
+        size="sm"
+        icon={<Trash2 aria-hidden />}
+        disabled={submitting}
+        onClick={() => onRemove(fill.key)}
+      />
+    </li>
   );
 }
