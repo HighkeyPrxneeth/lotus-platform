@@ -141,7 +141,7 @@ export const sections: ConsoleSection[] = [
     label: "Counter",
     title: "Dispensing counter",
     description:
-      "Scan or choose the pack, then scan the patient’s code. Hand over only after a committed receipt.",
+      "Scan the patient’s code, then scan or choose the pack. Hand over only after a committed receipt.",
     icon: <ScanLine />,
     group: "Operations",
     roles: ["pharmacy"],

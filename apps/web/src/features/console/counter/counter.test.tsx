@@ -223,3 +223,12 @@ describe("Dispensing counter", () => {
     expect(calls.filter((call) => call.method === "PUT")).toHaveLength(0);
   });
 });
+
+describe("counter page description", () => {
+  it("names the steps in the order the screen asks for them: patient code, then pack", async () => {
+    const { sections } = await import("@/app/console/sections");
+    const description = sections.find((section) => section.id === "counter")!.description;
+    expect(description.indexOf("patient’s code")).toBeGreaterThanOrEqual(0);
+    expect(description.indexOf("patient’s code")).toBeLessThan(description.indexOf("pack"));
+  });
+});
