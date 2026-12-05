@@ -65,7 +65,13 @@ rm -f "$BUILD/lotus_0000.zkey"
 cp "$BUILD/lotus_membership_js/lotus_membership.wasm" "$BUILD/lotus_final.zkey" "$ARTIFACTS/"
 $SNARKJS zkey export verificationkey "$ARTIFACTS/lotus_final.zkey" "$ARTIFACTS/verification_key.json"
 
-# The patient PWA serves the prover files itself so proofs work offline.
-mkdir -p "$WEB_ZK"
-cp "$ARTIFACTS/lotus_membership.wasm" "$ARTIFACTS/lotus_final.zkey" "$ARTIFACTS/verification_key.json" "$WEB_ZK/"
-echo "Done. Artifacts: $ARTIFACTS (copied to $WEB_ZK)"
+# The patient PWA serves the prover files itself so proofs work offline. In the repository
+# apps/web/public/zk is a symlink to the artifacts folder, so the files are already there; copying
+# them onto themselves would fail. They are copied only when the web folder is a separate one.
+if [ "$(cd "$WEB_ZK" 2>/dev/null && pwd -P)" = "$(cd "$ARTIFACTS" && pwd -P)" ]; then
+  echo "Done. Artifacts: $ARTIFACTS (the web app links to them)"
+else
+  mkdir -p "$WEB_ZK"
+  cp "$ARTIFACTS/lotus_membership.wasm" "$ARTIFACTS/lotus_final.zkey" "$ARTIFACTS/verification_key.json" "$WEB_ZK/"
+  echo "Done. Artifacts: $ARTIFACTS (copied to $WEB_ZK)"
+fi
