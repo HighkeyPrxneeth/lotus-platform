@@ -32,19 +32,25 @@ export const apiNotFound: RequestHandler = (_req, res) =>
   sendError(res, 404, "NOT_FOUND", "Endpoint not found.");
 
 /**
- * Domain and HTTP errors carry their own status and code. Server-side failures get a
- * generic message so configuration details and stack traces never reach the client.
+ * Domain and HTTP errors (and the body parser's errors) carry their own status and code. An error
+ * with no status is a server fault, such as a database error: it becomes a 500. Every server-side
+ * failure gets a generic message, so configuration details, SQL and stack traces never reach the
+ * client.
  */
 export const errorHandler: ErrorRequestHandler = (error, _req, res, _next) => {
-  const status = Number.isInteger(error?.status) ? Number(error.status) : 400;
+  const hasStatus = Number.isInteger(error?.status);
+  const status = hasStatus ? Number(error.status) : 500;
+  const code = hasStatus ? error?.code || "REQUEST_FAILED" : "SERVER_ERROR";
   const message =
     status >= 500
       ? "The operation could not be completed. Check service configuration and retry safely."
       : String(error?.message ?? "Request failed.");
+  // The details go to the server log instead, where an operator can find them.
+  if (!hasStatus) console.error("LOTUS: request failed:", error);
   if (res.headersSent) {
     // Part of the response has already gone out, so no error body can follow: just end it.
     res.end();
     return;
   }
-  sendError(res, status, error?.code || "REQUEST_FAILED", message);
+  sendError(res, status, code, message);
 };
