@@ -115,7 +115,18 @@ export class FireFlyClient {
         "FireFly is unavailable. The operation has not been confirmed.",
       );
     }
-    const result = (await response.json()) as Record<string, any>;
+    // Read the body as text first: a proxy in front of FireFly may answer with an HTML error page.
+    // An answer that can't be read leaves the outcome as unknown as no answer at all.
+    let result: Record<string, any>;
+    try {
+      result = JSON.parse(await response.text());
+    } catch {
+      throw new HttpError(
+        503,
+        "FIREFLY_UNAVAILABLE",
+        "FireFly sent an answer that could not be read. The operation has not been confirmed.",
+      );
+    }
     if (!response.ok)
       throw new FireFlyRejected(
         response.status,
