@@ -233,6 +233,7 @@ export interface Workspace {
   ledger: LedgerMode;
   transport: string;
   network: string;
+  /** When the server answered, in milliseconds since 1970 (ledger record times are in seconds). */
   checkedAt: number;
   sandbox: boolean;
 }
@@ -272,6 +273,7 @@ export interface AuditResponse {
 }
 
 export interface IntegrationsResponse {
+  /** When the server answered, in milliseconds since 1970 (ledger record times are in seconds). */
   checkedAt: number;
   ledger: LedgerMode;
   transport: string;
@@ -334,6 +336,7 @@ export interface PublicFeed {
   pending: PendingLeaf[];
   roots: { key: string }[];
   network: string;
+  /** When the server answered, in milliseconds since 1970 (ledger record times are in seconds). */
   checkedAt: number;
   /** The fewest fills a lot's tree must hold before a proof against it is accepted. */
   anonymityFloor: number;
@@ -353,6 +356,7 @@ export interface VerifyResult {
   matches: PublicLot[];
   custody: PublicCustody[];
   recalls: PublicRecall[];
+  /** When the server answered, in milliseconds since 1970 (ledger record times are in seconds). */
   checkedAt: number;
 }
 
@@ -415,6 +419,7 @@ export interface LedgerStatus {
   peers: LedgerPeer[];
   firefly?: { status: string; namespaces: string[] };
   ipfs?: { status: string; peerId?: string };
+  /** When the server answered, in milliseconds since 1970 (ledger record times are in seconds). */
   checkedAt: number;
 }
 

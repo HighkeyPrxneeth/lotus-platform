@@ -33,6 +33,7 @@ type PrefixReader = (prefix: KeyPrefix) => Entry[];
 
 export interface PublicFeedOptions {
   network: string;
+  /** When the server answered, in milliseconds since 1970 (ledger record times are in seconds). */
   checkedAt: number;
   anonymityFloor: number;
 }
@@ -85,6 +86,7 @@ export interface PublicFeed {
   pending: PendingLeaf[];
   roots: { key: string }[];
   network: string;
+  /** When the server answered, in milliseconds since 1970 (ledger record times are in seconds). */
   checkedAt: number;
   anonymityFloor: number;
 }

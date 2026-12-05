@@ -35,6 +35,7 @@ export interface LedgerStatus {
   peers: PeerStatus[];
   firefly?: { status: "up" | "down"; namespaces: string[] };
   ipfs?: { status: "up" | "down"; peerId?: string };
+  /** When the server answered, in milliseconds since 1970 (ledger record times are in seconds). */
   checkedAt: number;
 }
 
