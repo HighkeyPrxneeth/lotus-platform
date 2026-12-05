@@ -1,15 +1,21 @@
 #!/usr/bin/env python3
 """Assemble LOTUS Mobile artboards: src/<Name>.html -> project/<Name>.dc.html.
 
+The project/ files are what the design canvas opens; edit src/ and run this script again, never project/.
+
 Macros in a source file:
   <!--KIT-->        shared fonts + stylesheet (goes inside <helmet>)
   /*KIT_METHODS*/   shared logic methods (goes inside the Component class)
-  [[i:name]] / [[i:name:20]]  inline stroke icon
+  <!--HX-->         the on-screen haptics indicator
+  [[i:name]] / [[i:name:20]]  inline stroke icon (optional size class)
+
+Usage:  python3 mobile/design/build.py Main Patient ...   (names of files in src/)
 """
 import re, sys, pathlib
 
 ROOT = pathlib.Path(__file__).parent
 
+# Web fonts: Inter for text, JetBrains Mono for codes, Noto Sans for Hindi, Kannada and Telugu.
 FONTS = ('<link rel="preconnect" href="https://fonts.googleapis.com">'
          '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">'
          '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..800'
@@ -18,6 +24,8 @@ FONTS = ('<link rel="preconnect" href="https://fonts.googleapis.com">'
          '&amp;family=Noto+Sans+Kannada:wght@400;600;800'
          '&amp;family=Noto+Sans+Telugu:wght@400;600;800&amp;display=swap">')
 
+# The shared stylesheet. Theme colors are CSS variables on .lx (light, dark, high contrast);
+# the ROLES placeholder is replaced by ROLE_CSS below.
 CSS = r"""
 body{margin:0;background:transparent}
 *{box-sizing:border-box}
@@ -176,6 +184,9 @@ textarea.input{padding:12px 14px;min-height:110px;resize:none;line-height:1.45}
 @media (prefers-reduced-motion: reduce){.lx *{animation:none !important;transition:none !important}}
 """
 
+# Methods every screen's Component class shares: haptic feedback (vibration plus an on-screen
+# label), the theme and haptics values for templates, a QR-looking pattern (not a scannable code),
+# and timers that are cleared when the screen goes away.
 METHODS = r"""
   haptic(kind) {
     const P = { tap: 8, select: 6, success: [14, 60, 30], warning: [30, 70, 30], error: [45, 40, 45, 40, 70], heavy: 45, tick: 4, commit: [10, 30, 10, 30, 60] };
@@ -216,11 +227,13 @@ METHODS = r"""
   every(fn, ms) { this._timers = this._timers || []; const t = setInterval(fn, ms); this._timers.push(t); return t; }
 """
 
+# The haptics indicator: shows which vibration just played, since a desktop cannot vibrate.
 HX = ('<sc-if value="{{hxOn}}" hint-placeholder-val="{{ false }}"><div class="hx" role="status" aria-live="polite">'
       '<span class="w"><sc-for list="{{hxBars}}" as="b" hint-placeholder-count="3"><i style="{{b.h}}"></i></sc-for></span>'
       'Haptic · {{hxLabel}}</div></sc-if>')
 
-I = {
+# Stroke icons: the inner SVG of each 24x24 icon, by name.
+ICONS = {
  'home': '<path d="M3 10.5 12 3l9 7.5"></path><path d="M5 9.5V21h14V9.5"></path><path d="M10 21v-6h4v6"></path>',
  'pill': '<path d="M10.5 20.5a5 5 0 0 1-7-7l6-6a5 5 0 0 1 7 7z"></path><path d="m8.5 8.5 7 7"></path>',
  'qr': '<rect x="3" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="3" width="7" height="7" rx="1"></rect><rect x="3" y="14" width="7" height="7" rx="1"></rect><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"></path>',
@@ -275,12 +288,14 @@ I = {
  'lotus': '<path d="M12 20c-4.5 0-8.5-2.6-9.5-6.5 3.4 0 6.6 1.3 9.5 4.3 2.9-3 6.1-4.3 9.5-4.3-1 3.9-5 6.5-9.5 6.5z"></path><path d="M12 17.8c-2.3-2.4-3.4-5.2-3.2-8.6 1.3.8 2.4 2 3.2 3.6.8-1.6 1.9-2.8 3.2-3.6.2 3.4-.9 6.2-3.2 8.6z"></path><path d="M12 12.6c-1.2-2.6-1.2-5.6 0-8.6 1.2 3 1.2 6 0 8.6z"></path>',
 }
 
-def icon(m):
-    name = m.group(1); size = m.group(2)
+def icon(match):
+    """The inline SVG for one [[i:name]] or [[i:name:size]] macro."""
+    name = match.group(1); size = match.group(2)
     cls = 'ic' + (f' s{size}' if size else '')
     return (f'<svg class="{cls}" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" '
-            f'stroke-width="2" stroke-linecap="round" stroke-linejoin="round">{I[name]}</svg>')
+            f'stroke-width="2" stroke-linecap="round" stroke-linejoin="round">{ICONS[name]}</svg>')
 
+# Each role's badge colors: light background, light text, dark background, dark text.
 ROLE = {
  'patient': ('#dcf1ec', '#0b5f58', '#123a35', '#7ee8d6'), 'guardian': ('#ece7ff', '#5435c0', '#2a2350', '#c4b5fd'),
  'public': ('#fff1cc', '#7a4d00', '#3a2c0b', '#fcd37a'), 'manufacturer': ('#fff0cf', '#7a4d00', '#3a2c0b', '#fcd37a'),
@@ -293,6 +308,8 @@ ROLE_CSS = ''.join(
     for k, (a, b, c, d) in ROLE.items())
 
 def build(name):
+    """Expands the macros in src/<name>.html, writes project/<name>.dc.html and reports any
+    [[...]] macro left unexpanded."""
     src = (ROOT / 'src' / f'{name}.html').read_text()
     src = src.replace('<!--KIT-->', FONTS + '\n<style>' + CSS.replace('ROLES', ROLE_CSS) + '</style>')
     src = src.replace('/*KIT_METHODS*/', METHODS)
@@ -305,4 +322,4 @@ def build(name):
     print(out, len(src))
 
 if __name__ == '__main__':
-    for n in sys.argv[1:]: build(n)
+    for name in sys.argv[1:]: build(name)

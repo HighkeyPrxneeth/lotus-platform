@@ -13,6 +13,10 @@
  * 5. in the sandbox profile, the regulator replays a notice.
  * Every section is then screenshot into test-results/care at 1440 and 390, light and dark.
  * CHROMIUM_PATH selects a system browser.
+ *
+ * Seeding reuses the demo's world (scripts/seed) and its proof helpers: patients' anonymous
+ * acknowledgements and reports carry real Groth16 zero-knowledge proofs, sent through the API's
+ * anonymous relay with no session, as a patient's phone sends them.
  */
 import assert from "node:assert/strict";
 import { keccak256 } from "ethers";
@@ -21,7 +25,7 @@ import { apiClient } from "../../../scripts/seed/client.ts";
 import { captureScreens, screensDir, type Screen } from "./support/care-screens.ts";
 import { submitAcknowledgement, submitReport } from "../../../scripts/seed/proofs.ts";
 import { apiBase, startApi, startWeb, webBase } from "./support/care-stack.ts";
-import { choose, signInAt as signIn } from "./support/ui.ts";
+import { choose, signInAt } from "./support/ui.ts";
 import {
   operatorEmail,
   PASSWORD,
@@ -31,12 +35,14 @@ import {
   type World,
 } from "../../../scripts/seed/world.ts";
 
-const step = (text: string) => console.log(`\n== ${text}`);
+const announce = (text: string) => console.log(`\n== ${text}`);
 const expectText = (page: Page, text: string | RegExp) =>
   page.getByText(text).first().waitFor({ timeout: 15_000 });
 
+/** Anonymous adverse-event reports from seeded patients, so the investigations screen has data. */
 async function fileReports(world: World) {
-  const relay = apiClient(apiBase);
+  // No session, like a patient's phone: anonymous answers must not carry anyone's cookie.
+  const anonymousClient = apiClient(apiBase);
   const [first, second, third, fourth] = world.patients.get(world.lots.recalled.id)!;
   const narratives: [Patient, number, string][] = [
     [first!, 3, "Rash on both arms two days after starting the tablets."],
@@ -49,14 +55,15 @@ async function fileReports(world: World) {
     [fourth!, 1, "Slight headache on the first day."],
   ];
   for (const [patient, severity, narrative] of narratives)
-    await submitReport(relay, patient, severity, narrative);
+    await submitReport(anonymousClient, patient, severity, narrative);
 }
 
+/** Returns the invited prescriber's signed-in page, which prescriberJourney continues in. */
 async function operatorJourney(browser: Browser) {
-  step("Operator approves an organization and invites staff");
+  announce("Operator approves an organization and invites staff");
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   const page = await context.newPage();
-  await signIn(page, webBase, operatorEmail, PASSWORD);
+  await signInAt(page, webBase, operatorEmail, PASSWORD);
   await page.goto(`${webBase}/console/organizations`);
   await page.getByRole("button", { name: "Approve organization" }).click();
   await page.getByRole("button", { name: "Approve organization" }).last().click();
@@ -93,7 +100,7 @@ async function operatorJourney(browser: Browser) {
 }
 
 async function prescriberJourney(page: Page) {
-  step("Prescriber issues a permit");
+  announce("Prescriber issues a permit");
   await page.goto(`${webBase}/console/prescribe`);
   await page.getByRole("button", { name: "Sign and issue permit" }).click();
   await expectText(page, "Choose a product.");
@@ -114,10 +121,10 @@ async function prescriberJourney(page: Page) {
 }
 
 async function regulatorJourney(browser: Browser, world: World) {
-  step("Regulator imports notices, issues a recall, reads the evidence");
+  announce("Regulator imports notices, issues a recall, reads the evidence");
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   const page = await context.newPage();
-  await signIn(page, webBase, staffEmail("Authority"), PASSWORD);
+  await signInAt(page, webBase, staffEmail("Authority"), PASSWORD);
   await page.goto(`${webBase}/console/imports`);
   await page.getByRole("button", { name: "Import JSON" }).click();
   await page.getByRole("button", { name: "Load sample notices" }).click();
@@ -144,11 +151,13 @@ async function regulatorJourney(browser: Browser, world: World) {
   await expectText(page, "Dispensing blocked");
   await expectText(page, "Imported notice");
 
-  const relay = apiClient(apiBase);
+  // The recalled lot's fifth to ninth patients acknowledge anonymously (the first four filed the
+  // reports above).
+  const anonymousClient = apiClient(apiBase);
   const patients = world.patients.get(world.lots.recalled.id)!;
   const actions = [1, 1, 2, 3, 1] as const;
   for (const [index, action] of actions.entries())
-    await submitAcknowledgement(relay, patients[index + 4]!, recallId, action);
+    await submitAcknowledgement(anonymousClient, patients[index + 4]!, recallId, action);
   await page.reload();
   await expectText(page, "5 anonymous proofs received");
   const counts = await page.locator("li", { hasText: "Stopped using it" }).first().innerText();
@@ -170,10 +179,10 @@ async function regulatorJourney(browser: Browser, world: World) {
 }
 
 async function auditorJourney(browser: Browser) {
-  step("Auditor reads the journal");
+  announce("Auditor reads the journal");
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   const page = await context.newPage();
-  await signIn(page, webBase, staffEmail("Reviewer"), PASSWORD);
+  await signInAt(page, webBase, staffEmail("Reviewer"), PASSWORD);
   await page.goto(`${webBase}/console/audit`);
   await page.getByRole("cell", { name: "Recall issued" }).first().waitFor();
   await choose(page, "Filter by operation", "Recall issued");
@@ -187,6 +196,7 @@ async function auditorJourney(browser: Browser) {
   console.log(`  ${rows} recall operations in the filtered journal`);
 }
 
+/** Every care screen to capture, by user; `prepare` opens a dialog or fills a form first. */
 function careScreens(recallId: string): Screen[] {
   const operator = operatorEmail;
   const prescriber = staffEmail("Clinic");
@@ -287,10 +297,10 @@ function careScreens(recallId: string): Screen[] {
 }
 
 async function sandboxJourney(browser: Browser) {
-  step("Regulator replays a notice in the sandbox");
+  announce("Regulator replays a notice in the sandbox");
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   const page = await context.newPage();
-  await signIn(page, webBase, staffEmail("Authority"), PASSWORD);
+  await signInAt(page, webBase, staffEmail("Authority"), PASSWORD);
   await page.goto(`${webBase}/console/replay`);
   await expectText(page, "Sandbox data only");
   await choose(page, "Source notice", /SAMPLE-0002/);
@@ -305,11 +315,13 @@ async function sandboxJourney(browser: Browser) {
 const browser = await chromium.launch({
   executablePath: process.env.CHROMIUM_PATH || undefined,
 });
+// The journeys run on the dev profile; the replay screen needs the sandbox profile, so the API
+// is restarted on it for the last journey.
 let api = await startApi("dev");
 const web = await startWeb();
 let problems: string[] = [];
 try {
-  step("Seeding through the API");
+  announce("Seeding through the API");
   const world = await seedWorld(apiBase);
   await world.staff.Authority.command("recall", {
     lotId: world.lots.liquid.id,
@@ -325,7 +337,7 @@ try {
   const recallId = await regulatorJourney(browser, world);
   await auditorJourney(browser);
 
-  step("Screenshots");
+  announce("Screenshots");
   problems = await captureScreens(browser, webBase, PASSWORD, careScreens(recallId));
 
   await api.stop();

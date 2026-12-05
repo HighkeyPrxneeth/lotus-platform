@@ -1,3 +1,5 @@
+// API-side setup for the supply journey: a seven-organization consortium, prescriptions and
+// stocked lots, all created through the same HTTP routes the app uses.
 import { randomUUID } from "node:crypto";
 import { newPatientSecret, commitmentAt, newPermit } from "@lotus/zk";
 import { countRequest } from "./pace.ts";
@@ -6,14 +8,18 @@ export const PASSWORD = "Supply-flow-passphrase-42";
 
 type Json = Record<string, any>;
 
-/** A signed-in API client: what a browser session does, without a browser. */
-export function apiClient(base: string) {
+/**
+ * A signed-in API client: what a browser session does, without a browser. It keeps the session
+ * cookie and the CSRF token (a per-session secret the API requires on every write) it is given.
+ */
+export function apiClient(baseUrl: string) {
   let cookie = "";
   let csrf = "";
   const client = {
+    /** GET when there is no body, POST otherwise; returns the reply with its HTTP status. */
     async call(path: string, body?: unknown) {
       countRequest();
-      const response = await fetch(`${base}/api${path}`, {
+      const response = await fetch(`${baseUrl}/api${path}`, {
         method: body === undefined ? "GET" : "POST",
         headers: {
           "Content-Type": "application/json",
@@ -23,11 +29,13 @@ export function apiClient(base: string) {
         body: body === undefined ? undefined : JSON.stringify(body),
       });
       const setCookie = response.headers.get("set-cookie");
+      // Keep only `name=value`; the attributes after the first `;` are for browsers.
       if (setCookie) cookie = setCookie.split(";")[0]!;
       const data = (await response.json()) as Json;
       if (data.csrf) csrf = data.csrf;
       return { ...data, status: response.status } as Json;
     },
+    /** Runs one ledger command and returns its result; throws unless the API answers 200. */
     async command(command: string, payload: unknown): Promise<Json> {
       const response = await client.call("/commands", {
         command,
@@ -45,6 +53,7 @@ export function apiClient(base: string) {
 
 export type Client = ReturnType<typeof apiClient>;
 
+/** One row per organization: staff key, name, type, facility and region. */
 const ORGANIZATIONS = [
   ["manufacturer", "Meridian Pharma", "manufacturer", "Pune plant", 1],
   ["distributor", "Northline Distribution", "distributor", "Bengaluru hub", 1],
@@ -60,8 +69,8 @@ export type StaffKey = (typeof ORGANIZATIONS)[number][0];
 export const emailOf = (key: StaffKey) => `${key}@lotus.test`;
 
 /** Creates the operator, the organizations and one staff member each, as the API tests do. */
-export async function seedConsortium(base: string) {
-  const operator = apiClient(base);
+export async function seedConsortium(baseUrl: string) {
+  const operator = apiClient(baseUrl);
   const setup = await operator.call("/setup", {
     email: "operator@lotus.test",
     name: "Network Operator",
@@ -79,10 +88,11 @@ export async function seedConsortium(base: string) {
       role: type,
       orgId: orgs[key],
     });
-    staff[key] = apiClient(base);
+    staff[key] = apiClient(baseUrl);
+    // The invitation link carries its token as `?invite=<token>`.
     const joined = await staff[key].call("/join", {
       token:
-        new URL(invitation.url, base).searchParams.get("invite") ?? invitation.url.split("=")[1],
+        new URL(invitation.url, baseUrl).searchParams.get("invite") ?? invitation.url.split("=")[1],
       password: PASSWORD,
     });
     if (joined.status !== 201) throw new Error(`Join failed: ${JSON.stringify(joined)}`);
@@ -90,11 +100,13 @@ export async function seedConsortium(base: string) {
   return { orgs, staff };
 }
 
+/** The time `count` days from now, in seconds since 1970, as the ledger stores times. */
 const days = (count: number) => Math.floor(Date.now() / 1000) + count * 86_400;
 
 export interface PatientFixture {
   permitId: string;
   permitSecret: string;
+  /** The patient code the app shows for commitment number `index`; each is good for one fill. */
   code: (index: number) => string;
 }
 

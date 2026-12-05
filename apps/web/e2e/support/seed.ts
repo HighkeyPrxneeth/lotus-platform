@@ -1,13 +1,21 @@
-/** Seeds a fresh API through the same routes a browser uses, for the end-to-end flows. */
+/**
+ * Seeds a fresh API through the same routes a browser uses, for the patient journey: five staff
+ * organizations and stocked lots. (The supply journey uses api.ts instead.)
+ */
 import { randomUUID } from "node:crypto";
 
 type Reply = Record<string, any> & { status: number };
 
-function client(base: string) {
+/**
+ * An API client that keeps the session cookie and CSRF token it is given. Unlike api.ts, it never
+ * throws on an error status: callers check `status` themselves.
+ */
+function sessionClient(baseUrl: string) {
   let cookie = "";
   let csrf = "";
+  /** GET when there is no body, POST otherwise. */
   const call = async (path: string, body?: unknown): Promise<Reply> => {
-    const response = await fetch(`${base}/api${path}`, {
+    const response = await fetch(`${baseUrl}/api${path}`, {
       method: body === undefined ? "GET" : "POST",
       headers: {
         "Content-Type": "application/json",
@@ -29,8 +37,9 @@ function client(base: string) {
   };
 }
 
-export type Client = ReturnType<typeof client>;
+export type Client = ReturnType<typeof sessionClient>;
 
+/** Staff key, organization name and role. */
 const ROLES = [
   ["manufacturer", "Meridian Labs", "manufacturer"],
   ["distributor", "Coastal Distribution", "distributor"],
@@ -41,13 +50,14 @@ const ROLES = [
 
 type Staff = Record<(typeof ROLES)[number][0], Client>;
 
+/** A seeded network: a client per staff member, organization IDs and the network's name. */
 export interface Network extends Staff {
   name: string;
   orgs: Record<string, string>;
 }
 
-export async function seedNetwork(base: string): Promise<Network> {
-  const operator = client(base);
+export async function seedNetwork(baseUrl: string): Promise<Network> {
+  const operator = sessionClient(baseUrl);
   const setup = await operator.call("/setup", {
     email: "operator@lotus.test",
     name: "Operator",
@@ -70,7 +80,8 @@ export async function seedNetwork(base: string): Promise<Network> {
       role,
       orgId: orgs[key],
     });
-    staff[key] = client(base);
+    staff[key] = sessionClient(baseUrl);
+    // The invitation URL ends in `?invite=<token>`.
     const joined = await staff[key].call("/join", {
       token: invitation.url.split("=")[1],
       password: "Staff-test-passphrase-123",

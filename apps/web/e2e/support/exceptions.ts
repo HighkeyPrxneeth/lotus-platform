@@ -1,7 +1,9 @@
+// The supply journey's exception paths, run after the main forward flow: rejected shipments,
+// returns and their disposition, documented losses, prescription transfers and document checks.
 import assert from "node:assert/strict";
 import type { Page } from "playwright";
 import type { Client, PatientFixture, StaffKey } from "./api.ts";
-import { choose, fileUpload, goTo, log, pasteInto, stockFor, toastSays } from "./ui.ts";
+import { choose, fileUpload, goTo, log, pasteCode, stockFor, toastSays } from "./ui.ts";
 
 interface ExceptionContext {
   manufacturer: Page;
@@ -15,17 +17,16 @@ interface ExceptionContext {
 }
 
 /** Everything that isn't a clean forward leg: rejections, returns, losses, transfers. */
-export async function exceptionFlows({
-  manufacturer,
-  distributor,
-  pharmacy,
-  staff,
-  orgs,
-  lot,
-  patient,
-  network,
-}: ExceptionContext) {
-  /* A rejected shipment restores the sender's stock and carries the reason. */
+export async function exceptionFlows(context: ExceptionContext) {
+  await rejectShipment(context);
+  await returnsAndDisposition(context);
+  await recordLossWithEvidence(context);
+  await transferPrescription(context);
+  await verifyDocumentDownload(context);
+}
+
+/** A rejected shipment restores the sender's stock and carries the reason. */
+async function rejectShipment({ manufacturer, distributor, staff, orgs, lot }: ExceptionContext) {
   const sent = await staff.manufacturer.command("ship", {
     lotId: lot.id,
     toOrgId: orgs.distributor,
@@ -57,8 +58,10 @@ export async function exceptionFlows({
   await manufacturer.getByText("Outer cartons crushed on arrival.").first().waitFor();
   await manufacturer.keyboard.press("Escape");
   log("rejected shipment restored stock; the sender sees why");
+}
 
-  /* Returns: one accepted into quarantine, one rejected back, then a disposition. */
+/** Returns: one accepted into quarantine, one rejected back, then a disposition. */
+async function returnsAndDisposition({ distributor, pharmacy, staff, lot }: ExceptionContext) {
   await goTo(pharmacy, "returns");
   const dispatchReturn = async (units: string, reason: string) => {
     await pharmacy.getByRole("button", { name: "Return stock" }).first().click();
@@ -87,6 +90,7 @@ export async function exceptionFlows({
   const pharmacyStock = await stockFor(staff.pharmacy, lot.id);
   assert.equal(pharmacyStock.available, "185");
   assert.equal(pharmacyStock.returned, "20");
+  // Disposition: the distributor destroys the quarantined units, recorded as a loss.
   await distributor.getByRole("tab", { name: /Quarantine/ }).click();
   await distributor.getByRole("button", { name: "Destroy" }).first().click();
   await distributor.getByLabel("Quantity in base units").fill("20");
@@ -97,8 +101,10 @@ export async function exceptionFlows({
   assert.equal(quarantine.quarantine, "0");
   assert.equal(quarantine.shrinkage, "20");
   log("return accepted into quarantine, one rejected back, disposition recorded");
+}
 
-  /* A documented loss with evidence. */
+/** A documented loss with evidence. */
+async function recordLossWithEvidence({ pharmacy, staff, lot }: ExceptionContext) {
   await goTo(pharmacy, "losses");
   await pharmacy.getByRole("button", { name: "Record a loss" }).first().click();
   await choose(pharmacy, "Lot", /Amoxicillin/);
@@ -112,10 +118,12 @@ export async function exceptionFlows({
   await pharmacy.getByRole("heading", { name: "Entries", exact: true }).waitFor();
   assert.equal((await stockFor(staff.pharmacy, lot.id)).shrinkage, "6");
   log("loss recorded with evidence; it can't be edited or removed");
+}
 
-  /* A transfer needs the patient's credential. */
+/** A transfer needs the patient's credential. */
+async function transferPrescription({ pharmacy, staff, patient, network }: ExceptionContext) {
   await goTo(pharmacy, "transfers");
-  await pasteInto(
+  await pasteCode(
     pharmacy,
     "Paste the prescription credential",
     JSON.stringify({ id: patient.permitId, permitSecret: patient.permitSecret, network }),
@@ -128,8 +136,10 @@ export async function exceptionFlows({
   const moved = (await staff.pharmacy.workspace()).permits;
   assert.ok(!moved.some((p: { id: string }) => p.id === patient.permitId));
   log("permit transferred with the patient's credential");
+}
 
-  /* Documents list what the ledger references and verify on download. */
+/** Documents list what the ledger references and verify on download. */
+async function verifyDocumentDownload({ manufacturer }: ExceptionContext) {
   await goTo(manufacturer, "documents");
   const row = manufacturer.getByRole("row", { name: /amx-2411-coa/ });
   await row.waitFor();

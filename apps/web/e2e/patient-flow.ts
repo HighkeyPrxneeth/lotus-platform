@@ -10,6 +10,13 @@
  * light and dark, under test-results/patient-flow, and the run fails on console errors or overflow.
  *
  * LOTUS_E2E_API_PORT and LOTUS_E2E_WEB_PORT move the ports; CHROMIUM_PATH picks the browser.
+ *
+ * Words used below: Playwright drives a real Chromium browser; a context is a separate browser
+ * profile. The patient's phone answers a recall with a Groth16 zero-knowledge proof, which shows
+ * one of the lot's fills is theirs without saying which, and its nullifier (a one-time tag) lets
+ * the ledger refuse a second answer. A lot accepts proofs only once it holds enough fills (the
+ * anonymity floor). Guardians each hold one of three shares of the patient's secret; any two
+ * recover it.
  */
 import assert from "node:assert/strict";
 import { spawn, type ChildProcess } from "node:child_process";
@@ -36,7 +43,8 @@ const GUARDIAN_PASSPHRASE = "steady oak table window";
 const children: ChildProcess[] = [];
 const problems: string[] = [];
 
-function start(command: string, args: string[], cwd: string, env: Record<string, string>) {
+/** Starts a server in its own process group (detached), so `stopAll` also stops its children. */
+function startServer(command: string, args: string[], cwd: string, env: Record<string, string>) {
   const child = spawn(command, args, {
     cwd,
     env: { ...process.env, ...env },
@@ -49,13 +57,15 @@ function start(command: string, args: string[], cwd: string, env: Record<string,
 function stopAll() {
   for (const child of children)
     try {
+      // A negative PID signals the whole process group.
       if (child.pid) process.kill(-child.pid);
     } catch {
       // Already gone.
     }
 }
 
-async function waitFor(url: string) {
+/** Polls a URL every half second, for up to a minute, until it answers without a 5xx. */
+async function waitForServer(url: string) {
   for (let attempt = 0; attempt < 120; attempt++) {
     try {
       if ((await fetch(url)).status < 500) return;
@@ -67,9 +77,12 @@ async function waitFor(url: string) {
   throw new Error(`${url} did not come up.`);
 }
 
-const step = (label: string) => console.log(`- ${label}`);
+const announce = (label: string) => console.log(`- ${label}`);
 
-/** Reads one screen at both widths and themes; fails the run on sideways scrolling. */
+/**
+ * Captures one screen at both widths and themes (or only phone and light when `quick`), then
+ * checks for sideways scrolling at 360px and returns to the phone size in the light theme.
+ */
 async function capture(page: Page, name: string, { quick = false } = {}) {
   const shots = quick
     ? [[390, "light"] as const]
@@ -110,7 +123,7 @@ async function capture(page: Page, name: string, { quick = false } = {}) {
 /** Refused requests are logged by the browser as errors. These ones are part of the journey. */
 const EXPECTED_ERRORS = [/status of 409/, /ERR_FAILED/, /ERR_INTERNET_DISCONNECTED/];
 
-function watch(page: Page, label: string) {
+function watchForErrors(page: Page, label: string) {
   page.on("console", (message) => {
     if (message.type() !== "error") return;
     if (EXPECTED_ERRORS.some((pattern) => pattern.test(message.text()))) return;
@@ -119,7 +132,8 @@ function watch(page: Page, label: string) {
   page.on("pageerror", (error) => problems.push(`${label}: page error: ${error.message}`));
 }
 
-async function newApp(
+/** A new phone-sized browser profile that may use the clipboard, with its errors watched. */
+async function openPhone(
   browser: Browser,
   label: string,
 ): Promise<{ context: BrowserContext; page: Page }> {
@@ -132,14 +146,16 @@ async function newApp(
   await context.grantPermissions(["clipboard-read", "clipboard-write"], { origin: web });
   await context.addInitScript(() => localStorage.setItem("lotus.theme", "light"));
   const page = await context.newPage();
-  watch(page, label);
+  watchForErrors(page, label);
   return { context, page };
 }
 
 const button = (page: Page, name: string | RegExp) => page.getByRole("button", { name });
-const tab = (page: Page, name: string) =>
+/** A tab in the patient app's bottom navigation. */
+const navTab = (page: Page, name: string) =>
   page.getByRole("navigation", { name: "Patient" }).getByRole("link", { name });
-const pasteInto = async (page: Page, label: string | RegExp, value: string) => {
+/** Types text into a labeled field and presses Enter, as pasting a scanned code would. */
+const pasteAndPressEnter = async (page: Page, label: string | RegExp, value: string) => {
   const field = page.getByLabel(label);
   await field.fill(value);
   await field.press("Enter");
@@ -169,19 +185,19 @@ async function onboard(page: Page) {
 }
 
 async function emptyScreens(page: Page) {
-  await tab(page, "Medicines").click();
+  await navTab(page, "Medicines").click();
   await page.getByText("No medicines recorded yet").waitFor();
   await capture(page, "06-medicines-empty");
-  await tab(page, "Code").click();
+  await navTab(page, "Code").click();
   await page.getByText("Add a prescription first").waitFor();
   await capture(page, "07-code-empty");
-  await tab(page, "Alerts").click();
+  await navTab(page, "Alerts").click();
   await page.getByText("No recalls affect you").waitFor();
   await capture(page, "08-alerts-empty");
 }
 
 async function lockAndUnlock(page: Page) {
-  await tab(page, "Settings").click();
+  await navTab(page, "Settings").click();
   await page.getByRole("heading", { name: "Settings" }).waitFor();
   await capture(page, "09-settings");
   await button(page, "Lock").first().click();
@@ -196,13 +212,13 @@ async function lockAndUnlock(page: Page) {
 }
 
 async function importPermit(page: Page, permitText: string) {
-  await tab(page, "Medicines").click();
+  await navTab(page, "Medicines").click();
   await page.getByRole("button", { name: "Add", exact: true }).click();
   await page.getByText("Add a prescription or receipt").waitFor();
   await capture(page, "11-import-sheet");
-  await pasteInto(page, "Paste the code", "not a credential");
+  await pasteAndPressEnter(page, "Paste the code", "not a credential");
   await page.getByText("This isn't a LOTUS prescription or pharmacy receipt.").waitFor();
-  await pasteInto(page, "Paste the code", permitText);
+  await pasteAndPressEnter(page, "Paste the code", permitText);
   await page.getByText("Prescription added").waitFor();
   await page.getByText("Add a prescription or receipt").waitFor({ state: "hidden" });
   await capture(page, "12-medicines-permit");
@@ -210,7 +226,7 @@ async function importPermit(page: Page, permitText: string) {
 
 /** Shows a fresh code in the UI and reads it the way a pharmacy's scanner would. */
 async function readCode(page: Page): Promise<Record<string, string>> {
-  await tab(page, "Code").click();
+  await navTab(page, "Code").click();
   const start = button(page, "Show my code");
   if (await start.isVisible()) await start.click();
   else await button(page, "New code").click();
@@ -220,6 +236,7 @@ async function readCode(page: Page): Promise<Record<string, string>> {
   return JSON.parse(text) as Record<string, string>;
 }
 
+/** The pharmacy dispenses 10 units against a shown code, through the API; returns the receipt. */
 async function dispense(network: Network, lotId: string, code: Record<string, string>) {
   const result = await network.pharmacy.command("dispense", {
     lotId,
@@ -233,21 +250,25 @@ async function dispense(network: Network, lotId: string, code: Record<string, st
 }
 
 async function importReceipt(page: Page, receipt: Record<string, unknown>) {
-  await tab(page, "Medicines").click();
+  await navTab(page, "Medicines").click();
   await page.getByTestId("medicine").first().waitFor();
   await capture(page, "15-medicines-unverified");
   await button(page, "Add receipt").click();
-  await pasteInto(page, "Paste the code", JSON.stringify({ ...receipt, quantity: "9999" }));
+  await pasteAndPressEnter(
+    page,
+    "Paste the code",
+    JSON.stringify({ ...receipt, quantity: "9999" }),
+  );
   await page.getByText("failed its signature check").waitFor();
   await capture(page, "16-receipt-tampered");
-  await pasteInto(page, "Paste the code", JSON.stringify(receipt));
+  await pasteAndPressEnter(page, "Paste the code", JSON.stringify(receipt));
   await page.getByText("Receipt verified and added").waitFor();
   await page.getByText("Receipt verified", { exact: true }).waitFor();
   await capture(page, "17-medicines-verified");
 }
 
 async function arrangeGuardians(page: Page) {
-  await tab(page, "Settings").click();
+  await navTab(page, "Settings").click();
   await page.getByRole("link", { name: /Encrypted backup/ }).click();
   await page.getByRole("heading", { name: "Encrypted backup" }).waitFor();
   await capture(page, "18-backup-needs-guardians");
@@ -280,7 +301,7 @@ async function arrangeGuardians(page: Page) {
 }
 
 async function saveBackup(page: Page) {
-  await tab(page, "Settings").click();
+  await navTab(page, "Settings").click();
   await page.getByRole("link", { name: /Encrypted backup/ }).click();
   const downloading = page.waitForEvent("download");
   await button(page, "Download backup").click();
@@ -292,6 +313,10 @@ async function saveBackup(page: Page) {
   return path;
 }
 
+/**
+ * The regulator recalls the lot; the patient sees the alert, answers it anonymously with a proof,
+ * and a repeat of the same proof is refused. Returns the recall.
+ */
 async function respond(page: Page, network: Network, lotId: string) {
   const recall = await network.regulator.command("recall", {
     lotId,
@@ -300,12 +325,12 @@ async function respond(page: Page, network: Network, lotId: string) {
     instructions: "Contact your pharmacy today. They will arrange a replacement.",
   });
   assert.equal(recall.status, 200);
-  await tab(page, "Home").click();
+  await navTab(page, "Home").click();
   await button(page, "Check now").click();
   await page.getByText("Action needed: 1 medicine recalled").waitFor();
   await capture(page, "24-home-action");
 
-  await tab(page, "Alerts").click();
+  await navTab(page, "Alerts").click();
   const card = page.getByTestId("recall");
   await card.waitFor();
   assert.equal(await card.count(), 1, "only the recalled lot raises an alert");
@@ -324,7 +349,8 @@ async function respond(page: Page, network: Network, lotId: string) {
   assert.equal(workspace.recalls[0].acks, 1, "the ledger recorded one acknowledgement");
   assert.equal(workspace.recalls[0].actions[2], 1, "the ledger recorded the chosen action");
 
-  // The UI no longer offers the action; the ledger must refuse a repeat of the same proof too.
+  // Once answered, the UI stops offering the action; the ledger must refuse a repeat of the
+  // same proof too.
   assert.equal(await button(page, "Send anonymously").count(), 0);
   const repeat = await fetch(`${api}/api/anonymous/ack`, {
     method: "POST",
@@ -336,13 +362,13 @@ async function respond(page: Page, network: Network, lotId: string) {
   assert.equal(refused.error.code, "ALREADY_SUBMITTED");
 
   // A recall is public, so its notice shows while the vault is locked and reveals nothing.
-  await tab(page, "Settings").click();
+  await navTab(page, "Settings").click();
   await button(page, "Lock").first().click();
   await page.getByTestId("public-notices").getByText("Class I: serious risk").waitFor();
   await capture(page, "27b-locked-notices");
   await page.getByLabel("Passphrase", { exact: true }).fill(PATIENT_PASSPHRASE);
   await button(page, "Unlock").click();
-  await tab(page, "Alerts").click();
+  await navTab(page, "Alerts").click();
   assert.equal(
     await page.getByTestId("public-notices").count(),
     0,
@@ -369,7 +395,7 @@ async function reportSideEffect(page: Page, network: Network) {
 }
 
 async function offlineHome(page: Page) {
-  await tab(page, "Home").click();
+  await navTab(page, "Home").click();
   await page.route("**/api/public/feed", (route) => route.abort());
   await button(page, "Check now").click();
   await page.getByText(/Couldn't check: showing results from/).waitFor({ timeout: 30_000 });
@@ -379,8 +405,12 @@ async function offlineHome(page: Page) {
   await page.getByText(/Couldn't check/).waitFor({ state: "hidden" });
 }
 
+/**
+ * A guardian opens the share link in their own browser, keeps the share under a passphrase, then
+ * releases it for recovery. Returns the share as text. The first guardian's screens are captured.
+ */
 async function guardianAccepts(browser: Browser, link: string, label: string, first: boolean) {
-  const { context, page } = await newApp(browser, label);
+  const { context, page } = await openPhone(browser, label);
   if (first) {
     await page.goto(`${web}/guardian`);
     await page.getByText("You aren't holding a share").waitFor();
@@ -415,8 +445,9 @@ async function guardianAccepts(browser: Browser, link: string, label: string, fi
   return share;
 }
 
+/** Recovers the vault in a fresh browser from two shares and the backup file. */
 async function recover(browser: Browser, shares: string[], backupPath: string, lotBId: string) {
-  const { context, page } = await newApp(browser, "recovery");
+  const { context, page } = await openPhone(browser, "recovery");
   await page.goto(`${web}/patient/recovery`);
   await page.getByRole("heading", { name: "Recover your vault" }).waitFor();
   await page
@@ -424,9 +455,10 @@ async function recover(browser: Browser, shares: string[], backupPath: string, l
     .waitFor({ state: "detached" })
     .catch(() => undefined);
   await capture(page, "39-recovery");
-  await pasteInto(page, "Paste the share 1", shares[0]!);
+  await pasteAndPressEnter(page, "Paste the share 1", shares[0]!);
   await page.getByTestId("share-accepted").waitFor();
-  await pasteInto(page, "Paste the share 2", shares[0]!);
+  // The same share twice on purpose: recovery must refuse it.
+  await pasteAndPressEnter(page, "Paste the share 2", shares[0]!);
   await page.getByTestId("share-accepted").nth(1).waitFor();
   await page.getByLabel("Backup file").setInputFiles(backupPath);
   await page.getByTestId("backup-chosen").waitFor();
@@ -435,7 +467,7 @@ async function recover(browser: Browser, shares: string[], backupPath: string, l
   await page.getByText("Both shares are the same.").waitFor();
   await capture(page, "40-recovery-same-share");
   await page.getByRole("button", { name: "Remove" }).nth(1).click();
-  await pasteInto(page, "Paste the share 2", shares[1]!);
+  await pasteAndPressEnter(page, "Paste the share 2", shares[1]!);
   await page.getByTestId("share-accepted").nth(1).waitFor();
   await button(page, "Restore my vault").click();
   await page.getByText("Your vault is back").waitFor();
@@ -444,12 +476,12 @@ async function recover(browser: Browser, shares: string[], backupPath: string, l
   await page.getByText("Action needed: 1 medicine recalled").waitFor();
 
   // Fills made after the backup come back from the secret alone.
-  await tab(page, "Medicines").click();
+  await navTab(page, "Medicines").click();
   await page.getByText(`Lot ${lotBId}`).waitFor();
   await capture(page, "42-recovered-medicines");
 
   // The backup predates the acknowledgement. The nullifier still stops a second one.
-  await tab(page, "Alerts").click();
+  await navTab(page, "Alerts").click();
   await page.getByLabel("I stopped using it").check();
   await button(page, "Send anonymously").click();
   await page.getByText("Already recorded").waitFor({ timeout: 120_000 });
@@ -457,14 +489,14 @@ async function recover(browser: Browser, shares: string[], backupPath: string, l
   await context.close();
 }
 
-async function journey(browser: Browser, network: Network) {
-  const lotA = await stockLot(network, "A24117");
-  const lotB = await stockLot(network, "B24118");
-
-  // Other patients' fills, so the lot reaches the anonymity floor with ours.
+/**
+ * Other patients' fills, so the lot reaches the anonymity floor with ours. Their commitments are
+ * made-up numbers: nobody will ever prove membership with them.
+ */
+async function strangersFill(network: Network, lot: { id: string; code: string }) {
   const stranger = newPermit();
   const strangerPermit = await network.prescriber.command("issuePermit", {
-    code: lotA.code,
+    code: lot.code,
     namespace: "NDC",
     quantity: "30",
     expiry: Math.floor(Date.now() / 1000) + 30 * 86_400,
@@ -472,73 +504,35 @@ async function journey(browser: Browser, network: Network) {
   });
   for (let fill = 0; fill < 4; fill++)
     await network.pharmacy.command("dispense", {
-      lotId: lotA.id,
+      lotId: lot.id,
       permitId: strangerPermit.result.permit.id,
       permitSecret: stranger.permitSecret,
       commitment: `123456789012345678${fill}`,
       quantity: "5",
     });
+}
 
+/** Issues the patient's prescription and returns it as the text the app imports. */
+async function patientPermitText(network: Network, lot: { code: string }) {
   const credential = newPermit();
   const issued = await network.prescriber.command("issuePermit", {
-    code: lotA.code,
+    code: lot.code,
     namespace: "NDC",
     quantity: "60",
     expiry: Math.floor(Date.now() / 1000) + 30 * 86_400,
     holderCommit: credential.holderCommit,
   });
   assert.equal(issued.status, 200);
-  const permitText = JSON.stringify({
+  return JSON.stringify({
     ...issued.result.permit,
     permitSecret: credential.permitSecret,
     network: network.name,
     v: 2,
   });
+}
 
-  const { page } = await newApp(browser, "patient");
-  step("Onboard and create the vault");
-  await onboard(page);
-  await emptyScreens(page);
-  await lockAndUnlock(page);
-
-  step("Import the prescription");
-  await importPermit(page, permitText);
-
-  step("Show a code; the pharmacy dispenses against it through the API");
-  await tab(page, "Code").click();
-  await button(page, "Show my code").waitFor();
-  await capture(page, "13-code-ready");
-  const firstCode = await readCode(page);
-  assert.equal(firstCode.index, undefined, "a code must not reveal the patient's index");
-  await capture(page, "14-code-shown");
-  const receipt = await dispense(network, lotA.id, firstCode);
-  await page.getByTestId("code-recorded").waitFor({ timeout: 20_000 });
-  await capture(page, "14b-code-recorded");
-
-  step("Import the signed receipt, after a tampered copy is refused");
-  await importReceipt(page, receipt);
-
-  step("Set up guardians and take a backup");
-  const links = await arrangeGuardians(page);
-  const backupPath = await saveBackup(page);
-
-  step("Fill lot B after the backup, so the backup is stale");
-  const secondCode = await readCode(page);
-  await dispense(network, lotB.id, secondCode);
-  await page.getByTestId("code-recorded").waitFor({ timeout: 20_000 });
-  await tab(page, "Home").click();
-  await page.getByText("You're not affected by any recall").waitFor();
-  await capture(page, "23-home-safe");
-
-  step("Recall lot A, see the alert, acknowledge with a real proof");
-  await respond(page, network, lotA.id);
-
-  step("Report a side effect with an encrypted narrative and a real proof");
-  await reportSideEffect(page, network);
-
-  step("Lose the connection, then recover it");
-  await offlineHome(page);
-
+/** The privacy page, then the backup screen, which now says the backup is missing records. */
+async function privacyPageAndStaleBackup(page: Page) {
   await page
     .getByRole("link", { name: /Settings/ })
     .first()
@@ -550,12 +544,64 @@ async function journey(browser: Browser, network: Network) {
   await page.getByRole("link", { name: /Encrypted backup/ }).click();
   await page.getByTestId("backup-status").getByText("missing recent records").waitFor();
   await capture(page, "32-backup-behind");
+}
 
-  step("Two guardians accept and release their shares, in their own browsers");
+async function journey(browser: Browser, network: Network) {
+  const lotA = await stockLot(network, "A24117");
+  const lotB = await stockLot(network, "B24118");
+  await strangersFill(network, lotA);
+  const permitText = await patientPermitText(network, lotA);
+
+  const { page } = await openPhone(browser, "patient");
+  announce("Onboard and create the vault");
+  await onboard(page);
+  await emptyScreens(page);
+  await lockAndUnlock(page);
+
+  announce("Import the prescription");
+  await importPermit(page, permitText);
+
+  announce("Show a code; the pharmacy dispenses against it through the API");
+  await navTab(page, "Code").click();
+  await button(page, "Show my code").waitFor();
+  await capture(page, "13-code-ready");
+  const firstCode = await readCode(page);
+  assert.equal(firstCode.index, undefined, "a code must not reveal the patient's index");
+  await capture(page, "14-code-shown");
+  const receipt = await dispense(network, lotA.id, firstCode);
+  await page.getByTestId("code-recorded").waitFor({ timeout: 20_000 });
+  await capture(page, "14b-code-recorded");
+
+  announce("Import the signed receipt, after a tampered copy is refused");
+  await importReceipt(page, receipt);
+
+  announce("Set up guardians and take a backup");
+  const links = await arrangeGuardians(page);
+  const backupPath = await saveBackup(page);
+
+  announce("Fill lot B after the backup, so the backup is stale");
+  const secondCode = await readCode(page);
+  await dispense(network, lotB.id, secondCode);
+  await page.getByTestId("code-recorded").waitFor({ timeout: 20_000 });
+  await navTab(page, "Home").click();
+  await page.getByText("You're not affected by any recall").waitFor();
+  await capture(page, "23-home-safe");
+
+  announce("Recall lot A, see the alert, acknowledge with a real proof");
+  await respond(page, network, lotA.id);
+
+  announce("Report a side effect with an encrypted narrative and a real proof");
+  await reportSideEffect(page, network);
+
+  announce("Lose the connection, then recover it");
+  await offlineHome(page);
+  await privacyPageAndStaleBackup(page);
+
+  announce("Two guardians accept and release their shares, in their own browsers");
   const firstShare = await guardianAccepts(browser, links[0]!, "guardian-1", true);
   const secondShare = await guardianAccepts(browser, links[2]!, "guardian-3", false);
 
-  step("Recover in a fresh browser from two shares and the stale backup");
+  announce("Recover in a fresh browser from two shares and the stale backup");
   await recover(browser, [firstShare, secondShare], backupPath, lotB.lotNumber);
 }
 
@@ -565,19 +611,24 @@ mkdirSync(outDir, { recursive: true });
 mkdirSync(dataDir, { recursive: true });
 process.on("exit", stopAll);
 
-start("node", ["apps/api/src/main.ts", "dev"], rootDir, {
+startServer("node", ["apps/api/src/main.ts", "dev"], rootDir, {
   PORT: String(apiPort),
   LOTUS_DATA_DIR: dataDir,
 });
-start("npx", ["vite", "--host", "127.0.0.1", "--port", String(webPort), "--strictPort"], webDir, {
-  LOTUS_API_ORIGIN: api,
-});
+startServer(
+  "npx",
+  ["vite", "--host", "127.0.0.1", "--port", String(webPort), "--strictPort"],
+  webDir,
+  {
+    LOTUS_API_ORIGIN: api,
+  },
+);
 
 let browser: Browser | undefined;
 try {
-  await waitFor(`${api}/api/session`);
-  await waitFor(web);
-  step("Seed the network through the API");
+  await waitForServer(`${api}/api/session`);
+  await waitForServer(web);
+  announce("Seed the network through the API");
   const network = await seedNetwork(api);
   browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
   await journey(browser, network);

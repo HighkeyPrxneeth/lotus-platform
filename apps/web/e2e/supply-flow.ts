@@ -8,6 +8,9 @@
  *
  * Uses a throwaway ledger on E2E_API_PORT (8801) and E2E_WEB_PORT (5181). Screenshots go to
  * apps/web/test-results/supply. Set CHROMIUM_PATH to use a system browser.
+ *
+ * The journey is a list of named steps, run in order below; each step checks the screen and then
+ * the ledger (through the API) before the next one starts.
  */
 import assert from "node:assert/strict";
 import { mkdirSync } from "node:fs";
@@ -15,7 +18,14 @@ import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium, type Page } from "playwright";
 import { canonical } from "@lotus/domain/crypto";
-import { issuePrescription, seedConsortium, stockLot } from "./support/api.ts";
+import {
+  issuePrescription,
+  seedConsortium,
+  stockLot,
+  type Client,
+  type PatientFixture,
+  type StaffKey,
+} from "./support/api.ts";
 import { exceptionFlows } from "./support/exceptions.ts";
 import { captureGallery } from "./support/gallery.ts";
 import { startStack } from "./support/stack.ts";
@@ -26,7 +36,7 @@ import {
   goTo,
   log,
   openContext,
-  pasteInto,
+  pasteCode,
   signIn,
   stockFor,
   toastSays,
@@ -36,6 +46,7 @@ const outDir = resolve(fileURLToPath(import.meta.url), "../../test-results/suppl
 mkdirSync(outDir, { recursive: true });
 
 const PACK = { code: "0093-3109", lot: "AMX-2411", name: "Amoxicillin 500 mg" };
+/** The text on a pack's barcode, as the pharmacy scans it at the counter. */
 const packCode = (lot: string, code: string) =>
   JSON.stringify({ code, lotNumber: lot, namespace: "NDC" });
 
@@ -49,27 +60,24 @@ const problems: string[] = [];
 const snap = (page: Page, name: string) =>
   page.screenshot({ path: `${outDir}/${name}.png`, fullPage: true });
 
+/** Waits for the counter's handover strip to reach a state (locked, committing, ...). */
 const handover = (page: Page, state: string) =>
   page.locator(`[data-handover="${state}"]`).waitFor();
 
-try {
-  const { orgs, staff } = await seedConsortium(stack.api);
-  const network = (await staff.pharmacy.workspace()).network as string;
-  log("consortium seeded through the API");
+/** The three signed-in browser pages and the API clients the steps share. */
+interface Journey {
+  manufacturer: Page;
+  distributor: Page;
+  pharmacy: Page;
+  staff: Record<StaffKey, Client>;
+  orgs: Record<StaffKey, string>;
+  network: string;
+}
 
-  const contexts = {
-    manufacturer: await openContext(browser, stack.web),
-    distributor: await openContext(browser, stack.web),
-    pharmacy: await openContext(browser, stack.web),
-  };
-  const manufacturer = await signIn(contexts.manufacturer, "manufacturer");
-  const distributor = await signIn(contexts.distributor, "distributor");
-  const pharmacy = await signIn(contexts.pharmacy, "pharmacy");
-  collectProblems(manufacturer, "manufacturer", problems);
-  collectProblems(distributor, "distributor", problems);
-  collectProblems(pharmacy, "pharmacy", problems);
+type RegisteredLot = { id: string; code: string; lotNumber: string; documentId?: string };
 
-  /* Empty states teach the next step. */
+/** Empty states teach the next step. */
+async function emptyStates({ manufacturer, distributor, pharmacy }: Journey) {
   await goTo(manufacturer, "lots");
   await manufacturer.getByText("Register your first lot").first().waitFor();
   await snap(manufacturer, "empty-lots-1440-light");
@@ -78,9 +86,12 @@ try {
   await goTo(pharmacy, "inventory");
   await pharmacy.getByText("No stock on record").first().waitFor();
   log("empty states shown");
+}
 
-  /* Register a lot, with inline validation and a certificate. */
+/** Register a lot, with inline validation and a certificate. */
+async function registerLot({ manufacturer, staff }: Journey): Promise<RegisteredLot> {
   await manufacturer.getByRole("button", { name: "Register lot" }).first().click();
+  // Submitting the empty form shows a field error and writes nothing.
   await manufacturer.getByRole("dialog").getByRole("button", { name: "Register lot" }).click();
   await manufacturer.getByText("Enter the product code.").first().waitFor();
   assert.equal((await staff.manufacturer.workspace()).lots.length, 0);
@@ -101,8 +112,11 @@ try {
   assert.ok(lot.documentId, "the certificate is attached to the lot");
   assert.equal((await stockFor(staff.manufacturer, lot.id)).available, "1200");
   log("lot registered with a verified certificate");
+  return lot;
+}
 
-  /* The detail sheet opens on the fresh lot, with a printable pack QR. */
+/** The detail sheet opens on the fresh lot, with a printable pack QR. */
+async function lotDetail({ manufacturer }: Journey) {
   const detail = manufacturer.getByRole("dialog");
   await detail.getByRole("heading", { name: "Pack QR" }).waitFor();
   await detail.getByRole("img", { name: /Pack code for lot/ }).waitFor();
@@ -118,12 +132,15 @@ try {
   await manufacturer.emulateMedia({ media: "screen" });
   await manufacturer.keyboard.press("Escape");
   log("lot detail: certificate digest verified, pack label printable");
+}
 
-  /* Ship to the distributor with a manifest. */
+/** Ship to the distributor with a manifest. */
+async function shipToDistributor({ manufacturer, staff }: Journey, lot: RegisteredLot) {
   await goTo(manufacturer, "shipments");
   await manufacturer.getByRole("button", { name: "New shipment" }).first().click();
   await choose(manufacturer, "Stock to send", /Amoxicillin/);
   await choose(manufacturer, "Distributor", /Northline/);
+  // More than is available is refused on the form, before anything reaches the ledger.
   await manufacturer.getByLabel("Quantity in base units").fill("5000");
   await manufacturer.getByRole("button", { name: "Commit shipment" }).click();
   await manufacturer.getByText("Only 1,200 units are available.").first().waitFor();
@@ -136,8 +153,10 @@ try {
   await toastSays(manufacturer, "Shipment committed");
   assert.equal((await stockFor(staff.manufacturer, lot.id)).inTransit, "400");
   log("shipped 400 units; they sit in transit");
+}
 
-  /* The distributor accepts and sees what that does to stock first. */
+/** The distributor accepts and sees what that does to stock first. */
+async function distributorAccepts({ distributor, staff }: Journey, lot: RegisteredLot) {
   await goTo(distributor, "incoming");
   await distributor.getByRole("button", { name: "Accept 400 units" }).first().click();
   const accept = distributor.getByRole("dialog");
@@ -148,8 +167,10 @@ try {
   await toastSays(distributor, "Custody accepted");
   assert.equal((await stockFor(staff.distributor, lot.id)).available, "400");
   log("distributor accepted custody");
+}
 
-  /* Forward to the pharmacy. */
+/** Forward to the pharmacy, which accepts. */
+async function forwardToPharmacy({ distributor, pharmacy, staff }: Journey, lot: RegisteredLot) {
   await goTo(distributor, "outgoing");
   await distributor.getByRole("button", { name: "Forward stock" }).first().click();
   await choose(distributor, "Stock to send", /Amoxicillin/);
@@ -165,19 +186,25 @@ try {
   await toastSays(pharmacy, "Custody accepted");
   assert.equal((await stockFor(staff.pharmacy, lot.id)).available, "250");
   log("pharmacy accepted custody");
+}
 
-  /* A single fill: handover stays locked until the ledger commits. */
+/** A single fill: handover stays locked until the ledger commits. */
+async function singleFill(
+  { pharmacy, staff, network }: Journey,
+  lot: RegisteredLot,
+): Promise<PatientFixture> {
   const patient = await issuePrescription(staff.clinic, PACK.code, "90", network);
   await goTo(pharmacy, "counter");
   await handover(pharmacy, "locked");
-  await pasteInto(pharmacy, "Paste the patient code", '{"nonsense":true}');
+  await pasteCode(pharmacy, "Paste the patient code", '{"nonsense":true}');
   await pharmacy.getByText("This isn’t a LOTUS patient code.").first().waitFor();
-  await pasteInto(pharmacy, "Paste the patient code", patient.code(0));
-  await pasteInto(pharmacy, "Paste the pack code", packCode(PACK.lot, PACK.code));
+  await pasteCode(pharmacy, "Paste the patient code", patient.code(0));
+  await pasteCode(pharmacy, "Paste the pack code", packCode(PACK.lot, PACK.code));
   await pharmacy.locator('[data-check="recall"][data-state="pass"]').waitFor();
   await pharmacy.locator('[data-check="stock"][data-state="pass"]').waitFor();
   await pharmacy.getByLabel("Quantity in base units").fill("30");
   await snap(pharmacy, "counter-confirm-1440-light");
+  // Slow the command down so the "committing" state is visible long enough to check.
   await pharmacy.route("**/api/commands", async (route) => {
     await new Promise((done) => setTimeout(done, 700));
     await route.continue();
@@ -193,9 +220,18 @@ try {
   assert.equal((await stockFor(staff.pharmacy, lot.id)).available, "220");
   assert.equal(after.receipts.length, 1);
   assert.equal(after.permits[0].balance, "60");
+  await verifyReceiptSignature(staff.pharmacy, after.receipts[0].id);
+  log("single fill: locked until commit, then a receipt with a valid signature");
+  return patient;
+}
 
-  const { receipt } = await staff.pharmacy.call(`/receipts/${after.receipts[0].id}`);
-  const feed = await staff.pharmacy.call("/public/feed");
+/**
+ * Checks a receipt's signature against the network's public receipt key, as anyone holding the
+ * receipt could: an ECDSA P-256 signature over the receipt's canonical JSON, minus the signature.
+ */
+async function verifyReceiptSignature(pharmacyClient: Client, receiptId: string) {
+  const { receipt } = await pharmacyClient.call(`/receipts/${receiptId}`);
+  const feed = await pharmacyClient.call("/public/feed");
   const { signature, ...content } = receipt;
   const key = await crypto.subtle.importKey(
     "jwk",
@@ -213,28 +249,36 @@ try {
     ),
     "the receipt signature verifies against the public receipt key",
   );
-  log("single fill: locked until commit, then a receipt with a valid signature");
+}
 
-  /* Reusing the same code is refused before it reaches the ledger. */
+/** Reusing the same code is refused before it reaches the ledger. */
+async function spentCodeBlocked({ pharmacy }: Journey, patient: PatientFixture) {
   await pharmacy.getByRole("button", { name: "Next patient" }).click();
-  await pasteInto(pharmacy, "Paste the patient code", patient.code(0));
-  await pasteInto(pharmacy, "Paste the pack code", packCode(PACK.lot, PACK.code));
+  await pasteCode(pharmacy, "Paste the patient code", patient.code(0));
+  await pasteCode(pharmacy, "Paste the pack code", packCode(PACK.lot, PACK.code));
   await pharmacy.getByText("This code was already used.").first().waitFor();
   await handover(pharmacy, "blocked");
   log("a spent code is blocked at the counter");
+}
 
-  /* A batch: one invalid item fails it all, and the screen names the item. */
+/** A batch: one invalid item fails it all, and the screen names the item. */
+async function batchFill(
+  { pharmacy, staff, network }: Journey,
+  lot: RegisteredLot,
+  patient: PatientFixture,
+) {
   await pharmacy.reload();
   await pharmacy.getByRole("tab", { name: "Batch" }).click();
   const small = await issuePrescription(staff.clinic, PACK.code, "5", network);
   const queued = pharmacy.getByRole("list", { name: "Queued fills" }).getByRole("listitem");
   const queueFill = async (code: string, units: string, position: number) => {
-    await pasteInto(pharmacy, "Paste the patient code", code);
-    await pasteInto(pharmacy, "Paste the pack code", packCode(PACK.lot, PACK.code));
+    await pasteCode(pharmacy, "Paste the patient code", code);
+    await pasteCode(pharmacy, "Paste the pack code", packCode(PACK.lot, PACK.code));
     await pharmacy.getByLabel("Quantity in base units").fill(units);
     await pharmacy.getByRole("button", { name: "Add to batch" }).click();
     await queued.nth(position - 1).waitFor();
   };
+  // The small prescription holds 5 units, so 20 makes item 2 fail the batch.
   await queueFill(patient.code(2), "10", 1);
   await queueFill(small.code(0), "20", 2);
   await pharmacy.reload();
@@ -264,8 +308,10 @@ try {
   await pharmacy.getByText("Receipt 2 of 2").first().waitFor();
   await pharmacy.getByRole("button", { name: "Done" }).click();
   log("batch: corrected and committed all-or-nothing");
+}
 
-  /* A recalled lot is visibly blocked. */
+/** A recalled lot is visibly blocked. */
+async function recalledLotBlocked({ pharmacy, staff, orgs, network }: Journey) {
   const recalled = await stockLot(
     staff,
     orgs,
@@ -286,8 +332,8 @@ try {
   });
   const recallPatient = await issuePrescription(staff.clinic, recalled.code, "30", network);
   await pharmacy.reload();
-  await pasteInto(pharmacy, "Paste the patient code", recallPatient.code(0));
-  await pasteInto(pharmacy, "Paste the pack code", packCode(recalled.lotNumber, recalled.code));
+  await pasteCode(pharmacy, "Paste the patient code", recallPatient.code(0));
+  await pasteCode(pharmacy, "Paste the pack code", packCode(recalled.lotNumber, recalled.code));
   await pharmacy.getByText("Recalled lot. Do not dispense.").first().waitFor();
   await handover(pharmacy, "blocked");
   await pharmacy.locator('[data-check="recall"][data-state="fail"]').waitFor();
@@ -300,6 +346,36 @@ try {
   await toastSays(pharmacy, "Stock quarantined");
   assert.equal((await stockFor(staff.pharmacy, recalled.id)).quarantine, "120");
   log("recalled lot blocked at the counter, then pulled into quarantine");
+}
+
+try {
+  const { orgs, staff } = await seedConsortium(stack.api);
+  const network = (await staff.pharmacy.workspace()).network as string;
+  log("consortium seeded through the API");
+
+  const contexts = {
+    manufacturer: await openContext(browser, stack.web),
+    distributor: await openContext(browser, stack.web),
+    pharmacy: await openContext(browser, stack.web),
+  };
+  const manufacturer = await signIn(contexts.manufacturer, "manufacturer");
+  const distributor = await signIn(contexts.distributor, "distributor");
+  const pharmacy = await signIn(contexts.pharmacy, "pharmacy");
+  collectProblems(manufacturer, "manufacturer", problems);
+  collectProblems(distributor, "distributor", problems);
+  collectProblems(pharmacy, "pharmacy", problems);
+  const journey: Journey = { manufacturer, distributor, pharmacy, staff, orgs, network };
+
+  await emptyStates(journey);
+  const lot = await registerLot(journey);
+  await lotDetail(journey);
+  await shipToDistributor(journey, lot);
+  await distributorAccepts(journey, lot);
+  await forwardToPharmacy(journey, lot);
+  const patient = await singleFill(journey, lot);
+  await spentCodeBlocked(journey, patient);
+  await batchFill(journey, lot, patient);
+  await recalledLotBlocked(journey);
 
   await exceptionFlows({
     manufacturer,

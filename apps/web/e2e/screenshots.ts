@@ -11,7 +11,7 @@ import { mkdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { chromium, type BrowserContext, type Page } from "playwright";
 
-const base = process.argv[2] ?? "http://127.0.0.1:5173";
+const baseUrl = process.argv[2] ?? "http://127.0.0.1:5173";
 const outDir = resolve(process.argv[3] ?? "apps/web/test-results/screens");
 const staff = {
   email: process.env.LOTUS_STAFF_EMAIL ?? "pharmacy@lotus.test",
@@ -27,7 +27,7 @@ interface Target {
   open?: (page: Page) => Promise<void>;
 }
 
-const pages: Target[] = [
+const targets: Target[] = [
   { name: "landing", path: "/", fullPage: true },
   { name: "login", path: "/login" },
   { name: "verify", path: "/verify?code=0093-3109&lot=A24117&namespace=NDC", fullPage: true },
@@ -57,6 +57,7 @@ mkdirSync(outDir, { recursive: true });
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
 const problems: string[] = [];
 
+/** A browser profile at this size and theme, signed in as the staff account when asked. */
 async function newContext(
   width: number,
   theme: string,
@@ -69,13 +70,14 @@ async function newContext(
   });
   await context.addInitScript((value) => localStorage.setItem("lotus.theme", value), theme);
   if (signedIn) {
-    const response = await context.request.post(`${base}/api/login`, { data: staff });
+    const response = await context.request.post(`${baseUrl}/api/login`, { data: staff });
     if (!response.ok())
       throw new Error(`Staff sign-in failed: ${response.status()} ${await response.text()}`);
   }
   return context;
 }
 
+/** Records the page's uncaught errors and console errors into `problems`. */
 function watch(page: Page, label: string) {
   page.on("console", (message) => {
     // A missing optional ledger route is expected when the API doesn't provide it.
@@ -85,17 +87,18 @@ function watch(page: Page, label: string) {
   page.on("pageerror", (error) => problems.push(`${label}: page error: ${error.message}`));
 }
 
+// One context per width, theme and signed-in state; each target gets a page of its own.
 for (const width of widths)
   for (const theme of themes)
     for (const signedIn of [false, true]) {
-      const targets = pages.filter((p) => Boolean(p.staff) === signedIn);
-      if (!targets.length) continue;
+      const targetsForSession = targets.filter((target) => Boolean(target.staff) === signedIn);
+      if (!targetsForSession.length) continue;
       const context = await newContext(width, theme, signedIn);
-      for (const target of targets) {
+      for (const target of targetsForSession) {
         const page = await context.newPage();
         const label = `${target.name}-${width}-${theme}`;
         watch(page, label);
-        await page.goto(base + target.path, { waitUntil: "networkidle" });
+        await page.goto(baseUrl + target.path, { waitUntil: "networkidle" });
         await target.open?.(page);
         await page.waitForTimeout(400);
         await page.screenshot({
@@ -110,10 +113,10 @@ for (const width of widths)
 // Horizontal scroll check at the narrowest supported width.
 for (const signedIn of [false, true]) {
   const context = await newContext(360, "light", signedIn);
-  for (const target of pages.filter((p) => Boolean(p.staff) === signedIn)) {
+  for (const target of targets.filter((candidate) => Boolean(candidate.staff) === signedIn)) {
     const page = await context.newPage();
     watch(page, `${target.name}-360`);
-    await page.goto(base + target.path, { waitUntil: "networkidle" });
+    await page.goto(baseUrl + target.path, { waitUntil: "networkidle" });
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     );
