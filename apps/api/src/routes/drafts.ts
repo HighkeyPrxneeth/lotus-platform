@@ -19,7 +19,7 @@ export function draftRoutes({ db, vault }: AppContext): Router {
     const user = actorOf(req.user);
     const serialized = JSON.stringify(req.body);
     if (serialized.length > MAX_DRAFT_LENGTH)
-      return void res.status(413).json({ error: { message: "Draft is too large." } });
+      return sendError(res, 413, "DRAFT_TOO_LARGE", "Draft is too large.");
     // The WHERE on the update means a draft id that belongs to someone else is left untouched,
     // so no row changes; that is reported as a conflict rather than as saved.
     const { changes } = db

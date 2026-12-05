@@ -241,6 +241,13 @@ test("custody, dispensing and permits through the local ledger", async (t) => {
     assert.equal(taken.status, 409);
     assert.equal(taken.error.code, "DRAFT_ID_TAKEN");
     assert.equal((await pharmacyA.call("/drafts/private-draft")).draft.items.length, 1);
+    const oversized = await pharmacyA.call(
+      "/drafts/big-draft",
+      { text: "x".repeat(200_001) },
+      "PUT",
+    );
+    assert.equal(oversized.status, 413);
+    assert.equal(oversized.error.code, "DRAFT_TOO_LARGE");
     const stored = service.db.prepare("SELECT value FROM drafts").all() as { value: string }[];
     assert.ok(
       stored.every((row) => !Buffer.from(row.value, "base64").includes(credential.permitSecret)),
