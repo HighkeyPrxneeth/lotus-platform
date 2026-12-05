@@ -8,13 +8,21 @@ export const SNARK_SCALAR_FIELD =
 export type FieldInput = bigint | number | string;
 
 /**
- * A random field element. It is 31 random bytes, so always below the field order (which needs
- * just under 32 bytes); it never takes values of 2^248 or more.
+ * A random field element, equally likely to be any value from 0 to the field order minus one. It
+ * draws 254 random bits (the field order is just below 2^254) and draws again when the value is
+ * too large, which happens about one time in four. Simply reducing a larger random number modulo
+ * the order would make small values slightly more likely.
  */
 export function randomFieldElement(): bigint {
-  const bytes = new Uint8Array(31);
-  globalThis.crypto.getRandomValues(bytes);
-  return BigInt("0x" + [...bytes].map((byte) => byte.toString(16).padStart(2, "0")).join(""));
+  const bytes = new Uint8Array(32);
+  while (true) {
+    globalThis.crypto.getRandomValues(bytes);
+    bytes[0]! &= 0x3f; // keep 254 of the 256 bits
+    const value = BigInt(
+      "0x" + [...bytes].map((byte) => byte.toString(16).padStart(2, "0")).join(""),
+    );
+    if (value < SNARK_SCALAR_FIELD) return value;
+  }
 }
 
 /** The value as 0x and 64 hex digits (32 bytes). */
