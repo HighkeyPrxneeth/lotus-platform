@@ -19,16 +19,19 @@ On Windows PowerShell the last line is
 `.venv\Scripts\python.exe -m pip install -r requirements-dev.txt`.
 
 `requirements.txt` stays runtime-only (requests and matplotlib);
-`requirements-dev.txt` adds the pinned pytest and mutmut versions used for the baseline.
+`requirements-dev.txt` adds the pinned pytest, pytest-cov, coverage and mutmut versions
+used for the baseline.
 
 ## Tests
 
-Always run the suite without network access; `requests` is mocked in the tests and the
-matplotlib backend is already set to `Agg`.
+Always run the suite without network access; `requests` is mocked in the tests,
+`tests/conftest.py` blocks real socket connections, and the matplotlib backend is already
+set to `Agg`.
 
 ```bash
 cd research/evaluation
 .venv/bin/python -m pytest
+.venv/bin/python -m pytest --cov=. --cov-report=term-missing
 ```
 
 The same command works from the repository root because
@@ -45,7 +48,8 @@ On Windows use `research/evaluation\.venv\Scripts\python.exe` instead.
 The configuration is in `research/evaluation/pyproject.toml`. Every first-party
 production module is in scope by default; `tests/` is excluded. The runners use an
 isolated copy in `research/evaluation/.mutmut/` (git-ignored), so test selection is
-computed against the mutated copies.
+computed against the mutated copies. Add every new production module to
+`[tool.mutmut].source_paths`; there is no automatic scan of the directory.
 
 Full run:
 
@@ -55,12 +59,22 @@ cd research/evaluation
 .venv/bin/mutmut results
 ```
 
-Scoped runs use mutant-name globs, so no separate configuration is needed:
+Scoped runs are for iterating on one module, not for publishing results. Start from a
+fresh cache, because mutmut 3.10 can reuse stale test associations after a previous run:
 
 ```bash
-.venv/bin/mutmut run --max-children 2 "cohort.*"
-.venv/bin/mutmut run "fetch_reports.*" "openfda.*"
+rm -rf .mutmut                       # PowerShell: Remove-Item -Recurse -Force .mutmut
+.venv/bin/mutmut run --max-children 2 "cohort.x_*"
+.venv/bin/mutmut run --max-children 2 "fetch_reports.x_*"
 ```
+
+Use a mutant-name pattern such as `cohort.x_*`, not `cohort.*`. On Windows a
+console-script launcher can expand a glob that matches a real file to that file
+(`cohort.*` becomes `cohort.py`) and mutmut then reports that nothing matches. On any
+operating system, a scoped run after a completed full run can drop cached test
+associations and label mutants "no tests"; delete `.mutmut/` first and re-run the full
+suite before publishing. `mutmut export-cicd-stats` is meaningful only after an
+unfiltered full run, because a scoped run leaves most mutants unclassified.
 
 Run one mutant again, or inspect it in a browser:
 
@@ -78,17 +92,18 @@ the full run is the useful signal, and scoped runs are for iterating on one modu
 mutmut itself runs on Windows with `spawn`, but use the console script
 (`.venv\Scripts\mutmut.exe run`) rather than `python -m mutmut run`. The `-m` form
 re-imports the module as `__main__` in spawned children and fails with
-`Can't get attribute '_init_mutant_generation_worker'`. The checkout and tests are
-otherwise portable; the committed SOURCES.json keys use the operating system's path
-separator, so regenerating that file on Windows differs from the checked-in Linux file.
+`Can't get attribute '_init_mutant_generation_worker'`. Use the `x_*` pattern shown
+above for scoped runs. `SOURCES.json` keys are written with POSIX separators on every
+platform, so regenerating the report inputs on Windows matches the checked-in file.
 
 ## Baseline
 
-Recorded on Windows 11 with CPython 3.11.18, pytest 9.2.0 and mutmut 3.10.0:
+Recorded on Windows 11 with CPython 3.11.18, pytest 9.2.0, pytest-cov 7.1.0,
+coverage 7.18.0 and mutmut 3.10.0:
 
-- `pytest`: 86 passed in about 2 seconds; 99% line coverage across the seven modules
-  (the only missed lines are the `if __name__ == "__main__"` guards).
-- Full mutmut run: 2,554 mutants, 2,014 killed, 2 timed out (counted as detected),
+- `pytest`: 86 passed in about two seconds; 99% line coverage across the seven modules
+  (the only missed production lines are the `if __name__ == "__main__"` guards).
+- Full mutmut run: 2,553 mutants, 2,013 killed, 2 timed out (counted as detected),
   535 survived, 3 suspicious, 0 with no tests. Detection rate including timeouts:
   78.9%.
 
@@ -96,7 +111,7 @@ Recorded on Windows 11 with CPython 3.11.18, pytest 9.2.0 and mutmut 3.10.0:
 | --- | ---: | ---: | ---: | ---: | ---: |
 | `cohort.py` | 103 | 101 | 2 | 0 | 0 |
 | `evaluate.py` | 326 | 306 | 20 | 0 | 0 |
-| `fetch_reports.py` | 318 | 302 | 14 | 2 | 0 |
+| `fetch_reports.py` | 317 | 301 | 14 | 2 | 0 |
 | `figures.py` | 540 | 276 | 261 | 0 | 3 |
 | `manifest.py` | 76 | 76 | 0 | 0 | 0 |
 | `openfda.py` | 166 | 154 | 12 | 0 | 0 |
@@ -131,13 +146,18 @@ detected by the timeout, not silently accepted.
 
 ## Scope and limitations
 
-- All seven production modules are mutated. There is no whole-package exclusion for
-  cost; the files are small and the tests are fast.
+- All seven production modules and all 43 functions are mutated. There is no
+  whole-package exclusion for cost; the files are small and the tests are fast.
+- mutmut 3.10 mutates function bodies. Module-level constructs (constants, compiled
+  regexes, imports, `ROOT` values and `plt.rcParams` setup) are not mutated; ordinary
+  pytest tests must cover the behaviour that depends on them.
 - `tests/` is excluded because tests are not production code.
 - `data/` and `.venv/` are not copied: `source_paths` names the seven production files
   explicitly rather than pointing at the directory.
 - Tests never call openFDA, NHS England, gov.uk or any other network service. The
-  network helpers are exercised with mocked `requests` responses and temporary files.
+  network helpers are exercised with mocked `requests` responses and temporary files,
+  and the autouse fixture in `tests/conftest.py` fails the test if a socket connection
+  is attempted.
 - Figure tests assert files are written and exercise the labelling helpers; they do not
   compare PNG pixels, so cosmetic plotting mutations can survive. Those are visual
   assertions rather than behavioural gaps.
@@ -153,12 +173,17 @@ survivor:
    **cosmetic** (plot styling or text position).
 3. Add a focused regression test for real test gaps. Keep the test tied to observable
    behaviour, not to the mutant's implementation detail.
-4. Re-run the scoped module and then the full suite.
+4. Re-run the scoped module from a fresh `.mutmut/` and then the full suite.
 
 Do not chase 100%. A surviving mutant is acceptable when it is equivalent, when it only
 changes presentation that the project does not promise, or when the code is an
 intentional escape hatch whose failure path is already covered.
 
-The CI workflow `.github/workflows/mutation.yml` runs the same suite on changes to
-`research/evaluation/` and on manual dispatch. It uploads the mutmut statistics and
-result list as an artifact. It intentionally has no mutation-score gate.
+The CI workflow `.github/workflows/mutation.yml` runs the tests with coverage and the
+same full mutation run on changes to `research/evaluation/` and on manual dispatch. It
+verifies that every configured source produced metadata, that every production Python
+module is in `source_paths`, and that the exported stats account for every mutant; it
+then uploads the mutmut statistics and result list. It intentionally has no
+mutation-score gate, but missing metadata, empty/inconsistent stats, and report failures
+fail the job instead of being masked. The job timeout is 60 minutes to leave headroom
+for the full run on CI.

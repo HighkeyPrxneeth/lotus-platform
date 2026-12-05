@@ -50,7 +50,8 @@ def test_record_writes_url_date_and_digest(tmp_path, monkeypatch):
 
     fetch_reports.record(path, "https://example.test/file.csv")
 
-    key = str(path.relative_to(tmp_path))
+    key = path.relative_to(tmp_path).as_posix()
+    assert key == "nested/file.csv"
     expected = {
         key: {
             "url": "https://example.test/file.csv",
@@ -91,7 +92,7 @@ def test_download_skips_existing_and_records_untracked_file(tmp_path, monkeypatc
     fetch_reports.download("https://example.test/a", path)
     assert calls == []
     entry = json.loads((tmp_path / "SOURCES.json").read_text())[
-        str(path.relative_to(tmp_path))
+        path.relative_to(tmp_path).as_posix()
     ]
     assert entry["url"] == "https://example.test/a"
 
@@ -106,14 +107,14 @@ def test_download_does_not_rerecord_an_already_tracked_file(tmp_path, monkeypatc
     monkeypatch.setattr(fetch_reports, "SOURCES", sources)
     path = tmp_path / "tracked.bin"
     path.write_bytes(b"old")
-    sources.write_text(json.dumps({str(path.relative_to(tmp_path)): {"url": "old"}}))
+    sources.write_text(json.dumps({path.relative_to(tmp_path).as_posix(): {"url": "old"}}))
     monkeypatch.setattr(
         fetch_reports, "record", lambda *a, **k: pytest.fail("must not re-record")
     )
 
     fetch_reports.download("https://example.test/a", path)
 
-    assert json.loads(sources.read_text()) == {str(path.relative_to(tmp_path)): {"url": "old"}}
+    assert json.loads(sources.read_text()) == {path.relative_to(tmp_path).as_posix(): {"url": "old"}}
 
 
 def test_download_streams_to_a_part_file_then_records(tmp_path, monkeypatch, capsys):
@@ -134,7 +135,7 @@ def test_download_streams_to_a_part_file_then_records(tmp_path, monkeypatch, cap
     assert seen == {"url": "https://example.test/new", "stream": True, "timeout": 120}
     assert path.read_bytes() == b"hello world"
     assert not path.with_suffix(".part").exists()
-    key = str(path.relative_to(tmp_path))
+    key = path.relative_to(tmp_path).as_posix()
     entry = json.loads((tmp_path / "SOURCES.json").read_text())[key]
     assert entry["url"] == "https://example.test/new"
     assert entry["sha256"] == hashlib.sha256(b"hello world").hexdigest()
@@ -307,7 +308,7 @@ def test_fetch_mhra_scrapes_medicine_recalls_and_skips_other_alerts(tmp_path, mo
     )
     assert requested[1] == (fetch_reports.GOVUK + "/content/med", 60, None)
     sources = json.loads((tmp_path / "SOURCES.json").read_text())
-    entry = sources[str(path.relative_to(tmp_path))]
+    entry = sources[path.relative_to(tmp_path).as_posix()]
     assert entry["url"] == fetch_reports.GOVUK + "/search.json?filter_format=medical_safety_alert"
     assert sleeps == [fetch_reports.POLITE_DELAY]
     assert capsys.readouterr().out == "MHRA: 1 medicine recall and defect notices\n"
