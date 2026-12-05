@@ -66,7 +66,7 @@ trusts to collude). `leak` or `investigate` make the run exit non-zero.
 | `evaluate.py`      | Precision and sensitivity of three notification methods over 30 lot recalls, injecting lost keys (0–20%) and misrecorded lots (0–2%).                         |
 | `manifest.py`      | `verify` regenerates the cohort and results and compares SHA-256 hashes with `MANIFEST.json`; `write` records them after a generator changes.                 |
 | `figures.py`       | Writes `docs/figures/accuracy.png` and `docs/figures/timing_attack.png` (the latter from the red-team A2 results).                                            |
-| `openfda.py`       | Pulls real recall events and NDC identities from openFDA into `apps/web/src/generated/fda-replay.json` for the regulator's replay panel.                      |
+| `openfda.py`       | Pulls real recall events and NDC identities from openFDA into `apps/web/src/data/fda-replay.json` for the regulator's replay panel.                           |
 | `fetch_reports.py` | Downloads the public recall and dispensing reports into `real-world-reports/`.                                                                                |
 | `real_world.py`    | Computes recall depth, lots per recall, anonymity by lot size and timing at real pharmacy volumes. See [`real-world-reports/`](real-world-reports/README.md). |
 

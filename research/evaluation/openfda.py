@@ -2,7 +2,7 @@
 
 Writes:
   research/evaluation/data/out/fda-replay.json   replay events for the regulator dashboard
-  apps/web/src/generated/fda-replay.json         same file, picked up by the web app
+  apps/web/src/data/fda-replay.json              same file, replacing the web app's sample
 
 Needs network access to api.fda.gov, so it is not part of `npm run research`.
 
@@ -55,7 +55,8 @@ def main() -> None:
     payload = {"source": "openFDA drug enforcement + NDC directory", "sample": False, "events": events, "ndc_directory": directory}
     out = ROOT / "data" / "out"
     out.mkdir(parents=True, exist_ok=True)
-    for path in (out / "fda-replay.json", REPO / "apps" / "web" / "src" / "generated" / "fda-replay.json"):
+    # The web app imports apps/web/src/data/fda-replay.json (the replay and import screens).
+    for path in (out / "fda-replay.json", REPO / "apps" / "web" / "src" / "data" / "fda-replay.json"):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps(payload, indent=2))
     print(f"Wrote {len(events)} recall events and {len(directory)} NDC records")
