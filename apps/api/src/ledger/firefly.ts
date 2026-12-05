@@ -205,7 +205,8 @@ export class FireFlyClient {
    */
   async health(): Promise<unknown> {
     const namespace = this.config.namespaceByMsp.Org1MSP ?? this.namespaces()[0] ?? "default";
-    const response = await fetch(`${this.config.baseUrl}/api/v1/namespaces/${namespace}/status`, {
+    const statusUrl = `${this.config.baseUrl}/api/v1/namespaces/${encodeURIComponent(namespace)}/status`;
+    const response = await fetch(statusUrl, {
       signal: AbortSignal.timeout(3000),
     });
     if (!response.ok) throw new Error(`FireFly status ${response.status}`);

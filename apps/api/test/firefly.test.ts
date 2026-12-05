@@ -35,3 +35,13 @@ test("an answer that is not JSON is treated like no answer: outcome unknown", as
     status: 503,
   });
 });
+
+test("the health check puts the namespace into its URL safely encoded", async (t) => {
+  const requested: string[] = [];
+  t.mock.method(globalThis, "fetch", async (url: string) => {
+    requested.push(String(url));
+    return new Response("{}", { status: 503 });
+  });
+  await assert.rejects(fireflyClient("team a/b").health());
+  assert.equal(requested[0], "http://firefly.test/api/v1/namespaces/team%20a%2Fb/status");
+});
