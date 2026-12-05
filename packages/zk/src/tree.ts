@@ -79,6 +79,11 @@ export class LotMerkleTree {
       position >>= 1;
     }
     const depth = siblings.length;
+    // The circuit has room for MAX_DEPTH levels. A longer path can't be proved (the circuit would
+    // compute a meaningless root), so it is refused here with a clear message. Ledger segments
+    // hold at most 2^MAX_DEPTH leaves, so this only trips on a tree built from the wrong leaves.
+    if (depth > MAX_DEPTH)
+      throw new Error(`This tree is ${depth} levels deep, deeper than the proof circuit supports.`);
     while (siblings.length < MAX_DEPTH) {
       siblings.push(0n);
       indices.push(0);

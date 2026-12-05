@@ -46,3 +46,9 @@ test("inserting leaves matches building from the full list", () => {
   for (const leaf of ["10", "20", "30", "40", "50"]) incremental.insert(leaf);
   assert.equal(incremental.root, new LotMerkleTree([10n, 20n, 30n, 40n, 50n]).root);
 });
+
+test("a path deeper than the circuit's MAX_DEPTH is refused instead of padded wrongly", () => {
+  // One leaf past a full 16-level tree makes a 17-level tree. Building it takes a few seconds.
+  const tree = new LotMerkleTree(Array.from({ length: 2 ** MAX_DEPTH + 1 }, (_, i) => i + 1));
+  assert.throws(() => tree.path(0), /deeper than the proof circuit supports/);
+});
