@@ -29,7 +29,10 @@ function recallFromNotice(
   return {
     lotId,
     classification,
-    reason: String(event?.reason_for_recall || event?.recall_number),
+    // A notice may lack both fields; without this fallback the reason would read "undefined".
+    reason: String(
+      event?.reason_for_recall || event?.recall_number || "The source notice gives no reason.",
+    ),
     instructions: String(
       instructions || "Read the source notice and contact your pharmacy or prescriber.",
     ),
