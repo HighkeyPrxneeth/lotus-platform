@@ -4,13 +4,13 @@ The mobile design for every LOTUS role: patient, guardian, public pack check, ma
 
 ## Layout
 
-| Path                     | Contents                                                                    |
-| ------------------------ | --------------------------------------------------------------------------- |
-| `design/build.py`        | Shared design kit: themes, components, haptics and icons. Builds the frames |
-| `design/src/`            | One source file per app or flow                                             |
-| `design/project/`        | Built frames, one `.dc.html` per screen set, plus `canvas.json`             |
-| `design/preview/`        | Local renderer and screenshot script                                        |
-| `design/preview/shots/`  | Rendered screenshots                                                        |
+| Path                    | Contents                                                                    |
+| ----------------------- | --------------------------------------------------------------------------- |
+| `design/build.py`       | Shared design kit: themes, components, haptics and icons. Builds the frames |
+| `design/src/`           | One source file per app or flow                                             |
+| `design/project/`       | Built frames, one `.dc.html` per screen set, plus `canvas.json`             |
+| `design/preview/`       | Local renderer and screenshot script                                        |
+| `design/preview/shots/` | Rendered screenshots                                                        |
 
 ## Build and preview
 

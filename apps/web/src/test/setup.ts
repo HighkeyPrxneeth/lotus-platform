@@ -1,3 +1,6 @@
+// Runs before every unit test file (see setupFiles in vite.config.ts). Unit tests run in jsdom, a
+// browser imitation inside Node, so this file cleans up after each test and fills in the few
+// browser features jsdom does not have.
 import "@testing-library/jest-dom/vitest";
 import { cleanup } from "@testing-library/react";
 import { afterEach, vi } from "vitest";

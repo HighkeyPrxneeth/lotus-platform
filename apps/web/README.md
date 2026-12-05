@@ -70,7 +70,7 @@ colors:
 | Accent   | `bg-accent`, `text-accent-fg`, `bg-accent-soft`, `text-accent-text`, `ring` / `ring-soft`                                                                 |
 | Semantic | `success`, `warning`, `danger` (`danger-solid` for filled buttons), `info`, each with `-soft` and `-text`                                                 |
 | Type     | `text-xs` 12 · `text-sm` 13 · `text-base` 14 (body) · `text-lg` 16 · `text-xl` 20 · `text-2xl` 24 · `text-3xl` 32 (`4xl`/`5xl` only for the landing hero) |
-| Radius   | `rounded-md` 8px for controls, `rounded-lg` 12px for cards                                                                                                |
+| Radius   | `rounded-md` 10px for controls, `rounded-lg` 14px for cards                                                                                               |
 | Motion   | 120–200 ms `ease-out`; `animate-pulse-dot`, `animate-shimmer`, `animate-pop-in`, `animate-sheet-in-*`; all disabled under `prefers-reduced-motion`        |
 
 Rules: 4px spacing grid; 1px hairline borders instead of heavy shadows; semantic color always
@@ -152,13 +152,13 @@ registry entry. Keep screens under ~400 lines; split tables, forms and dialogs i
 ## Visual review
 
 ```sh
-PORT=8790 LOTUS_DATA_DIR=$(mktemp -d) node scripts/start-local.mjs      # API
-LOTUS_API_ORIGIN=http://127.0.0.1:8790 npx vite --port 5180               # in apps/web
-node apps/web/e2e/screenshots.ts http://127.0.0.1:5180 apps/web/test-results/screens
+npm run demo                                                          # API and web app on port 8787
+LOTUS_STAFF_EMAIL=northside@lotus.test LOTUS_STAFF_PASSWORD=Lotus-demo-passphrase-2026 \
+  node apps/web/e2e/screenshots.ts http://127.0.0.1:8787 apps/web/test-results/screens
 ```
 
-The script signs in as `pharmacy@lotus.test` (override with `LOTUS_STAFF_EMAIL` /
-`LOTUS_STAFF_PASSWORD`), captures each key screen at 1440px and 390px in light and dark, and fails
+Run both from the repository root, the second in another terminal once the demo prints its
+accounts. Without the two variables the script signs in as `pharmacy@lotus.test`. It captures each key screen at 1440px and 390px in light and dark, and fails
 on console errors or horizontal scrolling at 360px. `test-results/` is git-ignored.
 
 ## Care journey
