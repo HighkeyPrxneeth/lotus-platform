@@ -125,7 +125,9 @@ describe("Lotus contract", () => {
   it("rejects callers whose certificate is not enrolled, until the operator enrolls it", async () => {
     const { stub, contract, admin } = await bootstrapped();
     const relay = context(stub, "Org1MSP", USER_ID);
-    await assert.rejects(contract.Snapshot(relay), /not enrolled/);
+    // Refusals carry "CODE(status): message", so the API can answer 403 or 409 as the local
+    // ledger does, rather than reporting a server fault.
+    await assert.rejects(contract.Snapshot(relay), /^Error: FORBIDDEN\(403\): .*not enrolled/);
     await assert.rejects(
       contract.EnrollIdentity(relay, "Org1MSP", USER_ID, "anonymous-relay"),
       /not enrolled/,
@@ -133,7 +135,7 @@ describe("Lotus contract", () => {
     await contract.EnrollIdentity(admin, "Org1MSP", USER_ID, "anonymous-relay");
     await assert.rejects(
       contract.EnrollIdentity(admin, "Org1MSP", USER_ID, "anonymous-relay"),
-      /already assigned/,
+      /^Error: CONFLICT\(409\): Certificate is already assigned/,
     );
     await assert.rejects(
       contract.EnrollIdentity(admin, "Org1MSP", "x509::other", "nobody"),
@@ -176,7 +178,10 @@ describe("Lotus contract", () => {
 
   it("serves only public objects and the public feed", async () => {
     const { contract, admin } = await bootstrapped();
-    await assert.rejects(contract.PublicObject(admin, "actor:operator-1"), /not public/);
+    await assert.rejects(
+      contract.PublicObject(admin, "actor:operator-1"),
+      /^Error: FORBIDDEN\(403\): Object is not public/,
+    );
     assert.equal(await contract.PublicObject(admin, "lot:missing"), null);
     const feed = (await contract.PublicFeed(admin)) as { network: string; checkedAt: number };
     assert.equal(feed.network, "lotus-test");

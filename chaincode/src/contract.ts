@@ -45,12 +45,16 @@ const identityKey = (ctx: Context) =>
 /** Fabric orders transactions by the proposal timestamp, so it is the only deterministic clock. */
 const txSeconds = (ctx: Context) => Number(ctx.stub.getTxTimestamp().seconds.toString());
 
-/** Resolves the calling certificate to its active LOTUS actor. Not a transaction function. */
+/**
+ * Resolves the calling certificate to its active LOTUS actor. Not a transaction function.
+ * Refusals here and below are written "CODE(status): message", the form Execute uses for rule
+ * failures, so the API can answer with the same status the local ledger would.
+ */
 async function callerActor(ctx: Context, repo: FabricRepository): Promise<Actor> {
   const mapping = await repo.get<{ actorId: string }>(identityKey(ctx));
-  if (!mapping) throw new Error("Identity is not enrolled as a LOTUS actor.");
+  if (!mapping) throw new Error("FORBIDDEN(403): Identity is not enrolled as a LOTUS actor.");
   const actor = await repo.get<Actor>(`actor:${mapping.actorId}`);
-  if (!actor?.active) throw new Error("Actor is revoked.");
+  if (!actor?.active) throw new Error("FORBIDDEN(403): Actor is revoked.");
   return actor;
 }
 
@@ -123,11 +127,12 @@ export class Lotus extends Contract {
   async EnrollIdentity(ctx: Context, mspId: string, identityId: string, actorId: string) {
     const repo = new FabricRepository(ctx.stub);
     const operator = await callerActor(ctx, repo);
-    if (operator.role !== "operator") throw new Error("Operator authority required.");
+    if (operator.role !== "operator")
+      throw new Error("FORBIDDEN(403): Operator authority required.");
     if (!(await repo.get(`actor:${actorId}`)))
-      throw new Error("Register the actor before enrolling its certificate.");
+      throw new Error("ACTOR_NOT_FOUND(404): Register the actor before enrolling its certificate.");
     const key = `identity:${mspId}:${identityId}`;
-    if (await repo.get(key)) throw new Error("Certificate is already assigned.");
+    if (await repo.get(key)) throw new Error("CONFLICT(409): Certificate is already assigned.");
     await repo.put(key, { actorId });
     return { actorId, mspId };
   }
@@ -209,7 +214,7 @@ export class Lotus extends Contract {
     const repo = new FabricRepository(ctx.stub);
     const actor = await callerActor(ctx, repo);
     if (!PUBLIC_PREFIXES.some((prefix) => key.startsWith(prefix)))
-      throw new Error("Object is not public.");
+      throw new Error("FORBIDDEN(403): Object is not public.");
     if (key.startsWith("lot:")) {
       const lot = await repo.get<Lot>(key);
       if (!lot) return null;
@@ -231,7 +236,7 @@ export class Lotus extends Contract {
       !stored.public &&
       stored.ownerOrgId !== actor.orgId &&
       !["regulator", "auditor"].includes(actor.role);
-    if (restricted) throw new Error("Document is restricted.");
+    if (restricted) throw new Error("FORBIDDEN(403): This document is restricted.");
     return stored;
   }
 }

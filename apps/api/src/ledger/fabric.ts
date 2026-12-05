@@ -113,6 +113,18 @@ const isReadConflict = (error: any) =>
   error?.code === MVCC_READ_CONFLICT || /MVCC_READ_CONFLICT/.test(failureText(error));
 
 /**
+ * A chaincode rule failure or refusal ("CODE(status): message", found in the error's text or
+ * details) as an HttpError with that status and code. Any other failure is returned unchanged:
+ * the caller decides what it means. Used for reads and enrollment, and inside translateFailure.
+ */
+export function translateChaincodeError(error: unknown): unknown {
+  const refusal = failureText(error).match(CHAINCODE_ERROR);
+  if (!refusal) return error;
+  const [, code, status, message] = refusal;
+  return new HttpError(Number(status), code!, message!);
+}
+
+/**
  * Turns a failure into an error that is safe to show the client: a lost conflict becomes
  * LEDGER_BUSY, a chaincode rule failure keeps its own code and status, FireFly being
  * unreachable passes through, and anything else becomes COMMIT_UNKNOWN (the command may or
@@ -125,11 +137,8 @@ function translateFailure(error: any): Error {
       "LEDGER_BUSY",
       "This lot is busy with other fills and nothing was recorded. Try again in a moment.",
     );
-  const ruleFailure = failureText(error).match(CHAINCODE_ERROR);
-  if (ruleFailure) {
-    const [, code, status, message] = ruleFailure;
-    return new HttpError(Number(status), code!, message!);
-  }
+  const ruleFailure = translateChaincodeError(error);
+  if (ruleFailure instanceof HttpError) return ruleFailure;
   if (error?.code === "FIREFLY_UNAVAILABLE") return error;
   return new HttpError(
     503,
@@ -316,10 +325,15 @@ export class FabricLedger implements Ledger {
     method: string,
     args: Record<string, string> = {},
   ): Promise<T> {
-    if (this.firefly) return this.firefly.query<T>(actor, method, args);
-    const contract = await this.connection.contract(actor);
-    const bytes = await contract.evaluateTransaction(method, ...Object.values(args));
-    return JSON.parse(Buffer.from(bytes).toString());
+    try {
+      if (this.firefly) return await this.firefly.query<T>(actor, method, args);
+      const contract = await this.connection.contract(actor);
+      const bytes = await contract.evaluateTransaction(method, ...Object.values(args));
+      return JSON.parse(Buffer.from(bytes).toString());
+    } catch (error) {
+      // A refusal (for example a restricted document) keeps its status, as on the local ledger.
+      throw translateChaincodeError(error);
+    }
   }
 
   snapshot(actor: Actor) {
@@ -394,12 +408,16 @@ export class FabricLedger implements Ledger {
       if (this.config.identities[actor.id]) return;
       const identity = this.unusedPoolIdentity(actor);
       const contract = await this.connection.contract(operator);
-      await contract.submitTransaction(
-        "EnrollIdentity",
-        identity.mspId,
-        fabricIdentityString(identity.certificate),
-        actor.id,
-      );
+      try {
+        await contract.submitTransaction(
+          "EnrollIdentity",
+          identity.mspId,
+          fabricIdentityString(identity.certificate),
+          actor.id,
+        );
+      } catch (error) {
+        throw translateChaincodeError(error);
+      }
       this.connection.saveIdentity(actor.id, identity);
     });
     this.enrollmentQueue = task.catch(() => {});
