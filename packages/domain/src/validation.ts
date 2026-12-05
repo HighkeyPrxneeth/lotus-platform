@@ -11,10 +11,12 @@ export const HEX_DIGEST = /^[a-f0-9]{64}$/;
 /** 32 bytes written as "0x" and 64 hex digits, the form of permit secrets and keccak256 hashes. */
 export const HEX_BYTES32 = /^0x[a-fA-F0-9]{64}$/;
 /**
- * A whole number of up to 78 decimal digits. The BN254 field order (see crypto.ts) has 77, so this
- * only screens out absurd lengths; callers still compare the value with the field order itself.
+ * A whole number written in its one plain form: "0", or up to 78 digits with no leading zero.
+ * Commitments and nullifiers are used as ledger keys, so "0123" must not pass as a second spelling
+ * of 123. The BN254 field order (see crypto.ts) has 77 digits, so callers still compare the value
+ * with the field order itself.
  */
-export const FIELD_DECIMAL = /^[0-9]{1,78}$/;
+export const FIELD_DECIMAL = /^(0|[1-9][0-9]{0,77})$/;
 
 /** Required text of at most `max` characters, returned without surrounding spaces. */
 export function text(value: unknown, name: string, max = 180): string {

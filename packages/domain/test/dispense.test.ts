@@ -61,6 +61,23 @@ test("a fill needs the patient's credential, the right product and a fresh commi
   await assert.rejects(world.dispense(maker, lot.id, issued, "1"), { code: "FORBIDDEN" });
 });
 
+test("a one-time code is accepted only in its plain form, so leading zeros can't reuse it", async () => {
+  const world = await World.create();
+  const { pharmacy, prescriber, lot } = await stockedPharmacy(world);
+  const issued = await world.issuePermit(prescriber, "30");
+  const commitment = commitmentAt(newPatientSecret(), 0);
+  await world.dispense(pharmacy, lot.id, issued, "1", commitment);
+  const padded = { lotId: lot.id, permitId: issued.permit.id, permitSecret: issued.permitSecret };
+  await assert.rejects(
+    world.run(pharmacy.actor, "dispense", {
+      ...padded,
+      quantity: "1",
+      commitment: `0${commitment}`,
+    }),
+    { code: "INVALID_COMMITMENT" },
+  );
+});
+
 test("a pharmacy dispenses only lots it accepted, within stock closure", async () => {
   const world = await World.create();
   const { maker, distributor, pharmacy, prescriber, lot } = await stockedPharmacy(world, "10");

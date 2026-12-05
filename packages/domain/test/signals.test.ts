@@ -97,6 +97,15 @@ test("an anonymous report is accepted once per patient per lot", async () => {
   assert.equal(world.repo.dump(), before, "a reused nullifier changes nothing");
 });
 
+test("a nullifier with a leading zero is refused, so it can't count a signal twice", async () => {
+  const submission = { ...(await prove("report", 3, patient, REPORT_DIGEST)), severity: 3 };
+  const padded = { ...submission, nullifierHash: `0${submission.nullifierHash}` };
+  await assert.rejects(
+    world.run(RELAY, "report", { ...padded, reportDigest: REPORT_DIGEST, documentId: "again" }),
+    { code: "INVALID_PROOF", message: "Invalid nullifier." },
+  );
+});
+
 test("a proof is bound to its signal and root", async () => {
   const proved = await prove("ack", 2);
   const before = world.repo.dump();
