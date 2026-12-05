@@ -25,7 +25,7 @@ const CONTENT_SECURITY_POLICY = [
  * nosniff: the browser must trust the declared content type instead of guessing it.
  * no-referrer: links out of the app never reveal which page they came from.
  * no-store: no browser or proxy keeps a copy, because answers can hold private data. This also
- * covers the web app's files; web.ts relaxes it to no-cache for HTML pages only.
+ * covers the web app's files; web.ts relaxes it for HTML pages and the hashed bundles in assets/.
  */
 export const securityHeaders: RequestHandler = (_req, res, next) => {
   res.set({
