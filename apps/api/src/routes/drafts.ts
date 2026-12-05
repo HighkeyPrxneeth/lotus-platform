@@ -3,6 +3,7 @@
 import { Router } from "express";
 import type { AppContext } from "../context.ts";
 import { actorOf, authenticated } from "../http/auth.ts";
+import { sendError } from "../http/errors.ts";
 
 /** Largest draft accepted, in characters of JSON. */
 const MAX_DRAFT_LENGTH = 200_000;
@@ -19,15 +20,20 @@ export function draftRoutes({ db, vault }: AppContext): Router {
     const serialized = JSON.stringify(req.body);
     if (serialized.length > MAX_DRAFT_LENGTH)
       return void res.status(413).json({ error: { message: "Draft is too large." } });
-    // The WHERE on the update means a draft id that belongs to someone else is left untouched.
-    db.prepare(
-      "INSERT INTO drafts VALUES(?,?,?,?) ON CONFLICT(id) DO UPDATE SET value=excluded.value,updatedAt=excluded.updatedAt WHERE drafts.userId=excluded.userId",
-    ).run(
-      String(req.params.id).slice(0, 100),
-      user.id,
-      vault.seal(Buffer.from(serialized)).toString("base64"),
-      Date.now(),
-    );
+    // The WHERE on the update means a draft id that belongs to someone else is left untouched,
+    // so no row changes; that is reported as a conflict rather than as saved.
+    const { changes } = db
+      .prepare(
+        "INSERT INTO drafts VALUES(?,?,?,?) ON CONFLICT(id) DO UPDATE SET value=excluded.value,updatedAt=excluded.updatedAt WHERE drafts.userId=excluded.userId",
+      )
+      .run(
+        String(req.params.id).slice(0, 100),
+        user.id,
+        vault.seal(Buffer.from(serialized)).toString("base64"),
+        Date.now(),
+      );
+    if (Number(changes) === 0)
+      return sendError(res, 409, "DRAFT_ID_TAKEN", "This draft name belongs to another account.");
     res.json({ ok: true });
   });
 
