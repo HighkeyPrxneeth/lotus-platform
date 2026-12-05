@@ -1,11 +1,8 @@
-// Tests that the public feed publishes only allow-listed fields, and that the Fabric chaincode
-// builds exactly the same feed as the local ledger from the same records.
+// Tests that the public feed publishes only allow-listed fields, while staff still see every field
+// of a lot. chaincode/test/public-feed.test.ts checks that Fabric builds the same feed.
 import assert from "node:assert/strict";
-import { createRequire } from "node:module";
 import { test } from "node:test";
 import { projectPublicFeed, projectSnapshot } from "@lotus/domain";
-
-const require = createRequire(import.meta.url);
 
 /** Ledger records by key, each with extra fields that must never reach the public feed. */
 const entities: Record<string, Record<string, unknown>> = {
@@ -110,27 +107,4 @@ test("public release rejects operational and future fields while staff retain de
   assert.equal(lot.quantity, "1000");
   assert.equal(lot.reportCount, 1);
   assert.equal(lot.manufacturer, "Public manufacturer");
-});
-
-test("Fabric PublicFeed uses the same allow-list and manufacturer resolution as the local feed", async () => {
-  const {
-    contracts: [Lotus],
-  } = require("@lotus/chaincode");
-  // A stand-in for the context Fabric gives the chaincode: the caller's identity and a state
-  // store backed by `entities`. Its transaction time, 200 s, is the feed's checkedAt in ms.
-  const ctx = {
-    clientIdentity: { getMSPID: () => "Org1MSP", getID: () => "test-identity" },
-    stub: {
-      getState: async (key: string) =>
-        entities[key] ? Buffer.from(JSON.stringify(entities[key])) : Buffer.alloc(0),
-      getStateByRange: async function* (start: string, end: string) {
-        for (const [key, value] of Object.entries(entities))
-          if ((!start && !end) || (key >= start && key < end))
-            yield { key, value: Buffer.from(JSON.stringify(value)) };
-      },
-      getTxTimestamp: () => ({ seconds: 200 }),
-    },
-  };
-  assert.deepEqual(await new Lotus().PublicFeed(ctx), expected);
-  assert.deepEqual(await new Lotus().PublicObject(ctx, "lot:lot-1"), expected.lots[0]);
 });
