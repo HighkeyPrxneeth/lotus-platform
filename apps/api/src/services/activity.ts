@@ -1,8 +1,6 @@
-/**
- * The public activity feed: which commands were committed, when, and by what kind of
- * organization. Each item is built from an allow-list of fields, and the most recent
- * items are kept in memory for the live indicator and its stream.
- */
+// The public activity feed: which commands were committed, when, and by what kind of
+// organization. Each item is built from an allow-list of fields, and the most recent
+// items are kept in memory for the live indicator and its stream.
 import { ROLES } from "@lotus/domain";
 
 /**

@@ -1,8 +1,6 @@
-/**
- * The signed dispense receipt a pharmacy hands to the patient as a QR code, plus a dialog that
- * shows an earlier receipt again. The commitment on it is the patient's anonymous tag for this
- * fill (a number derived from their private secret), so no name or identity appears anywhere.
- */
+// The signed dispense receipt a pharmacy hands to the patient as a QR code, plus a dialog that
+// shows an earlier receipt again. The commitment on it is the patient's anonymous tag for this
+// fill (a number derived from their private secret), so no name or identity appears anywhere.
 import { Copy } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import {

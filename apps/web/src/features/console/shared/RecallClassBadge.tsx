@@ -1,4 +1,4 @@
-/** A recall's class (I, II or III) as a colored badge, with the class's meaning as its tooltip. */
+// A recall's class (I, II or III) as a colored badge, with the class's meaning as its tooltip.
 import { Badge, type Tone } from "@/design";
 import type { RecallClass } from "@/lib/api/types";
 import { recallClassDescriptions, recallClassNames } from "@/lib/roles";

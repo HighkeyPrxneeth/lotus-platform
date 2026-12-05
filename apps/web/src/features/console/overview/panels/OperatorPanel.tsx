@@ -1,7 +1,5 @@
-/**
- * The network operator's Overview panel, "Consortium readiness": for each role, whether an
- * approved organization with active staff exists yet, linking to where the gap can be filled.
- */
+// The network operator's Overview panel, "Consortium readiness": for each role, whether an
+// approved organization with active staff exists yet, linking to where the gap can be filled.
 import { CircleCheck, CircleDashed } from "lucide-react";
 import { Link } from "react-router";
 import { Card, CardHeader } from "@/design";

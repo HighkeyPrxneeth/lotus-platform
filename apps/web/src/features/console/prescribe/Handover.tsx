@@ -1,7 +1,5 @@
-/**
- * The patient handover card on the "Issue a permit" page: the new permit's QR code and private
- * link, both carrying its one-time secret.
- */
+// The patient handover card on the "Issue a permit" page: the new permit's QR code and private
+// link, both carrying its one-time secret.
 import { CircleCheck, KeyRound } from "lucide-react";
 import { Button, Card, CardBody, CardHeader, Callout, Hash, QRCode } from "@/design";
 import { formatDate, formatQuantity } from "@/lib/format";

@@ -1,7 +1,5 @@
-/**
- * The API's SQLite database: creating its tables when it opens, and appending to the journal
- * of committed commands.
- */
+// The API's SQLite database: creating its tables when it opens, and appending to the journal
+// of committed commands.
 import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 import { DatabaseSync } from "node:sqlite";

@@ -1,7 +1,5 @@
-/**
- * Two-phase accumulation: fills never share a key, the relay seals them into the lot's tree, and
- * a proof needs a root that covers enough fills (the anonymity floor).
- */
+// Two-phase accumulation: fills never share a key, the relay seals them into the lot's tree, and
+// a proof needs a root that covers enough fills (the anonymity floor).
 import assert from "node:assert/strict";
 import { after, test } from "node:test";
 import { commitmentAt, LotMerkleTree, newPatientSecret, proveMembership } from "@lotus/zk";

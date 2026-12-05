@@ -1,3 +1,4 @@
+// Picks the overview panel for the signed-in role: prescriber, regulator, operator or auditor.
 import type { Workspace } from "@/lib/api/types";
 import { AuditorPanel } from "./panels/AuditorPanel";
 import { OperatorPanel } from "./panels/OperatorPanel";

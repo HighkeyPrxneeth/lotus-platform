@@ -1,7 +1,5 @@
-/**
- * "Organizations" for the network operator: every approved organization in the consortium (the
- * group of companies sharing this ledger), with its type, region and active staff count.
- */
+// "Organizations" for the network operator: every approved organization in the consortium (the
+// group of companies sharing this ledger), with its type, region and active staff count.
 import { Building2, Plus } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router";

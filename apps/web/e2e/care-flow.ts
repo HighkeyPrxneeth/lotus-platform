@@ -1,23 +1,21 @@
-/**
- * The care, safety and administration journey, end to end: real API, real browser, real proofs.
- *
- *   npm run e2e:care -w apps/web
- *
- * Starts the API on a throwaway data directory and Vite (ports 8802 and 5182 unless
- * LOTUS_E2E_API_PORT / LOTUS_E2E_WEB_PORT are set), seeds through the API, then drives the UI:
- * 1. the operator approves an organization and invites staff;
- * 2. the invited prescriber issues a permit;
- * 3. the regulator imports notices, recalls a lot, sees anonymous acknowledgements and reads a
- *    decrypted report;
- * 4. the auditor reads the audit journal;
- * 5. in the sandbox profile, the regulator replays a notice.
- * Every section is then screenshot into test-results/care at 1440 and 390, light and dark.
- * CHROMIUM_PATH selects a system browser.
- *
- * Seeding reuses the demo's world (scripts/seed) and its proof helpers: patients' anonymous
- * acknowledgements and reports carry real Groth16 zero-knowledge proofs, sent through the API's
- * anonymous relay with no session, as a patient's phone sends them.
- */
+// The care, safety and administration journey, end to end: real API, real browser, real proofs.
+//
+//   npm run e2e:care -w apps/web
+//
+// Starts the API on a throwaway data directory and Vite (ports 8802 and 5182 unless
+// LOTUS_E2E_API_PORT / LOTUS_E2E_WEB_PORT are set), seeds through the API, then drives the UI:
+// 1. the operator approves an organization and invites staff;
+// 2. the invited prescriber issues a permit;
+// 3. the regulator imports notices, recalls a lot, sees anonymous acknowledgements and reads a
+//    decrypted report;
+// 4. the auditor reads the audit journal;
+// 5. in the sandbox profile, the regulator replays a notice.
+// Every section is then screenshot into test-results/care at 1440 and 390, light and dark.
+// CHROMIUM_PATH selects a system browser.
+//
+// Seeding reuses the demo's world (scripts/seed) and its proof helpers: patients' anonymous
+// acknowledgements and reports carry real Groth16 zero-knowledge proofs, sent through the API's
+// anonymous relay with no session, as a patient's phone sends them.
 import assert from "node:assert/strict";
 import { keccak256 } from "ethers";
 import { chromium, type Browser, type Page } from "playwright";

@@ -1,7 +1,5 @@
-/**
- * Integration test against a running IPFS server: documents are stored there only encrypted,
- * and are decrypted only for staff allowed to read them. Skipped when IPFS is not running.
- */
+// Integration test against a running IPFS server: documents are stored there only encrypted,
+// and are decrypted only for staff allowed to read them. Skipped when IPFS is not running.
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { test } from "node:test";

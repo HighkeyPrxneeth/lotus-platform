@@ -1,7 +1,5 @@
-/**
- * The pack QR code in a lot's detail sheet, with a button to print it as a label. The code links
- * to the public verification page for this product and lot.
- */
+// The pack QR code in a lot's detail sheet, with a button to print it as a label. The code links
+// to the public verification page for this product and lot.
 import { Printer, ExternalLink } from "lucide-react";
 import { createPortal } from "react-dom";
 import { Button, Callout, QRCode, buttonClasses } from "@/design";

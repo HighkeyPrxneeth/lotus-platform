@@ -1,7 +1,5 @@
-/**
- * Form fields shared by the supply sheets: a quantity in base units, a lot picker and an
- * organization picker.
- */
+// Form fields shared by the supply sheets: a quantity in base units, a lot picker and an
+// organization picker.
 import { Field, Input, Select, type SelectOption } from "@/design";
 import { formatQuantity } from "@/lib/format";
 import type { HeldLot } from "@/lib/console/supply";

@@ -1,7 +1,5 @@
-/**
- * The pharmacy counter's safety review: the six checks a pharmacist sees before a fill, the one
- * reason (if any) that blocks it, and the most units it may take. Pure functions, no network.
- */
+// The pharmacy counter's safety review: the six checks a pharmacist sees before a fill, the one
+// reason (if any) that blocks it, and the most units it may take. Pure functions, no network.
 import type { Lot, Permit, Recall, Stock, Workspace } from "@/lib/api/types";
 import type { PatientCode } from "@/lib/console/counter-code";
 import { formatDate, formatQuantity, isExpired } from "@/lib/format";

@@ -1,8 +1,6 @@
-/**
- * An in-memory ledger driven only through the domain engine's `execute`, which is the same code
- * the Fabric chaincode runs. Attacks that touch ledger rules use it, so their results describe
- * the real command path rather than a model of it.
- */
+// An in-memory ledger driven only through the domain engine's `execute`, which is the same code
+// the Fabric chaincode runs. Attacks that touch ledger rules use it, so their results describe
+// the real command path rather than a model of it.
 import { commitmentAt, newPermit } from "@lotus/zk";
 import { loadVerificationKey } from "@lotus/zk/artifacts";
 import {

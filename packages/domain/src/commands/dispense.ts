@@ -1,8 +1,6 @@
-/**
- * Dispensing at the pharmacy counter: one fill (`dispense`) or several at once (`dispenseBatch`).
- * Each fill checks the lot, the permit, the patient's one-time code and the pharmacy's stock,
- * then records the fill without saying who the patient is.
- */
+// Dispensing at the pharmacy counter: one fill (`dispense`) or several at once (`dispenseBatch`).
+// Each fill checks the lot, the permit, the patient's one-time code and the pharmacy's stock,
+// then records the fill without saying who the patient is.
 import { FIELD } from "../crypto.ts";
 import { fail } from "../errors.ts";
 import { pendingKey, stockKey } from "../keys.ts";

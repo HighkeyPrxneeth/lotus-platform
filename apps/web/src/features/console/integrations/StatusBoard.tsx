@@ -1,7 +1,5 @@
-/**
- * The health board on the Integrations screen (operator, auditor): one row per connected service
- * (ledger, gateway, document storage) with its state and key facts, and an overall verdict on top.
- */
+// The health board on the Integrations screen (operator, auditor): one row per connected service
+// (ledger, gateway, document storage) with its state and key facts, and an overall verdict on top.
 import { CircleCheck, CircleDashed, CircleX } from "lucide-react";
 import { useMemo, type ReactNode } from "react";
 import { Card, Hash, Skeleton, cn } from "@/design";

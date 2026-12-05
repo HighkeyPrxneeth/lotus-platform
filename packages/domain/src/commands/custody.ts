@@ -1,7 +1,5 @@
-/**
- * Custody commands: moving stock between organizations (ship, then receive) and changing it in
- * place (shrinkage, quarantine). Every change goes through `adjust`, so no bucket goes negative.
- */
+// Custody commands: moving stock between organizations (ship, then receive) and changing it in
+// place (shrinkage, quarantine). Every change goes through `adjust`, so no bucket goes negative.
 import { fail } from "../errors.ts";
 import { stockKey } from "../keys.ts";
 import { loadStock, ownedDocument, requireLot } from "../lookups.ts";

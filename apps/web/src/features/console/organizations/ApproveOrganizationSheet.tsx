@@ -1,8 +1,6 @@
-/**
- * The "Approve an organization" side sheet for the network operator. Approving records the
- * organization on the ledger with its type (which decides what its staff can do), facility and
- * region code.
- */
+// The "Approve an organization" side sheet for the network operator. Approving records the
+// organization on the ledger with its type (which decides what its staff can do), facility and
+// region code.
 import { useState, type FormEvent } from "react";
 import { useNavigate } from "react-router";
 import { Button, Callout, Field, Input, Select, Sheet, SheetContent, toast } from "@/design";

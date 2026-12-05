@@ -1,7 +1,5 @@
-/**
- * "Staff access" for the network operator: every staff account with its role, organization and
- * status, invitations still waiting to be accepted, and the sheets to invite or revoke someone.
- */
+// "Staff access" for the network operator: every staff account with its role, organization and
+// status, invitations still waiting to be accepted, and the sheets to invite or revoke someone.
 import { MailX, UserPlus, Users } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router";

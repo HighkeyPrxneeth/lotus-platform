@@ -1,7 +1,5 @@
-/**
- * Checks for command payload fields. Each helper returns the cleaned value or throws a
- * DomainError with a message the person at the screen can act on.
- */
+// Checks for command payload fields. Each helper returns the cleaned value or throws a
+// DomainError with a message the person at the screen can act on.
 import { fail } from "./errors.ts";
 import type { ActorIdentity, ActorRole } from "./model.ts";
 

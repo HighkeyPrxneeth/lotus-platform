@@ -1,7 +1,5 @@
-/**
- * The four headline numbers at the top of the console's Overview page. Each role gets its own
- * set, built by one function per role below.
- */
+// The four headline numbers at the top of the console's Overview page. Each role gets its own
+// set, built by one function per role below.
 import {
   Boxes,
   Building2,

@@ -1,8 +1,6 @@
-/**
- * The dialog for accepting or rejecting a shipment or return addressed to this organization. It
- * shows exactly how stock will change before anything is committed, and a rejection needs a
- * reason the sender can act on.
- */
+// The dialog for accepting or rejecting a shipment or return addressed to this organization. It
+// shows exactly how stock will change before anything is committed, and a rejection needs a
+// reason the sender can act on.
 import { ArrowRight, Check, X } from "lucide-react";
 import { useState } from "react";
 import {

@@ -1,8 +1,6 @@
-/**
- * "Regional view" for the safety authority: where recalled lots were dispensed, by region, as a
- * privacy-controlled release (small counts are hidden before they reach the browser). Every
- * number is a dispense record, not a person and not a unit.
- */
+// "Regional view" for the safety authority: where recalled lots were dispensed, by region, as a
+// privacy-controlled release (small counts are hidden before they reach the browser). Every
+// number is a dispense record, not a person and not a unit.
 import { Grid3x3, Info } from "lucide-react";
 import { useMemo } from "react";
 import { Link } from "react-router";

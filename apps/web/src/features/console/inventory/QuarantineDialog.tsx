@@ -1,8 +1,6 @@
-/**
- * The "Move to quarantine" dialog on the Inventory screen (manufacturer, distributor, pharmacy).
- * Quarantined units are held aside: they can't be shipped or dispensed, only returned or written
- * off.
- */
+// The "Move to quarantine" dialog on the Inventory screen (manufacturer, distributor, pharmacy).
+// Quarantined units are held aside: they can't be shipped or dispensed, only returned or written
+// off.
 import { ShieldOff } from "lucide-react";
 import { useState } from "react";
 import { Button, Callout, Dialog, DialogClose, DialogContent, toast } from "@/design";

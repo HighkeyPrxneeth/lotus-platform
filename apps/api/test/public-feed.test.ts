@@ -1,7 +1,5 @@
-/**
- * Tests that the public feed publishes only allow-listed fields, and that the Fabric chaincode
- * builds exactly the same feed as the local ledger from the same records.
- */
+// Tests that the public feed publishes only allow-listed fields, and that the Fabric chaincode
+// builds exactly the same feed as the local ledger from the same records.
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { test } from "node:test";

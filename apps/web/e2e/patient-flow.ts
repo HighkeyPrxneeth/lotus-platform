@@ -1,23 +1,21 @@
-/**
- * End-to-end patient journey against the real API and proving artifacts:
- *
- *   npm run e2e:patient -w apps/web
- *
- * Starts the API (port 8803) on a throwaway data directory and Vite (port 5183), seeds them through
- * the API, then drives the patient UI: onboard, import a permit, show a code, import the receipt,
- * see the recall, acknowledge with a Groth16 proof, and confirm a repeat is refused. Guardians and
- * a recovery then run in separate browser contexts. Every screen is captured at 390 and 1440 wide,
- * light and dark, under test-results/patient-flow, and the run fails on console errors or overflow.
- *
- * LOTUS_E2E_API_PORT and LOTUS_E2E_WEB_PORT move the ports; CHROMIUM_PATH picks the browser.
- *
- * Words used below: Playwright drives a real Chromium browser; a context is a separate browser
- * profile. The patient's phone answers a recall with a Groth16 zero-knowledge proof, which shows
- * one of the lot's fills is theirs without saying which, and its nullifier (a one-time tag) lets
- * the ledger refuse a second answer. A lot accepts proofs only once it holds enough fills (the
- * anonymity floor). Guardians each hold one of three shares of the patient's secret; any two
- * recover it.
- */
+// End-to-end patient journey against the real API and proving artifacts:
+//
+//   npm run e2e:patient -w apps/web
+//
+// Starts the API (port 8803) on a throwaway data directory and Vite (port 5183), seeds them through
+// the API, then drives the patient UI: onboard, import a permit, show a code, import the receipt,
+// see the recall, acknowledge with a Groth16 proof, and confirm a repeat is refused. Guardians and
+// a recovery then run in separate browser contexts. Every screen is captured at 390 and 1440 wide,
+// light and dark, under test-results/patient-flow, and the run fails on console errors or overflow.
+//
+// LOTUS_E2E_API_PORT and LOTUS_E2E_WEB_PORT move the ports; CHROMIUM_PATH picks the browser.
+//
+// Words used below: Playwright drives a real Chromium browser; a context is a separate browser
+// profile. The patient's phone answers a recall with a Groth16 zero-knowledge proof, which shows
+// one of the lot's fills is theirs without saying which, and its nullifier (a one-time tag) lets
+// the ledger refuse a second answer. A lot accepts proofs only once it holds enough fills (the
+// anonymity floor). Guardians each hold one of three shares of the patient's secret; any two
+// recover it.
 import assert from "node:assert/strict";
 import { spawn, type ChildProcess } from "node:child_process";
 import { mkdirSync, rmSync } from "node:fs";

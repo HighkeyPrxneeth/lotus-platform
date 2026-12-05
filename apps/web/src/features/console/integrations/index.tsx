@@ -1,7 +1,5 @@
-/**
- * The Integrations screen for the operator and auditor: live health of the ledger, its gateway
- * and document storage, next to a feed of recently committed transactions.
- */
+// The Integrations screen for the operator and auditor: live health of the ledger, its gateway
+// and document storage, next to a feed of recently committed transactions.
 import { RotateCcw } from "lucide-react";
 import { Button, Callout, PageHeader } from "@/design";
 import { errorMessage } from "@/lib/api/client";

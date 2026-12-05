@@ -1,7 +1,5 @@
-/**
- * The status strip above the counter steps. It tells the pharmacist, in one line, whether the
- * medicine may be handed over yet: locked, blocked by a failed check, committing, or released.
- */
+// The status strip above the counter steps. It tells the pharmacist, in one line, whether the
+// medicine may be handed over yet: locked, blocked by a failed check, committing, or released.
 import { HandHelping, Lock, OctagonX } from "lucide-react";
 import type { ReactNode } from "react";
 import { Spinner, cn } from "@/design";

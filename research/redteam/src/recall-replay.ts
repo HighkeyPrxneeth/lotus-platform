@@ -1,18 +1,16 @@
-/**
- * Recall replay: real FDA recalls run through the real LOTUS code.
- *
- * Which lots each recall covered comes from FDA reports. Dispensing and recalling go through
- * `execute`, the engine the Fabric chaincode runs, and alerts come from the patient app's own
- * matching over the real public feed. Patients are simulated, because no public dataset records
- * who received which lot, so the rates below are assumptions and every recall gets the same cohort.
- *
- * A misrecorded lot is written to the ledger as a wrong record, and a recovered phone restarts from
- * an empty wallet and rediscovers its fills, so each error here is one the code actually made.
- *
- * `npm run replay -w research/redteam`; writes recall-replay.json and RECALL-REPLAY.md into
- * research/real-world-reports/findings/. Every random draw comes from a seeded generator, in a
- * fixed order, so a run repeats exactly.
- */
+// Recall replay: real FDA recalls run through the real LOTUS code.
+//
+// Which lots each recall covered comes from FDA reports. Dispensing and recalling go through
+// `execute`, the engine the Fabric chaincode runs, and alerts come from the patient app's own
+// matching over the real public feed. Patients are simulated, because no public dataset records
+// who received which lot, so the rates below are assumptions and every recall gets the same cohort.
+//
+// A misrecorded lot is written to the ledger as a wrong record, and a recovered phone restarts from
+// an empty wallet and rediscovers its fills, so each error here is one the code actually made.
+//
+// `npm run replay -w research/redteam`; writes recall-replay.json and RECALL-REPLAY.md into
+// research/real-world-reports/findings/. Every random draw comes from a seeded generator, in a
+// fixed order, so a run repeats exactly.
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { publicFeed, type DispenseReceipt, type Lot, type Permit } from "@lotus/domain";

@@ -1,3 +1,6 @@
+// Plain-English names for ledger commands (registerLot becomes "Lot registered"), shown in the
+// activity feeds, the audit journal and the auditor's overview.
+
 /** Human labels for ledger command names, used in activity feeds and the audit journal. */
 const labels: Record<string, string> = {
   createOrganization: "Organization created",

@@ -1,7 +1,5 @@
-/**
- * Patient-facing text in English and three regional languages (Hindi, Kannada, Telugu). Only the
- * patient app is translated; the staff console and the guardian pages are in English.
- */
+// Patient-facing text in English and three regional languages (Hindi, Kannada, Telugu). Only the
+// patient app is translated; the staff console and the guardian pages are in English.
 import { en, type MessageKey } from "./messages/en";
 import { hi } from "./messages/hi";
 import { kn } from "./messages/kn";

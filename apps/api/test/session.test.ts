@@ -1,7 +1,5 @@
-/**
- * Tests for staff accounts: first-run setup, invitations, sign-in and sign-out, and the
- * protections on signed-in writes (a CSRF token and a same-origin check).
- */
+// Tests for staff accounts: first-run setup, invitations, sign-in and sign-out, and the
+// protections on signed-in writes (a CSRF token and a same-origin check).
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { client, STAFF_ROLES, staffWorkspace, startService } from "./support/harness.ts";

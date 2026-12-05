@@ -1,8 +1,6 @@
-/**
- * The LOTUS smart contract on Hyperledger Fabric. It maps the caller's certificate to a LOTUS
- * actor and hands every command to the shared domain engine, so the rules are the same as in the
- * local ledger.
- */
+// The LOTUS smart contract on Hyperledger Fabric. It maps the caller's certificate to a LOTUS
+// actor and hands every command to the shared domain engine, so the rules are the same as in the
+// local ledger.
 import { Contract, type Context } from "fabric-contract-api";
 import {
   ANONYMITY_FLOOR,

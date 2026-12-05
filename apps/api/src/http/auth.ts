@@ -1,7 +1,5 @@
-/**
- * Staff sign-in sessions: reading the session cookie on each request, guarding requests that
- * change data, and the guards routes use to require a signed-in user or the operator.
- */
+// Staff sign-in sessions: reading the session cookie on each request, guarding requests that
+// change data, and the guards routes use to require a signed-in user or the operator.
 import { randomBytes } from "node:crypto";
 import type { DatabaseSync } from "node:sqlite";
 import type { Request, RequestHandler, Response } from "express";

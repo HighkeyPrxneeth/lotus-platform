@@ -1,8 +1,6 @@
-/**
- * Command-line entry point: picks a launch profile, loads its configuration, builds the app
- * and starts listening. Ctrl+C or SIGTERM shuts it down cleanly, and any startup problem is
- * printed as one readable line instead of a stack trace.
- */
+// Command-line entry point: picks a launch profile, loads its configuration, builds the app
+// and starts listening. Ctrl+C or SIGTERM shuts it down cleanly, and any startup problem is
+// printed as one readable line instead of a stack trace.
 import type { Server } from "node:http";
 import { createApp, type LotusApp } from "./app.ts";
 import { isProfile, loadConfig, StartupError, type Config, type Profile } from "./config.ts";

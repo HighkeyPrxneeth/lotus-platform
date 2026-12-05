@@ -1,8 +1,6 @@
-/**
- * "Active permits" for prescribers: every permit this prescriber issued, with its remaining
- * balance, expiry, the pharmacy it is bound to and its status. No patient appears anywhere, by
- * design.
- */
+// "Active permits" for prescribers: every permit this prescriber issued, with its remaining
+// balance, expiry, the pharmacy it is bound to and its status. No patient appears anywhere, by
+// design.
 import { CalendarClock, FileCheck2, FilePlus2, ShieldCheck } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Link } from "react-router";

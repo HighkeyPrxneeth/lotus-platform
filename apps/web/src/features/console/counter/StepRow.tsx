@@ -1,7 +1,5 @@
-/**
- * One numbered step in the counter's fill flow (patient code, pack, confirm, quantity, receipt).
- * An open step shows its content; a finished one collapses to a one-line summary.
- */
+// One numbered step in the counter's fill flow (patient code, pack, confirm, quantity, receipt).
+// An open step shows its content; a finished one collapses to a one-line summary.
 import { Check, X } from "lucide-react";
 import { useEffect, useRef, type ReactNode } from "react";
 import { Button, cn } from "@/design";

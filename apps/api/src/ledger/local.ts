@@ -1,7 +1,5 @@
-/**
- * The local ledger: runs the domain rules (packages/domain) directly against this API's
- * SQLite database. The dev, local and sandbox profiles and the tests all use it.
- */
+// The local ledger: runs the domain rules (packages/domain) directly against this API's
+// SQLite database. The dev, local and sandbox profiles and the tests all use it.
 import { randomUUID } from "node:crypto";
 import type { DatabaseSync } from "node:sqlite";
 import { ANONYMITY_FLOOR, execute, publicFeed, snapshot } from "@lotus/domain";

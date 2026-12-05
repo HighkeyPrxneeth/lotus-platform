@@ -1,7 +1,5 @@
-/**
- * The prescriber's Overview panel: active permits that need attention because they expire soon or
- * a lot of their product was recalled.
- */
+// The prescriber's Overview panel: active permits that need attention because they expire soon or
+// a lot of their product was recalled.
 import { FilePlus2 } from "lucide-react";
 import { Link } from "react-router";
 import { Button, Card, CardHeader } from "@/design";

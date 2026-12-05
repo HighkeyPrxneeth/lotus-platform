@@ -1,7 +1,5 @@
-/**
- * Tests for the public ledger views: status, the activity feed (its fields, order and
- * survival across a restart), the live stream, and turning Fabric events into activity.
- */
+// Tests for the public ledger views: status, the activity feed (its fields, order and
+// survival across a restart), the live stream, and turning Fabric events into activity.
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";

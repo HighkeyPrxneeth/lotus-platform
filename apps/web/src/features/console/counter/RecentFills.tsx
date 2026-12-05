@@ -1,7 +1,5 @@
-/**
- * The pharmacy counter's "Recent fills" card: the last six fills, each able to show its receipt
- * again.
- */
+// The pharmacy counter's "Recent fills" card: the last six fills, each able to show its receipt
+// again.
 import { ReceiptText } from "lucide-react";
 import { useState } from "react";
 import { Button, Card, CardBody, CardHeader, EmptyState } from "@/design";

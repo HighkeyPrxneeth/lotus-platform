@@ -1,8 +1,6 @@
-/**
- * Tests for the pharmacy's dispensing counter: handover is released only after the ledger
- * commits, recalled or expired lots and codes from another network are blocked, and a failed batch
- * names the failing item and keeps the queue.
- */
+// Tests for the pharmacy's dispensing counter: handover is released only after the ledger
+// commits, recalled or expired lots and codes from another network are blocked, and a failed batch
+// names the failing item and keeps the queue.
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it } from "vitest";

@@ -1,9 +1,7 @@
-/**
- * The ledger's side of each lot's Merkle tree. A Merkle tree hashes its leaves in pairs, then
- * hashes those results in pairs, and so on up to a single root; proving a leaf is in the tree
- * needs only the root and one sibling per level. The ledger keeps just enough of each tree (the
- * frontier) to add the next leaf and compute the new root.
- */
+// The ledger's side of each lot's Merkle tree. A Merkle tree hashes its leaves in pairs, then
+// hashes those results in pairs, and so on up to a single root; proving a leaf is in the tree
+// needs only the root and one sibling per level. The ledger keeps just enough of each tree (the
+// frontier) to add the next leaf and compute the new root.
 import { poseidon2 } from "poseidon-lite";
 import type { TreeSegment } from "./model.ts";
 

@@ -1,8 +1,7 @@
-/**
- * Keeps the browser journeys under the API's rate limit. The API allows 300 requests a minute per
- * address, and everything here comes from one address. Each request is counted, so a long run can
- * pause instead of tripping the limit.
- */
+// Keeps the browser journeys under the API's rate limit. The API allows 300 requests a minute per
+// address, and everything here comes from one address. Each request is counted, so a long run can
+// pause instead of tripping the limit.
+
 const LIMIT = 200;
 /** A minute plus a second of margin. */
 const WINDOW_MS = 61_000;

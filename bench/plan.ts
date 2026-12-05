@@ -1,11 +1,9 @@
-/**
- * What a benchmark run sends. Rounds run in this order, so the closing feed and snapshot rounds
- * read a ledger that the write rounds have grown.
- *
- * `PublicFeed` and `Snapshot` cost time in proportion to the ledger, and `lotus-smoke` keeps every
- * earlier run's state, so fixed rates would mean something different on every run. Their rates
- * are shares of the capacity probed just before the rounds start.
- */
+// What a benchmark run sends. Rounds run in this order, so the closing feed and snapshot rounds
+// read a ledger that the write rounds have grown.
+//
+// `PublicFeed` and `Snapshot` cost time in proportion to the ledger, and `lotus-smoke` keeps every
+// earlier run's state, so fixed rates would mean something different on every run. Their rates
+// are shares of the capacity probed just before the rounds start.
 
 /** Caliper worker processes; each acts as one pharmacy. */
 export const WORKERS = Number(process.env.LOTUS_BENCH_WORKERS ?? 4);

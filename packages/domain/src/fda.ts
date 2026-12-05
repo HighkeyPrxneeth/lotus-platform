@@ -1,9 +1,7 @@
-/**
- * Helpers for openFDA drug enforcement records (public US recall data).
- *
- * `code_info` is free text such as "Lot #: 22A123, Exp 12/24; Lot 22A124". Lot numbers are pulled
- * out of it so a real recall can be replayed against exactly those lots.
- */
+// Helpers for openFDA drug enforcement records (public US recall data).
+//
+// `code_info` is free text such as "Lot #: 22A123, Exp 12/24; Lot 22A124". Lot numbers are pulled
+// out of it so a real recall can be replayed against exactly those lots.
 
 /**
  * Finds "lot" followed by a lot number, in any letter case. Piece by piece:

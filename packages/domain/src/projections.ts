@@ -1,13 +1,11 @@
-/**
- * Read models over ledger state: the staff workspace snapshot and the public feed.
- *
- * Each projection is written once against a prefix reader (a function that returns every entry
- * under one key prefix) and has two entry points:
- * - `snapshot(repo, actor)` / `publicFeed(repo, …)` list only the key prefixes they need;
- * - `projectSnapshot(entities, actor)` / `projectPublicFeed(entities, …)` take an already-loaded
- *   map of entities.
- * Both entry points return identical results for the same state.
- */
+// Read models over ledger state: the staff workspace snapshot and the public feed.
+//
+// Each projection is written once against a prefix reader (a function that returns every entry
+// under one key prefix) and has two entry points:
+// - `snapshot(repo, actor)` / `publicFeed(repo, …)` list only the key prefixes they need;
+// - `projectSnapshot(entities, actor)` / `projectPublicFeed(entities, …)` take an already-loaded
+//   map of entities.
+// Both entry points return identical results for the same state.
 import type {
   Actor,
   ActorIdentity,

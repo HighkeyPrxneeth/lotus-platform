@@ -1,10 +1,8 @@
-/**
- * The Fabric ledger: commits LOTUS commands to the Lotus chaincode (the smart contract on a
- * Hyperledger Fabric channel) and reads state back from it. Commands travel through FireFly
- * or the Fabric Gateway; this file also retries commands that lost a write conflict, turns
- * chaincode failures into HTTP errors, caches the reads every patient repeats, and gives
- * newly invited staff their Fabric identities.
- */
+// The Fabric ledger: commits LOTUS commands to the Lotus chaincode (the smart contract on a
+// Hyperledger Fabric channel) and reads state back from it. Commands travel through FireFly
+// or the Fabric Gateway; this file also retries commands that lost a write conflict, turns
+// chaincode failures into HTTP errors, caches the reads every patient repeats, and gives
+// newly invited staff their Fabric identities.
 import { createHash } from "node:crypto";
 import type { DatabaseSync } from "node:sqlite";
 import { setTimeout as delay } from "node:timers/promises";

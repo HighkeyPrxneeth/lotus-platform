@@ -1,7 +1,5 @@
-/**
- * Tests for the Documents screen: stored documents are listed with their digest and IPFS CID, and
- * a download is saved only when its bytes match the digest recorded for it.
- */
+// Tests for the Documents screen: stored documents are listed with their digest and IPFS CID, and
+// a download is saved only when its bytes match the digest recorded for it.
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";

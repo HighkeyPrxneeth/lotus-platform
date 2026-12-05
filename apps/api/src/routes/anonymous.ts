@@ -1,8 +1,6 @@
-/**
- * Routes patients use without signing in: uploading an encrypted side-effect report, and
- * submitting a report or a recall acknowledgement backed by a zero-knowledge proof (a proof
- * that they received a dispensed lot, which reveals nothing about who they are).
- */
+// Routes patients use without signing in: uploading an encrypted side-effect report, and
+// submitting a report or a recall acknowledgement backed by a zero-knowledge proof (a proof
+// that they received a dispensed lot, which reveals nothing about who they are).
 import { randomUUID } from "node:crypto";
 import { Router } from "express";
 import { DomainError } from "@lotus/domain";

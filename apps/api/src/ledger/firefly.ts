@@ -1,8 +1,6 @@
-/**
- * Client for Hyperledger FireFly's REST API. FireFly is middleware that submits Fabric
- * transactions for us and keeps a searchable index of the events they emit; this client
- * calls the Lotus chaincode through it and reads LotusCommitted events back.
- */
+// Client for Hyperledger FireFly's REST API. FireFly is middleware that submits Fabric
+// transactions for us and keeps a searchable index of the events they emit; this client
+// calls the Lotus chaincode through it and reads LotusCommitted events back.
 import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { HttpError } from "../http/errors.ts";

@@ -1,8 +1,6 @@
-/**
- * Feeds the public activity log on Fabric. After each successful command the chaincode emits
- * a LotusCommitted event; this file reads those events, from FireFly's event index or
- * straight from a peer, and turns each into an activity item.
- */
+// Feeds the public activity log on Fabric. After each successful command the chaincode emits
+// a LotusCommitted event; this file reads those events, from FireFly's event index or
+// straight from a peer, and turns each into an activity item.
 import { setTimeout as delay } from "node:timers/promises";
 import type { ActivityItem, ActivityLog } from "../services/activity.ts";
 import { toActivityItem } from "../services/activity.ts";

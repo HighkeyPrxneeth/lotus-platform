@@ -1,8 +1,6 @@
-/**
- * The "Invite staff" side sheet for the network operator. It creates a one-time invitation link
- * (shown once, as text and a QR code) for a person to join an organization; their role comes
- * from the organization's type.
- */
+// The "Invite staff" side sheet for the network operator. It creates a one-time invitation link
+// (shown once, as text and a QR code) for a person to join an organization; their role comes
+// from the organization's type.
 import { CircleCheck } from "lucide-react";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { Button, Callout, Field, Input, QRCode, Select, Sheet, SheetContent } from "@/design";

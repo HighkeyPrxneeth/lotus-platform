@@ -1,7 +1,5 @@
-/**
- * "Outgoing stock" for distributors: shipments this organization sent to pharmacies, and the
- * "Forward stock" sheet that puts accepted units in transit to one.
- */
+// "Outgoing stock" for distributors: shipments this organization sent to pharmacies, and the
+// "Forward stock" sheet that puts accepted units in transit to one.
 import { ArrowDownToLine, ArrowUpFromLine, Send } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router";

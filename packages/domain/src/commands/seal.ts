@@ -1,8 +1,6 @@
-/**
- * The seal command, the second phase of two-phase accumulation. Phase one: each dispense writes
- * its commitment under a key of its own (`pending:`). Phase two: the relay seals named pending
- * fills into the lot's Merkle tree and records the new root that proofs can be made against.
- */
+// The seal command, the second phase of two-phase accumulation. Phase one: each dispense writes
+// its commitment under a key of its own (`pending:`). Phase two: the relay seals named pending
+// fills into the lot's Merkle tree and records the new root that proofs can be made against.
 import { fail } from "../errors.ts";
 import { leafKey, pendingKey, rootKey, treeKey } from "../keys.ts";
 import { requireLot } from "../lookups.ts";

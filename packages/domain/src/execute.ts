@@ -1,7 +1,5 @@
-/**
- * The single front door of the engine: every ledger backend calls `execute` to run a command, so
- * request-id handling, caller checks and the all-or-nothing save happen in one place.
- */
+// The single front door of the engine: every ledger backend calls `execute` to run a command, so
+// request-id handling, caller checks and the all-or-nothing save happen in one place.
 import { COMMANDS, type ExecuteOptions } from "./commands/index.ts";
 import { fail } from "./errors.ts";
 import { contentHash } from "./keys.ts";

@@ -1,4 +1,4 @@
-/** A side-effect report's severity, shown as five ticks and "N of 5". */
+// A side-effect report's severity, shown as five ticks and "N of 5".
 import { cn } from "@/design";
 
 /** Ticks up to the severity are filled: red for severity 4 or 5, amber below that. */

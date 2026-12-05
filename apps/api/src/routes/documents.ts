@@ -1,8 +1,6 @@
-/**
- * Uploading and downloading supporting documents (for example a certificate of analysis for
- * a lot). The file is stored encrypted; the ledger records its name, its SHA-256 digest and
- * who may read it.
- */
+// Uploading and downloading supporting documents (for example a certificate of analysis for
+// a lot). The file is stored encrypted; the ledger records its name, its SHA-256 digest and
+// who may read it.
 import { randomUUID } from "node:crypto";
 import { Router } from "express";
 import { DomainError } from "@lotus/domain";

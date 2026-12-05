@@ -1,4 +1,4 @@
-/** Stock records: an empty one for a new (lot, organization) pair, and the one way to change a bucket. */
+// Stock records: an empty one for a new (lot, organization) pair, and the one way to change a bucket.
 import { fail } from "./errors.ts";
 import type { Stock, StockBucket } from "./model.ts";
 

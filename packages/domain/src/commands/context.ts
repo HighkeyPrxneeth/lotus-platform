@@ -1,7 +1,5 @@
-/**
- * What every command handler receives and returns. The ledger backend supplies the settings and
- * the clock in `ExecuteOptions`, and `execute` builds the rest of the `CommandContext`.
- */
+// What every command handler receives and returns. The ledger backend supplies the settings and
+// the clock in `ExecuteOptions`, and `execute` builds the rest of the `CommandContext`.
 import type { ActorIdentity } from "../model.ts";
 import type { WorkingState } from "../state.ts";
 import type { Payload } from "../validation.ts";

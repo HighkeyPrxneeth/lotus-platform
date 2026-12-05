@@ -1,8 +1,6 @@
-/**
- * The "Register a lot" side sheet for manufacturers. It creates a lot (product code, lot number,
- * expiry) on the ledger and issues its first units into this organization's available stock,
- * optionally with a public certificate of analysis.
- */
+// The "Register a lot" side sheet for manufacturers. It creates a lot (product code, lot number,
+// expiry) on the ledger and issues its first units into this organization's available stock,
+// optionally with a public certificate of analysis.
 import { PackagePlus } from "lucide-react";
 import { useId, useState } from "react";
 import {

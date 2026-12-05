@@ -1,8 +1,6 @@
-/**
- * "Recalls" for the safety authority (regulator): the list of issued recalls, one recall's detail
- * page (?id=), and the "Issue a recall" sheet. Other screens can open the sheet with a prefilled
- * draft through the URL.
- */
+// "Recalls" for the safety authority (regulator): the list of issued recalls, one recall's detail
+// page (?id=), and the "Issue a recall" sheet. Other screens can open the sheet with a prefilled
+// draft through the URL.
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router";
 import { useImports, useWorkspace } from "@/lib/api/queries";

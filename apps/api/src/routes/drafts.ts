@@ -1,7 +1,5 @@
-/**
- * Saves and loads each staff member's unfinished forms (drafts), such as a queue of fills
- * at the pharmacy counter, so they survive a page reload.
- */
+// Saves and loads each staff member's unfinished forms (drafts), such as a queue of fills
+// at the pharmacy counter, so they survive a page reload.
 import { Router } from "express";
 import type { AppContext } from "../context.ts";
 import { actorOf, authenticated } from "../http/auth.ts";

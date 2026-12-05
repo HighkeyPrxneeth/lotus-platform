@@ -1,7 +1,5 @@
-/**
- * The pharmacy's dispensing counter. "Single fill" dispenses one prescription at a time; "Batch"
- * queues several fills and commits them all at once, all or nothing. Recent fills sit alongside.
- */
+// The pharmacy's dispensing counter. "Single fill" dispenses one prescription at a time; "Batch"
+// queues several fills and commits them all at once, all or nothing. Recent fills sit alongside.
 import { useState } from "react";
 import { PageHeader, Skeleton, Tabs, TabsContent, TabsList, TabsTrigger, toast } from "@/design";
 import { useConsoleSection } from "@/app/console/useConsoleSection";

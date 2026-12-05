@@ -1,7 +1,5 @@
-/**
- * The safety authority's "Safety signals" table: lots whose verified anonymous reports crossed the
- * review threshold, each with a link to its recall or to draft one.
- */
+// The safety authority's "Safety signals" table: lots whose verified anonymous reports crossed the
+// review threshold, each with a link to its recall or to draft one.
 import { Activity, ShieldPlus } from "lucide-react";
 import { Link } from "react-router";
 import { Button, DataTable, EmptyState, StatusPill, type Column } from "@/design";

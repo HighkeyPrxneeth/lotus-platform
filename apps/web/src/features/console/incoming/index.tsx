@@ -1,8 +1,6 @@
-/**
- * "Incoming stock" for distributors and pharmacies: shipments sent to this organization wait here
- * until someone accepts or rejects them, because custody (who is responsible for the units) only
- * changes hands on acceptance. Decided shipments stay listed below.
- */
+// "Incoming stock" for distributors and pharmacies: shipments sent to this organization wait here
+// until someone accepts or rejects them, because custody (who is responsible for the units) only
+// changes hands on acceptance. Decided shipments stay listed below.
 import { ArrowDownToLine, Check, Inbox, X } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Button, Callout, DataTable, EmptyState, PageHeader, Section, type Column } from "@/design";

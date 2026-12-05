@@ -1,7 +1,5 @@
-/**
- * Pictures of one lot's stock split into buckets (available, in transit, quarantine, dispensed,
- * returned, lost): a thin stacked bar, a color legend, and a list of exact values.
- */
+// Pictures of one lot's stock split into buckets (available, in transit, quarantine, dispensed,
+// returned, lost): a thin stacked bar, a color legend, and a list of exact values.
 import { cn, Tooltip } from "@/design";
 import type { Stock } from "@/lib/api/types";
 import { formatQuantity } from "@/lib/format";

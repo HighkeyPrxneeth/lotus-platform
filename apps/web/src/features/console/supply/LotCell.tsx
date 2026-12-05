@@ -1,6 +1,4 @@
-/**
- * Table cells for a lot, shared by the supply screens: its name and codes, its status, its expiry.
- */
+// Table cells for a lot, shared by the supply screens: its name and codes, its status, its expiry.
 import { StatusPill } from "@/design";
 import type { Lot } from "@/lib/api/types";
 import { formatDate } from "@/lib/format";

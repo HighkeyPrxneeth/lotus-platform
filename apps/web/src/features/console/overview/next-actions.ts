@@ -1,8 +1,6 @@
-/**
- * The "Next actions" list on the Overview page for manufacturers, distributors and pharmacies:
- * what the organization should do next, most urgent first. Each suggestion comes from one small
- * function below, checked in order of urgency.
- */
+// The "Next actions" list on the Overview page for manufacturers, distributors and pharmacies:
+// what the organization should do next, most urgent first. Each suggestion comes from one small
+// function below, checked in order of urgency.
 import type { Workspace } from "@/lib/api/types";
 import { formatQuantity } from "@/lib/format";
 import {

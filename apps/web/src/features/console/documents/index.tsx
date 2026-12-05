@@ -1,8 +1,6 @@
-/**
- * The Documents screen for manufacturers, distributors and pharmacies: certificates, manifests and
- * recall notices this organization can see. Each file's SHA-256 digest (a fingerprint that changes
- * if even one byte changes) is anchored on the ledger, so every download can be checked against it.
- */
+// The Documents screen for manufacturers, distributors and pharmacies: certificates, manifests and
+// recall notices this organization can see. Each file's SHA-256 digest (a fingerprint that changes
+// if even one byte changes) is anchored on the ledger, so every download can be checked against it.
 import { FileText, FileUp, Globe, Lock } from "lucide-react";
 import { useMemo, useState } from "react";
 import {

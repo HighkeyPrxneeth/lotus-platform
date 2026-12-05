@@ -1,8 +1,6 @@
-/**
- * Builds one zero-knowledge proof in a Web Worker (a background thread), so the page stays
- * responsive during the seconds proving takes. proofs.ts starts a fresh worker per proof and
- * closes it afterwards, which frees the large amount of memory proving uses.
- */
+// Builds one zero-knowledge proof in a Web Worker (a background thread), so the page stays
+// responsive during the seconds proving takes. proofs.ts starts a fresh worker per proof and
+// closes it afterwards, which frees the large amount of memory proving uses.
 import { groth16 } from "snarkjs";
 
 /**

@@ -1,4 +1,4 @@
-/** Builds the public ledger status: ledger health plus IPFS health, safe to show anyone. */
+// Builds the public ledger status: ledger health plus IPFS health, safe to show anyone.
 import type { Ledger, LedgerStatus } from "../ledger/types.ts";
 import type { IpfsStore } from "../storage/ipfs.ts";
 

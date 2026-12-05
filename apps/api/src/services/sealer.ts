@@ -1,8 +1,6 @@
-/**
- * The sealer: a background job that regularly adds waiting fills to their lots' Merkle trees
- * (trees of hashes whose root lets a patient prove a fill belongs to a lot without revealing
- * which fill). A fill can be proven only after it is sealed.
- */
+// The sealer: a background job that regularly adds waiting fills to their lots' Merkle trees
+// (trees of hashes whose root lets a patient prove a fill belongs to a lot without revealing
+// which fill). A fill can be proven only after it is sealed.
 import { randomUUID } from "node:crypto";
 import type { Ledger } from "../ledger/types.ts";
 import { RELAY_ACTOR } from "../ledger/local.ts";

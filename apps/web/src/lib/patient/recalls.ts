@@ -1,8 +1,6 @@
-/**
- * Recall matching: everything here runs on the device, against the public feed. The patient's
- * secret regenerates every commitment the patient's fills recorded, so the app can pick out its
- * own fills among everyone's without the server ever learning which ones they are.
- */
+// Recall matching: everything here runs on the device, against the public feed. The patient's
+// secret regenerates every commitment the patient's fills recorded, so the app can pick out its
+// own fills among everyone's without the server ever learning which ones they are.
 import { commitmentAt } from "@lotus/zk";
 import type { PublicFeed, PublicLot, PublicRecall } from "@/lib/api/types";
 import type { VaultReceipt, Wallet } from "./vault";

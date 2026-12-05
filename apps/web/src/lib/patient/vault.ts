@@ -1,11 +1,9 @@
-/**
- * The patient's encrypted browser vault.
- *
- * The vault holds one long-lived patient secret plus prescription permits and receipts, encrypted
- * with a key derived from the patient's passphrase and stored in IndexedDB. Recall matching and
- * Groth16 proving (see recalls.ts, proofs.ts) both run in the page, so the secret never leaves the
- * device except as guardian shares and inside the encrypted backup.
- */
+// The patient's encrypted browser vault.
+//
+// The vault holds one long-lived patient secret plus prescription permits and receipts, encrypted
+// with a key derived from the patient's passphrase and stored in IndexedDB. Recall matching and
+// Groth16 proving (see recalls.ts, proofs.ts) both run in the page, so the secret never leaves the
+// device except as guardian shares and inside the encrypted backup.
 import { commitmentAt, newPatientSecret, recoverSecret, splitSecret } from "@lotus/zk";
 import type { PublicFeed } from "@/lib/api/types";
 import { base64ToBytes, bytesToBase64 } from "@/lib/encoding";

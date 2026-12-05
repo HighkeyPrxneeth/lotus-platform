@@ -1,8 +1,6 @@
-/**
- * The side sheet for one anonymous side-effect report (safety authority). The patient's text was
- * encrypted so only the safety authority can read it; opening the sheet asks the server to
- * decrypt it, and the server checks it against the digest recorded on the ledger.
- */
+// The side sheet for one anonymous side-effect report (safety authority). The patient's text was
+// encrypted so only the safety authority can read it; opening the sheet asks the server to
+// decrypt it, and the server checks it against the digest recorded on the ledger.
 import { LockOpen } from "lucide-react";
 import { Callout, Hash, Sheet, SheetContent, Skeleton } from "@/design";
 import { errorMessage } from "@/lib/api/client";

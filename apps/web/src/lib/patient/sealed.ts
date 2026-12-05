@@ -1,10 +1,8 @@
-/**
- * Passphrase sealing shared by the patient and guardian vaults: PBKDF2-SHA-256 (600k iterations)
- * into an AES-256-GCM key. The key stays non-extractable and only ever lives in memory.
- *
- * PBKDF2 turns a passphrase into a key by hashing it many times, which makes each guess slow for
- * an attacker. AES-GCM encrypts the data and also detects any change to it.
- */
+// Passphrase sealing shared by the patient and guardian vaults: PBKDF2-SHA-256 (600k iterations)
+// into an AES-256-GCM key. The key stays non-extractable and only ever lives in memory.
+//
+// PBKDF2 turns a passphrase into a key by hashing it many times, which makes each guess slow for
+// an attacker. AES-GCM encrypts the data and also detects any change to it.
 import { base64ToBytes, bytesToBase64 } from "@/lib/encoding";
 
 /** Encrypted data, stored as base64 text. */

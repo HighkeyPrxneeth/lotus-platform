@@ -1,7 +1,5 @@
-/**
- * Builders for ledger keys that more than one file spells out, so every writer and reader agrees
- * on the exact format, plus the content hash used for ids and request fingerprints.
- */
+// Builders for ledger keys that more than one file spells out, so every writer and reader agrees
+// on the exact format, plus the content hash used for ids and request fingerprints.
 import { createHash } from "node:crypto";
 import { canonical } from "./crypto.ts";
 

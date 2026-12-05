@@ -1,8 +1,6 @@
-/**
- * `npm run research`: the red-team simulations, then the synthetic evaluation, the dataset
- * reproducibility check and the report figures, in dependency order (the timing figure reads the
- * red-team results). Stops at the first failing step.
- */
+// `npm run research`: the red-team simulations, then the synthetic evaluation, the dataset
+// reproducibility check and the report figures, in dependency order (the timing figure reads the
+// red-team results). Stops at the first failing step.
 import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";

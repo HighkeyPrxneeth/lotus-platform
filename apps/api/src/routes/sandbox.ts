@@ -1,7 +1,5 @@
-/**
- * The sandbox recall replay: a safety account takes a real openFDA recall notice and replays
- * it against the sandbox's practice lots, to see which lots and how many fills it reaches.
- */
+// The sandbox recall replay: a safety account takes a real openFDA recall notice and replays
+// it against the sandbox's practice lots, to see which lots and how many fills it reaches.
 import { randomUUID } from "node:crypto";
 import { Router } from "express";
 import { DomainError } from "@lotus/domain";

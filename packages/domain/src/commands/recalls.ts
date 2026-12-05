@@ -1,4 +1,4 @@
-/** The recall command: a regulator recalls a lot. */
+// The recall command: a regulator recalls a lot.
 import { fail } from "../errors.ts";
 import { ownedDocument, requireLot } from "../lookups.ts";
 import type { Recall } from "../model.ts";

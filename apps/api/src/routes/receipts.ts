@@ -1,7 +1,5 @@
-/**
- * Two read routes for staff: a pharmacy fetches a signed copy of one of its dispense
- * receipts, and the safety authority decrypts an anonymous side-effect report.
- */
+// Two read routes for staff: a pharmacy fetches a signed copy of one of its dispense
+// receipts, and the safety authority decrypts an anonymous side-effect report.
 import { constants, createDecipheriv, privateDecrypt, type KeyObject } from "node:crypto";
 import { Router } from "express";
 import { DomainError } from "@lotus/domain";

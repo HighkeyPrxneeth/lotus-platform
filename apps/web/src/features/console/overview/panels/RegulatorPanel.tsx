@@ -1,7 +1,5 @@
-/**
- * The safety authority's (regulator's) Overview panel: safety signals with no recall yet, and
- * imported official notices that are ready for review or could not be matched to a lot.
- */
+// The safety authority's (regulator's) Overview panel: safety signals with no recall yet, and
+// imported official notices that are ready for review or could not be matched to a lot.
 import { ShieldPlus } from "lucide-react";
 import { Link } from "react-router";
 import { Button, Card, CardHeader } from "@/design";

@@ -1,7 +1,5 @@
-/**
- * The list view of the "Recalls" screen: counts across the top and a table of issued recalls,
- * each with where it came from. Selecting a row opens the recall's detail page.
- */
+// The list view of the "Recalls" screen: counts across the top and a table of issued recalls,
+// each with where it came from. Selecting a row opens the recall's detail page.
 import { Bell, MessageSquareWarning, ShieldAlert, ShieldPlus, Siren } from "lucide-react";
 import { useMemo } from "react";
 import { Link } from "react-router";

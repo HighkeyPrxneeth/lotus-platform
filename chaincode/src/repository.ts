@@ -1,4 +1,4 @@
-/** The domain engine's key-value store, backed by the Fabric world state (the ledger's current values). */
+// The domain engine's key-value store, backed by the Fabric world state (the ledger's current values).
 import type { ChaincodeStub } from "fabric-shim";
 import type { Repository } from "@lotus/domain";
 

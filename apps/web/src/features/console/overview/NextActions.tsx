@@ -1,4 +1,4 @@
-/** The "Next actions" card on the Overview page for manufacturers, distributors and pharmacies. */
+// The "Next actions" card on the Overview page for manufacturers, distributors and pharmacies.
 import { ArrowRight, CircleCheck, CircleDot, ShieldAlert, TriangleAlert } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link } from "react-router";

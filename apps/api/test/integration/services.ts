@@ -1,7 +1,5 @@
-/**
- * Where the integration tests find the running Fabric network, FireFly and IPFS, and checks
- * that skip a test with a clear reason when one of them is not running.
- */
+// Where the integration tests find the running Fabric network, FireFly and IPFS, and checks
+// that skip a test with a clear reason when one of them is not running.
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import {

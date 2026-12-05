@@ -1,4 +1,4 @@
-/** Serves the built web app (apps/web/dist) from the same server as the API. */
+// Serves the built web app (apps/web/dist) from the same server as the API.
 import { resolve } from "node:path";
 import express, { Router } from "express";
 

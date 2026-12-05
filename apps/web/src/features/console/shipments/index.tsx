@@ -1,7 +1,5 @@
-/**
- * "Shipments" for manufacturers: shipments this organization sent to distributors, and the
- * "New shipment" sheet that moves available units into transit to one.
- */
+// "Shipments" for manufacturers: shipments this organization sent to distributors, and the
+// "New shipment" sheet that moves available units into transit to one.
 import { Truck, Package } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router";

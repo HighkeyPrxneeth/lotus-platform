@@ -1,17 +1,15 @@
-/**
- * Patient-side cryptography: the patient secret, the one-time codes shown at the counter, permit
- * credentials and finding the patient's own dispenses in public data.
- *
- * One long-lived `patientSecret` (a field element, see field.ts) never leaves the patient's device
- * except as guardian shares. Every dispense i uses a nonce (a number used once) derived from it,
- * with Poseidon, a hash function that is cheap to compute inside the proof circuit:
- *
- *     nonce_i      = Poseidon(secret, i)
- *     commitment_i = Poseidon(secret, nonce_i)
- *
- * Deriving nonces from the secret means recovering the secret recovers the whole dispense
- * history; random nonces would be lost with the phone.
- */
+// Patient-side cryptography: the patient secret, the one-time codes shown at the counter, permit
+// credentials and finding the patient's own dispenses in public data.
+//
+// One long-lived `patientSecret` (a field element, see field.ts) never leaves the patient's device
+// except as guardian shares. Every dispense i uses a nonce (a number used once) derived from it,
+// with Poseidon, a hash function that is cheap to compute inside the proof circuit:
+//
+//     nonce_i      = Poseidon(secret, i)
+//     commitment_i = Poseidon(secret, nonce_i)
+//
+// Deriving nonces from the secret means recovering the secret recovers the whole dispense
+// history; random nonces would be lost with the phone.
 import { hexlify, keccak256, randomBytes } from "ethers";
 import { poseidon2 } from "poseidon-lite";
 import { randomFieldElement, type FieldInput } from "./field.ts";

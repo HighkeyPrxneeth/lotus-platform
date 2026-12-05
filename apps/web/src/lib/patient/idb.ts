@@ -1,8 +1,7 @@
-/**
- * A tiny promise wrapper over one IndexedDB object store, used by the on-device vaults. IndexedDB
- * is the browser's built-in database; its own interface reports results through callbacks, which
- * this file turns into promises.
- */
+// A tiny promise wrapper over one IndexedDB object store, used by the on-device vaults. IndexedDB
+// is the browser's built-in database; its own interface reports results through callbacks, which
+// this file turns into promises.
+
 interface KeyValueStore {
   read<T>(key: string): Promise<T | undefined>;
   write(key: string, value: unknown): Promise<void>;

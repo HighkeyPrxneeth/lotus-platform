@@ -1,7 +1,5 @@
-/**
- * "Issue a permit" for prescribers: the prescription form on the left, and on the right the
- * one-time patient handover once a permit is issued (or a placeholder explaining it until then).
- */
+// "Issue a permit" for prescribers: the prescription form on the left, and on the right the
+// one-time patient handover once a permit is issued (or a placeholder explaining it until then).
 import { QrCode, ShieldCheck } from "lucide-react";
 import { useState } from "react";
 import { Card, CardBody, CardHeader, EmptyState, PageHeader, Skeleton } from "@/design";

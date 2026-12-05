@@ -1,7 +1,5 @@
-/**
- * Reading the codes a patient shows at the pharmacy counter. They carry no identity, and the
- * console never displays their secrets.
- */
+// Reading the codes a patient shows at the pharmacy counter. They carry no identity, and the
+// console never displays their secrets.
 
 /** A one-time code from the patient app, shown when collecting medicine. */
 export interface PatientCode {

@@ -1,4 +1,4 @@
-/** The recall classification picker (Class I, II or III) in the "Issue a recall" sheet. */
+// The recall classification picker (Class I, II or III) in the "Issue a recall" sheet.
 import { cn } from "@/design";
 import type { RecallClass } from "@/lib/api/types";
 import { recallClassDescriptions, recallClassNames } from "@/lib/roles";

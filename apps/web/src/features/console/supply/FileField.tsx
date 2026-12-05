@@ -1,8 +1,6 @@
-/**
- * A form field for attaching one document (up to 5 MB). Once a file is chosen it shows the file's
- * SHA-256 digest, computed in the browser, so the user can see the fingerprint that will be
- * recorded.
- */
+// A form field for attaching one document (up to 5 MB). Once a file is chosen it shows the file's
+// SHA-256 digest, computed in the browser, so the user can see the fingerprint that will be
+// recorded.
 import { Check, FileUp, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Field, Hash, IconButton, useFieldControl } from "@/design";

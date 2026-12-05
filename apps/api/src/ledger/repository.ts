@@ -1,8 +1,6 @@
-/**
- * The local ledger's world state: one JSON document per key in SQLite's `entities` table.
- * It offers the synchronous calls the local ledger uses and the async Repository interface
- * the domain rules expect.
- */
+// The local ledger's world state: one JSON document per key in SQLite's `entities` table.
+// It offers the synchronous calls the local ledger uses and the async Repository interface
+// the domain rules expect.
 import type { DatabaseSync } from "node:sqlite";
 import type { Repository } from "../types.ts";
 

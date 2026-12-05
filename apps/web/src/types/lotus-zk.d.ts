@@ -1,7 +1,6 @@
-/**
- * Browser-facing surface of @lotus/zk used by the patient vault. Declared here (and mapped via
- * tsconfig `paths`) so the web typecheck does not depend on how the package itself is typed.
- */
+// Browser-facing surface of @lotus/zk used by the patient vault. Declared here (and mapped via
+// tsconfig `paths`) so the web typecheck does not depend on how the package itself is typed.
+
 declare module "@lotus/zk" {
   export function newPatientSecret(): bigint;
   export function commitmentAt(secret: bigint | string, index: number): bigint;

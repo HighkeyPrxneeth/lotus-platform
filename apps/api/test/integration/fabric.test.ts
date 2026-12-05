@@ -1,8 +1,6 @@
-/**
- * Integration tests against the running Fabric network (and FireFly, when configured):
- * first-run setup, staff commits, safe retries, and commands that collide on one lot.
- * Each test is skipped with a reason when the network is not running.
- */
+// Integration tests against the running Fabric network (and FireFly, when configured):
+// first-run setup, staff commits, safe retries, and commands that collide on one lot.
+// Each test is skipped with a reason when the network is not running.
 import assert from "node:assert/strict";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { setTimeout as delay } from "node:timers/promises";

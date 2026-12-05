@@ -1,8 +1,6 @@
-/**
- * "Replay lab" for the safety authority, available only in the isolated sandbox: replay a recorded
- * recall notice against staged lots, recalling only the exact lots it names, and compare that
- * with what recalling the whole product would have touched.
- */
+// "Replay lab" for the safety authority, available only in the isolated sandbox: replay a recorded
+// recall notice against staged lots, recalling only the exact lots it names, and compare that
+// with what recalling the whole product would have touched.
 import { FlaskConical, Play } from "lucide-react";
 import { useState } from "react";
 import {

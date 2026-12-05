@@ -1,8 +1,6 @@
-/**
- * The Merkle tree of one lot's dispenses, as a patient's device reconstructs it from public data. A
- * Merkle tree hashes leaves in pairs, level by level, up to a single root, so a short path of
- * sibling hashes proves that one leaf is in the tree.
- */
+// The Merkle tree of one lot's dispenses, as a patient's device reconstructs it from public data. A
+// Merkle tree hashes leaves in pairs, level by level, up to a single root, so a short path of
+// sibling hashes proves that one leaf is in the tree.
 import { poseidon2 } from "poseidon-lite";
 import type { FieldInput } from "./field.ts";
 

@@ -1,7 +1,5 @@
-/**
- * The interface both ledgers implement (the local SQLite ledger and Hyperledger Fabric), so
- * routes and services never need to know which one is running.
- */
+// The interface both ledgers implement (the local SQLite ledger and Hyperledger Fabric), so
+// routes and services never need to know which one is running.
 import type { LedgerMode } from "../config.ts";
 import type {
   Actor,

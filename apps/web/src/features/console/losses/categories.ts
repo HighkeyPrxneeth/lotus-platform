@@ -1,7 +1,5 @@
-/**
- * The kinds of stock loss (breakage, lost, destruction) and the helper that turns the ledger's
- * loss records into rows for the Losses screen (manufacturer, distributor, pharmacy).
- */
+// The kinds of stock loss (breakage, lost, destruction) and the helper that turns the ledger's
+// loss records into rows for the Losses screen (manufacturer, distributor, pharmacy).
 import type { StockAdjustment } from "@/lib/api/types";
 
 /** `value` is written into the ledger's reason text, so it must stay exactly as is. */

@@ -1,4 +1,4 @@
-/** The search box above lot and stock tables, and the matching rule it uses. */
+// The search box above lot and stock tables, and the matching rule it uses.
 import { Search } from "lucide-react";
 import { Input } from "@/design";
 

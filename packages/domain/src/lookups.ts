@@ -1,4 +1,4 @@
-/** Loaders for records most commands need, each failing with a clear domain error when the record is missing. */
+// Loaders for records most commands need, each failing with a clear domain error when the record is missing.
 import { fail } from "./errors.ts";
 import { stockKey } from "./keys.ts";
 import type { ActorIdentity, LedgerDocument, Lot, Stock } from "./model.ts";

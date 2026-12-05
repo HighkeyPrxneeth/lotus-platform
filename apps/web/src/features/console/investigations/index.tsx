@@ -1,9 +1,7 @@
-/**
- * "Safety investigations" for the safety authority (the regulator role). Patients report side
- * effects anonymously, each report backed by a zero-knowledge proof that the sender really
- * received the lot (a proof that reveals nothing about who they are). Lots with enough reports
- * become safety signals to review; the inbox lists every encrypted report.
- */
+// "Safety investigations" for the safety authority (the regulator role). Patients report side
+// effects anonymously, each report backed by a zero-knowledge proof that the sender really
+// received the lot (a proof that reveals nothing about who they are). Lots with enough reports
+// become safety signals to review; the inbox lists every encrypted report.
 import { Activity, FileLock2, Microscope, TriangleAlert } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useSearchParams } from "react-router";

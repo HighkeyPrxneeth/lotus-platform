@@ -1,7 +1,5 @@
-/**
- * The "Verify & download" button used wherever a stored document is offered. It checks the
- * downloaded bytes against the document's SHA-256 digest (its fingerprint) before saving them.
- */
+// The "Verify & download" button used wherever a stored document is offered. It checks the
+// downloaded bytes against the document's SHA-256 digest (its fingerprint) before saving them.
 import { Download, ShieldAlert, ShieldCheck } from "lucide-react";
 import { useState } from "react";
 import { Button, Callout, Hash, StatusPill, toast } from "@/design";

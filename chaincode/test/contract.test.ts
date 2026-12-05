@@ -1,7 +1,5 @@
-/**
- * The Fabric contract against an in-memory stand-in for the peer: bootstrap, certificate
- * enrollment, command execution, error format and prefix-only range scans.
- */
+// The Fabric contract against an in-memory stand-in for the peer: bootstrap, certificate
+// enrollment, command execution, error format and prefix-only range scans.
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { Context } from "fabric-contract-api";

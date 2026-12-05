@@ -1,7 +1,5 @@
-/**
- * Stores encrypted documents in IPFS, a content-addressed file store: each file's address
- * (its CID) is derived from its bytes, so the same address always means the same bytes.
- */
+// Stores encrypted documents in IPFS, a content-addressed file store: each file's address
+// (its CID) is derived from its bytes, so the same address always means the same bytes.
 import { HttpError } from "../http/errors.ts";
 import { sha256 } from "../http/validation.ts";
 

@@ -1,7 +1,5 @@
-/**
- * The safety authority's "Import source notices" sheet: paste or load openFDA enforcement JSON
- * (official recall notices), or a built-in sample, and import it to be matched to lots.
- */
+// The safety authority's "Import source notices" sheet: paste or load openFDA enforcement JSON
+// (official recall notices), or a built-in sample, and import it to be matched to lots.
 import { useState } from "react";
 import { Button, Callout, Field, Input, Sheet, SheetContent, Textarea, toast } from "@/design";
 import { errorMessage } from "@/lib/api/client";

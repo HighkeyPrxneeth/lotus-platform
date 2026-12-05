@@ -1,7 +1,5 @@
-/**
- * Error handling shared by every route: an error type that carries an HTTP status, a wrapper
- * that sends async failures to the error handler, and the final JSON error responses.
- */
+// Error handling shared by every route: an error type that carries an HTTP status, a wrapper
+// that sends async failures to the error handler, and the final JSON error responses.
 import type { ErrorRequestHandler, NextFunction, Request, RequestHandler, Response } from "express";
 
 /** An error with a stable code and HTTP status, rendered as `{error: {code, message}}`. */

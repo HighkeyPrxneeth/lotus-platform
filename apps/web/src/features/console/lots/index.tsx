@@ -1,8 +1,6 @@
-/**
- * "Products & lots" for manufacturers: every lot this organization registered, with its stock,
- * expiry and recall status. "Register lot" creates a new lot on the ledger; selecting a row opens
- * the lot's details.
- */
+// "Products & lots" for manufacturers: every lot this organization registered, with its stock,
+// expiry and recall status. "Register lot" creates a new lot on the ledger; selecting a row opens
+// the lot's details.
 import { Package, PackagePlus, ShieldAlert, Timer, Truck } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Button, DataTable, EmptyState, PageHeader, Stat, type Column } from "@/design";

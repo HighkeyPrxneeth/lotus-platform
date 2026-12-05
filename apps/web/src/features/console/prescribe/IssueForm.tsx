@@ -1,8 +1,6 @@
-/**
- * The prescription form on the "Issue a permit" page. A permit authorizes a product and quantity
- * until a date. It names no patient: it carries a fresh one-time secret, and only a hash of that
- * secret goes to the ledger.
- */
+// The prescription form on the "Issue a permit" page. A permit authorizes a product and quantity
+// until a date. It names no patient: it carries a fresh one-time secret, and only a hash of that
+// secret goes to the ledger.
 import { newPermit } from "@lotus/zk";
 import { useMemo, useRef, useState, type FormEvent } from "react";
 import { Button, Callout, Field, Input, Select, toast } from "@/design";

@@ -1,8 +1,6 @@
-/**
- * The console's "Overview" page, shown to every role: four headline numbers, a role-specific
- * panel, next actions and the latest custody trail for supply roles, active recalls and the lots
- * this organization can see.
- */
+// The console's "Overview" page, shown to every role: four headline numbers, a role-specific
+// panel, next actions and the latest custody trail for supply roles, active recalls and the lots
+// this organization can see.
 import { Package, ShieldAlert } from "lucide-react";
 import {
   Badge,

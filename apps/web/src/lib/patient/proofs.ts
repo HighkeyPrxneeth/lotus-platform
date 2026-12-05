@@ -1,13 +1,11 @@
-/**
- * Anonymous signals. A Groth16 proof shows that the sender owns some commitment in a recalled lot
- * without saying which one; the nullifier stops the same secret from signaling twice on a topic.
- * Proving happens in a worker on this device and submissions go through the cookie-free relay.
- *
- * Groth16 is a zero-knowledge proof system: the proof convinces the ledger that a statement is
- * true while revealing nothing else. The nullifier is a one-time tag computed from the patient's
- * secret and the topic (this recall, or this lot): the same patient always produces the same tag
- * for the same topic, so a second signal is spotted without learning who sent either.
- */
+// Anonymous signals. A Groth16 proof shows that the sender owns some commitment in a recalled lot
+// without saying which one; the nullifier stops the same secret from signaling twice on a topic.
+// Proving happens in a worker on this device and submissions go through the cookie-free relay.
+//
+// Groth16 is a zero-knowledge proof system: the proof convinces the ledger that a statement is
+// true while revealing nothing else. The nullifier is a one-time tag computed from the patient's
+// secret and the topic (this recall, or this lot): the same patient always produces the same tag
+// for the same topic, so a second signal is spotted without learning who sent either.
 import { LotMerkleTree, nullifierHash } from "@lotus/zk";
 import { signal, topic } from "@lotus/domain/crypto";
 import { isApiError } from "@/lib/api/client";

@@ -1,7 +1,5 @@
-/**
- * The guardian's vault: one share, encrypted with the guardian's own passphrase in a store that is
- * separate from any patient vault on the same browser.
- */
+// The guardian's vault: one share, encrypted with the guardian's own passphrase in a store that is
+// separate from any patient vault on the same browser.
 import type { GuardianHandover } from "./credentials";
 import { keyValueStore } from "./idb";
 import { MIN_PASSPHRASE_LENGTH, deriveKey, newSalt, seal, unseal, type Sealed } from "./sealed";

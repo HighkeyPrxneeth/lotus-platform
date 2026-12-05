@@ -1,7 +1,5 @@
-/**
- * Seeds a fresh API through the same routes a browser uses, for the patient journey: five staff
- * organizations and stocked lots. (The supply journey uses api.ts instead.)
- */
+// Seeds a fresh API through the same routes a browser uses, for the patient journey: five staff
+// organizations and stocked lots. (The supply journey uses api.ts instead.)
 import { randomUUID } from "node:crypto";
 
 type Reply = Record<string, any> & { status: number };

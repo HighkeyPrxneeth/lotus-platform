@@ -1,7 +1,5 @@
-/**
- * Shown at the pharmacy counter after a batch commits: one signed receipt at a time, with arrows
- * to page through them so each patient scans their own, and a download of them all.
- */
+// Shown at the pharmacy counter after a batch commits: one signed receipt at a time, with arrows
+// to page through them so each patient scans their own, and a download of them all.
 import { ChevronLeft, ChevronRight, Download, UserRoundCheck } from "lucide-react";
 import { useState } from "react";
 import { Button, Card, CardBody, CardHeader } from "@/design";

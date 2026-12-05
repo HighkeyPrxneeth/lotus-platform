@@ -1,8 +1,6 @@
-/**
- * The API's secret keys, created on first start in the data directory and read back on later
- * starts: the storage key, the safety authority's report key and the receipt signing key.
- * Also pins a data directory to the one ledger it was created for.
- */
+// The API's secret keys, created on first start in the data directory and read back on later
+// starts: the storage key, the safety authority's report key and the receipt signing key.
+// Also pins a data directory to the one ledger it was created for.
 import {
   createPrivateKey,
   createPublicKey,

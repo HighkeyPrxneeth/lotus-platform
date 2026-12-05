@@ -1,8 +1,6 @@
-/**
- * Builds the API: opens the SQLite database and the chosen ledger, creates the shared
- * services every route uses, and wires the Express middleware and routers in order.
- * main.ts and the tests both start the API through createApp.
- */
+// Builds the API: opens the SQLite database and the chosen ledger, creates the shared
+// services every route uses, and wires the Express middleware and routers in order.
+// main.ts and the tests both start the API through createApp.
 import { mkdirSync, readFileSync } from "node:fs";
 import type { DatabaseSync } from "node:sqlite";
 import express, { type Express } from "express";

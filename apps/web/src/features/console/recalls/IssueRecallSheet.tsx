@@ -1,8 +1,6 @@
-/**
- * The "Issue a recall" side sheet for the safety authority. It collects the exact lot, class,
- * basis, reason and patient instructions (optionally with a supporting notice), then asks for
- * confirmation, because a recall can't be changed once it is on the ledger.
- */
+// The "Issue a recall" side sheet for the safety authority. It collects the exact lot, class,
+// basis, reason and patient instructions (optionally with a supporting notice), then asks for
+// confirmation, because a recall can't be changed once it is on the ledger.
 import { FileJson2 } from "lucide-react";
 import { useMemo, useRef, useState, type FormEvent } from "react";
 import {

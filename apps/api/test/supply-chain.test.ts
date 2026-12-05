@@ -1,7 +1,5 @@
-/**
- * End-to-end tests of the supply chain on the local ledger: documents, lot registration,
- * shipping and receiving, permits and dispensing, and what the public feed may show.
- */
+// End-to-end tests of the supply chain on the local ledger: documents, lot registration,
+// shipping and receiving, permits and dispensing, and what the public feed may show.
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { test } from "node:test";

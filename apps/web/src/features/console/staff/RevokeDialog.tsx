@@ -1,7 +1,5 @@
-/**
- * Confirms revoking a staff member's access. They are signed out at once and can't sign in again;
- * their past ledger records stay.
- */
+// Confirms revoking a staff member's access. They are signed out at once and can't sign in again;
+// their past ledger records stay.
 import { Button, Callout, Dialog, DialogContent, toast } from "@/design";
 import { errorMessage } from "@/lib/api/client";
 import { useCommand } from "@/lib/api/queries";

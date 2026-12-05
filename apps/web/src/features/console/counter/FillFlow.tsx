@@ -1,8 +1,6 @@
-/**
- * The pharmacy's step-by-step fill at the dispensing counter: read the patient's one-time code,
- * scan the shelf pack, review the safety checks, then enter a quantity and dispense (or add the
- * fill to the batch queue). The strip on top says whether the medicine may leave the counter yet.
- */
+// The pharmacy's step-by-step fill at the dispensing counter: read the patient's one-time code,
+// scan the shelf pack, review the safety checks, then enter a quantity and dispense (or add the
+// fill to the batch queue). The strip on top says whether the medicine may leave the counter yet.
 import { ListPlus, Pill, ScanLine, UserRoundCheck } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link } from "react-router";

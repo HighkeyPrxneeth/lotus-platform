@@ -1,7 +1,5 @@
-/**
- * The last step before a recall is committed: a summary of exactly what will be recalled, because
- * a recall can't be edited or withdrawn once it is on the ledger.
- */
+// The last step before a recall is committed: a summary of exactly what will be recalled, because
+// a recall can't be edited or withdrawn once it is on the ledger.
 import type { ReactNode } from "react";
 import { Button, Callout, Dialog, DialogContent } from "@/design";
 import type { Lot, RecallClass } from "@/lib/api/types";

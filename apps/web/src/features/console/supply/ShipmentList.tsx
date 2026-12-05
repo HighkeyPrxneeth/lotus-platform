@@ -1,7 +1,5 @@
-/**
- * The shipment table shared by the supply screens (shipments, outgoing, incoming, returns), with
- * status filter tabs. Selecting a row opens the full custody record.
- */
+// The shipment table shared by the supply screens (shipments, outgoing, incoming, returns), with
+// status filter tabs. Selecting a row opens the full custody record.
 import { useMemo, useState, type ReactNode } from "react";
 import { DataTable, Tabs, TabsList, TabsTrigger, type Column } from "@/design";
 import type { Shipment, Workspace } from "@/lib/api/types";

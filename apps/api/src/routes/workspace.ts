@@ -1,7 +1,5 @@
-/**
- * The signed-in staff workspace: the data the console shows, the one endpoint every ledger
- * command goes through, the audit journal, and the integrations health page.
- */
+// The signed-in staff workspace: the data the console shows, the one endpoint every ledger
+// command goes through, the audit journal, and the integrations health page.
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { Router } from "express";

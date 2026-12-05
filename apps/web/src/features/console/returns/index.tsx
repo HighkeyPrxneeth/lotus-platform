@@ -1,9 +1,7 @@
-/**
- * "Returns & quarantine" for manufacturers, distributors and pharmacies. Returns sent to this
- * organization wait for a decision (accepted ones go to quarantine); quarantined stock waits for a
- * documented disposition (send it back up the chain, or destroy it); and returns this
- * organization sent are listed with the recipient's answer.
- */
+// "Returns & quarantine" for manufacturers, distributors and pharmacies. Returns sent to this
+// organization wait for a decision (accepted ones go to quarantine); quarantined stock waits for a
+// documented disposition (send it back up the chain, or destroy it); and returns this
+// organization sent are listed with the recipient's answer.
 import { Check, PackageX, ShieldCheck, Undo2, X } from "lucide-react";
 import { useMemo, useState, type ReactNode } from "react";
 import {

@@ -1,7 +1,5 @@
-/**
- * Runtime configuration. A launch profile (dev, local, sandbox or fabric) supplies the
- * defaults, environment variables override them, and resolveConfig fills in the rest.
- */
+// Runtime configuration. A launch profile (dev, local, sandbox or fabric) supplies the
+// defaults, environment variables override them, and resolveConfig fills in the rest.
 import { existsSync } from "node:fs";
 import { isAbsolute, resolve } from "node:path";
 import { fileURLToPath } from "node:url";

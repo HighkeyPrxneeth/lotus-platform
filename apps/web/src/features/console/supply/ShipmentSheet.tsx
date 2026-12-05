@@ -1,8 +1,6 @@
-/**
- * The side sheet that sends stock: a manufacturer's shipment to a distributor, a distributor's
- * forward to a pharmacy, or a return back up the chain. The units stay in transit until the
- * recipient accepts or rejects them.
- */
+// The side sheet that sends stock: a manufacturer's shipment to a distributor, a distributor's
+// forward to a pharmacy, or a return back up the chain. The units stay in transit until the
+// recipient accepts or rejects them.
 import { useId, useState } from "react";
 import { ArrowRight, Send } from "lucide-react";
 import { Button, Callout, Field, Sheet, SheetClose, SheetContent, Textarea, toast } from "@/design";

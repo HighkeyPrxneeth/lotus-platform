@@ -1,7 +1,5 @@
-/**
- * Prescription permits: a prescriber issues one, and a pharmacy can hand it to another pharmacy.
- * Dispensing against a permit lives in dispense.ts.
- */
+// Prescription permits: a prescriber issues one, and a pharmacy can hand it to another pharmacy.
+// Dispensing against a permit lives in dispense.ts.
 import { keccak256 } from "ethers";
 import { fail } from "../errors.ts";
 import type { Organization, Permit } from "../model.ts";

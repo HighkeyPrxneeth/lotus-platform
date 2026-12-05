@@ -1,7 +1,5 @@
-/**
- * The pharmacy counter's batch queue card: the fills waiting to be committed together, a button
- * to submit them as one all-or-nothing batch, and which item stopped the batch if it failed.
- */
+// The pharmacy counter's batch queue card: the fills waiting to be committed together, a button
+// to submit them as one all-or-nothing batch, and which item stopped the batch if it failed.
 import { Layers, Send, Trash2 } from "lucide-react";
 import {
   Button,

@@ -1,12 +1,10 @@
-/**
- * Visual review: screenshots key screens at desktop and phone widths in both themes, and fails on
- * console errors or horizontal scrolling at 360px.
- *
- *   node apps/web/e2e/screenshots.ts [baseUrl] [outDir]
- *
- * Expects a running web app (default http://127.0.0.1:5173) backed by an API with staff account
- * pharmacy@lotus.test (see apps/web/README.md, "Visual review").
- */
+// Visual review: screenshots key screens at desktop and phone widths in both themes, and fails on
+// console errors or horizontal scrolling at 360px.
+//
+//   node apps/web/e2e/screenshots.ts [baseUrl] [outDir]
+//
+// Expects a running web app (default http://127.0.0.1:5173) backed by an API with staff account
+// pharmacy@lotus.test (see apps/web/README.md, "Visual review").
 import { mkdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { chromium, type BrowserContext, type Page } from "playwright";

@@ -1,4 +1,4 @@
-/** Registering a medicine lot: its stock, its id, input checks and its certificate document. */
+// Registering a medicine lot: its stock, its id, input checks and its certificate document.
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { test } from "node:test";

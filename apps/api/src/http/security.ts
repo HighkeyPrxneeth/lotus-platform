@@ -1,8 +1,6 @@
-/**
- * Protections applied to every request: security headers, including a Content Security
- * Policy that tells the browser which sources a page may load from, and a simple
- * per-address rate limit.
- */
+// Protections applied to every request: security headers, including a Content Security
+// Policy that tells the browser which sources a page may load from, and a simple
+// per-address rate limit.
 import type { RequestHandler } from "express";
 import { sendError } from "./errors.ts";
 

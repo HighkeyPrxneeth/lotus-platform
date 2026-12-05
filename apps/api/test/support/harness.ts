@@ -1,7 +1,5 @@
-/**
- * Test helpers: start a real API on a random port in a throwaway data directory, talk to it
- * like a browser does, and build a ready-made workspace of staff and stocked lots.
- */
+// Test helpers: start a real API on a random port in a throwaway data directory, talk to it
+// like a browser does, and build a ready-made workspace of staff and stocked lots.
 import { mkdtempSync, rmSync } from "node:fs";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";

@@ -1,7 +1,5 @@
-/**
- * Tests that every API route the web app calls is mounted, that unknown paths get a JSON 404,
- * and that responses carry security headers and compression.
- */
+// Tests that every API route the web app calls is mounted, that unknown paths get a JSON 404,
+// and that responses carry security headers and compression.
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { startService } from "./support/harness.ts";

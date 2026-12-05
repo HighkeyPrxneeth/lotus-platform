@@ -1,7 +1,5 @@
-/**
- * A recall's "Safety reports" card: how many anonymous side-effect reports the lot has, their mean
- * severity, and a link to the lot's investigation.
- */
+// A recall's "Safety reports" card: how many anonymous side-effect reports the lot has, their mean
+// severity, and a link to the lot's investigation.
 import { Activity } from "lucide-react";
 import { Link } from "react-router";
 import { Button, Card, CardBody, CardHeader, StatusPill } from "@/design";

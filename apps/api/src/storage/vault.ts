@@ -1,4 +1,4 @@
-/** Encrypts and decrypts the documents and drafts the API keeps on disk. */
+// Encrypts and decrypts the documents and drafts the API keeps on disk.
 import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
 
 /**

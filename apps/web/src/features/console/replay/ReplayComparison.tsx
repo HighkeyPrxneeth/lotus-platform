@@ -1,7 +1,5 @@
-/**
- * The Replay lab's result: dispense records a whole-product recall would have touched, next to
- * those the exact-lot recall touched, and how many records the narrower scope spared.
- */
+// The Replay lab's result: dispense records a whole-product recall would have touched, next to
+// those the exact-lot recall touched, and how many records the narrower scope spared.
 import { Scale } from "lucide-react";
 import { Card, CardBody, CardHeader, EmptyState } from "@/design";
 import type { ReplayResult } from "@/lib/api/types";

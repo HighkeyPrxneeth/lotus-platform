@@ -1,8 +1,6 @@
-/**
- * The regional heat grid: one row per recalled lot, one column per region, each cell shaded by how
- * many dispense records the region has. Regions with too few records are suppressed (hidden, so a
- * small group of patients can't be singled out) and drawn with hatching instead of a shade.
- */
+// The regional heat grid: one row per recalled lot, one column per region, each cell shaded by how
+// many dispense records the region has. Regions with too few records are suppressed (hidden, so a
+// small group of patients can't be singled out) and drawn with hatching instead of a shade.
 import { EyeOff } from "lucide-react";
 import { Link } from "react-router";
 import { Tooltip, cn } from "@/design";

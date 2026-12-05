@@ -1,7 +1,5 @@
-/**
- * Step 2 at the pharmacy counter: scan the shelf pack's code, or pick the lot from the pharmacy's
- * own stock when the pack has no readable code.
- */
+// Step 2 at the pharmacy counter: scan the shelf pack's code, or pick the lot from the pharmacy's
+// own stock when the pack has no readable code.
 import { useState } from "react";
 import { Link } from "react-router";
 import { Callout, Field, QrScanner, Select } from "@/design";

@@ -1,8 +1,6 @@
-/**
- * "Recall sources" for the safety authority: official recall notices pulled from openFDA (the US
- * Food and Drug Administration's public data service) or imported from a saved file, each matched
- * to the exact registered lots it names. Importing a notice never issues a recall by itself.
- */
+// "Recall sources" for the safety authority: official recall notices pulled from openFDA (the US
+// Food and Drug Administration's public data service) or imported from a saved file, each matched
+// to the exact registered lots it names. Importing a notice never issues a recall by itself.
 import { CloudDownload, FileJson2, Inbox } from "lucide-react";
 import { useMemo, useState } from "react";
 import {

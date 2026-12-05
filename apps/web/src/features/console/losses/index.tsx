@@ -1,9 +1,7 @@
-/**
- * "Stock losses" for manufacturers, distributors and pharmacies: record units that were damaged,
- * went missing or were destroyed, so every unit stays accounted for. The ledger keeps these as
- * shrinkage (units that left the stock without being shipped, returned or dispensed), and an
- * entry can never be edited or removed.
- */
+// "Stock losses" for manufacturers, distributors and pharmacies: record units that were damaged,
+// went missing or were destroyed, so every unit stays accounted for. The ledger keeps these as
+// shrinkage (units that left the stock without being shipped, returned or dispensed), and an
+// entry can never be edited or removed.
 import { Lock, PackageX } from "lucide-react";
 import { useMemo, useState } from "react";
 import {

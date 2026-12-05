@@ -1,8 +1,6 @@
-/**
- * The side sheet for one of the manufacturer's lots: its key facts, custody trail (which
- * organizations have held it), this organization's stock, the certificate of analysis and the
- * printable pack QR code.
- */
+// The side sheet for one of the manufacturer's lots: its key facts, custody trail (which
+// organizations have held it), this organization's stock, the certificate of analysis and the
+// printable pack QR code.
 import { Download } from "lucide-react";
 import { Callout, CustodyTrail, EmptyState, Hash, Section, Sheet, SheetContent } from "@/design";
 import type { Lot, Workspace } from "@/lib/api/types";

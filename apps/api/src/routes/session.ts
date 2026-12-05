@@ -1,7 +1,5 @@
-/**
- * Staff sessions: what the web app asks on load (who is signed in, which ledger is running,
- * whether setup is still needed), first-run operator setup, sign-in and sign-out.
- */
+// Staff sessions: what the web app asks on load (who is signed in, which ledger is running,
+// whether setup is still needed), first-run operator setup, sign-in and sign-out.
 import { Router } from "express";
 import { DomainError } from "@lotus/domain";
 import type { AppContext } from "../context.ts";

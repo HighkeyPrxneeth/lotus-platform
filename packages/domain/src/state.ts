@@ -1,7 +1,5 @@
-/**
- * How the engine talks to storage. `Repository` is what each ledger backend implements, and
- * `WorkingState` is the per-command layer on top that makes a command all-or-nothing.
- */
+// How the engine talks to storage. `Repository` is what each ledger backend implements, and
+// `WorkingState` is the per-command layer on top that makes a command all-or-nothing.
 import type { DomainEvent } from "./model.ts";
 
 /** Storage contract every ledger backend implements (local SQLite, Fabric world state, tests). */

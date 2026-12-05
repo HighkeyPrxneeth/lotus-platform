@@ -1,8 +1,6 @@
-/**
- * Staff invitations: the operator invites someone to an organization, and that person opens
- * the link, chooses a password and joins, which registers them on the ledger and signs
- * them in.
- */
+// Staff invitations: the operator invites someone to an organization, and that person opens
+// the link, chooses a password and joins, which registers them on the ledger and signs
+// them in.
 import { randomBytes } from "node:crypto";
 import { Router } from "express";
 import { DomainError } from "@lotus/domain";

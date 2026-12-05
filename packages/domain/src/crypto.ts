@@ -1,7 +1,5 @@
-/**
- * Hashing helpers that the ledger and the patient's browser must compute identically. This file
- * has no Node-only imports, so the web app can use it as `@lotus/domain/crypto`.
- */
+// Hashing helpers that the ledger and the patient's browser must compute identically. This file
+// has no Node-only imports, so the web app can use it as `@lotus/domain/crypto`.
 import { id as keccak256OfText, AbiCoder } from "ethers";
 
 /**

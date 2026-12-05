@@ -1,7 +1,5 @@
-/**
- * Numbers the proof circuit works with. Every value inside the circuit is a field element: a whole
- * number below one large prime, the BN254 scalar field order.
- */
+// Numbers the proof circuit works with. Every value inside the circuit is a field element: a whole
+// number below one large prime, the BN254 scalar field order.
 
 /** BN254 scalar field order: the circuit works modulo this prime. */
 export const SNARK_SCALAR_FIELD =

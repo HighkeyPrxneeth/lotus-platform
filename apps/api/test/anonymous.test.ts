@@ -1,8 +1,6 @@
-/**
- * End-to-end tests of the anonymous relay with real zero-knowledge proofs: the anonymity
- * floor, encrypted side-effect reports, the safety signal, recall acknowledgements, and that
- * the public activity feed never carries patient data.
- */
+// End-to-end tests of the anonymous relay with real zero-knowledge proofs: the anonymity
+// floor, encrypted side-effect reports, the safety signal, recall acknowledgements, and that
+// the public activity feed never carries patient data.
 import assert from "node:assert/strict";
 import {
   constants,

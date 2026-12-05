@@ -1,8 +1,6 @@
-/**
- * Ledger entity shapes, roles and key prefixes. Every entity is stored as JSON under a key
- * `<prefix><id…>`. Quantities are decimal strings because they can exceed what a JavaScript
- * number holds exactly, and JSON has no bigint.
- */
+// Ledger entity shapes, roles and key prefixes. Every entity is stored as JSON under a key
+// `<prefix><id…>`. Quantities are decimal strings because they can exceed what a JavaScript
+// number holds exactly, and JSON has no bigint.
 
 export const ROLES = [
   "manufacturer",

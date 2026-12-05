@@ -1,7 +1,5 @@
-/**
- * A recall's "Provenance" card: what the decision was based on (an official notice, a safety
- * signal or the authority's own decision), who issued it and when, and its ids.
- */
+// A recall's "Provenance" card: what the decision was based on (an official notice, a safety
+// signal or the authority's own decision), who issued it and when, and its ids.
 import { Download } from "lucide-react";
 import type { ReactNode } from "react";
 import { Badge, Card, CardBody, CardHeader, Hash, Skeleton } from "@/design";

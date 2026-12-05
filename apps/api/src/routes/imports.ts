@@ -1,8 +1,6 @@
-/**
- * Recall notice imports for the safety authority: fetch current notices from openFDA (the
- * US Food and Drug Administration's public data service), match each to lots on the
- * ledger, and keep a record of every import.
- */
+// Recall notice imports for the safety authority: fetch current notices from openFDA (the
+// US Food and Drug Administration's public data service), match each to lots on the
+// ledger, and keep a record of every import.
 import { randomUUID } from "node:crypto";
 import { Router } from "express";
 import { DomainError } from "@lotus/domain";

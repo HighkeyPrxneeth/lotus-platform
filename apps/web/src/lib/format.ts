@@ -1,7 +1,5 @@
-/**
- * Display formatting for dates, times and numbers, in the browser's language. Ledger times are Unix
- * seconds (seconds since 1 January 1970); API process times are milliseconds.
- */
+// Display formatting for dates, times and numbers, in the browser's language. Ledger times are Unix
+// seconds (seconds since 1 January 1970); API process times are milliseconds.
 
 const dateFormat = new Intl.DateTimeFormat(undefined, {
   day: "numeric",

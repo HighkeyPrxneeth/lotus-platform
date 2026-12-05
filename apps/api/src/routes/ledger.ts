@@ -1,7 +1,5 @@
-/**
- * Public, read-only views of the ledger: its health, its recent activity, and a live stream
- * of both for the indicator in the web app.
- */
+// Public, read-only views of the ledger: its health, its recent activity, and a live stream
+// of both for the indicator in the web app.
 import { Router } from "express";
 import type { AppContext } from "../context.ts";
 import { asyncRoute } from "../http/errors.ts";

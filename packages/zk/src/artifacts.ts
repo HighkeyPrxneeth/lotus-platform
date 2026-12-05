@@ -1,4 +1,4 @@
-/** Where the compiled circuit and its keys live on disk (Node only; browsers fetch them by URL). */
+// Where the compiled circuit and its keys live on disk (Node only; browsers fetch them by URL).
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 

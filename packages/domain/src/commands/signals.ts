@@ -1,8 +1,6 @@
-/**
- * Anonymous signals from patients: recall acknowledgements and adverse-event reports. Each one
- * carries a zero-knowledge proof that the sender received the lot, without saying who they are,
- * and arrives through the anonymous relay.
- */
+// Anonymous signals from patients: recall acknowledgements and adverse-event reports. Each one
+// carries a zero-knowledge proof that the sender received the lot, without saying who they are,
+// and arrives through the anonymous relay.
 import * as snarkjs from "snarkjs";
 import { FIELD, signal, topic } from "../crypto.ts";
 import { fail } from "../errors.ts";

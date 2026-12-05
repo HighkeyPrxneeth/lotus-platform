@@ -1,4 +1,4 @@
-/** Small input helpers: email and password checks, password hashing, SHA-256 and capped text. */
+// Small input helpers: email and password checks, password hashing, SHA-256 and capped text.
 import { createHash, randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
 import { DomainError } from "@lotus/domain";
 

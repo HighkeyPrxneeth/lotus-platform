@@ -1,8 +1,6 @@
-/**
- * Shapes of the LOTUS HTTP API (the routes in apps/api/src/routes and the domain projections in
- * packages/domain). Quantities are decimal strings because the ledger stores them as bigints;
- * times from the ledger are Unix seconds, times from the API process are milliseconds.
- */
+// Shapes of the LOTUS HTTP API (the routes in apps/api/src/routes and the domain projections in
+// packages/domain). Quantities are decimal strings because the ledger stores them as bigints;
+// times from the ledger are Unix seconds, times from the API process are milliseconds.
 
 export const ROLES = [
   "manufacturer",

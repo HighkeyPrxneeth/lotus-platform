@@ -1,12 +1,10 @@
-/**
- * Low-level HTTP client for the LOTUS API. Keeps the CSRF token from session responses, omits
- * cookies on anonymous and public routes (so relay submissions are unlinkable to a staff session),
- * and turns `{ error: { code, message } }` bodies into typed ApiErrors with plain-language text.
- *
- * CSRF (cross-site request forgery) is a trick where another website makes the browser send a
- * request carrying the person's cookies. Every write therefore also carries a token that only
- * this app's pages know.
- */
+// Low-level HTTP client for the LOTUS API. Keeps the CSRF token from session responses, omits
+// cookies on anonymous and public routes (so relay submissions are unlinkable to a staff session),
+// and turns `{ error: { code, message } }` bodies into typed ApiErrors with plain-language text.
+//
+// CSRF (cross-site request forgery) is a trick where another website makes the browser send a
+// request carrying the person's cookies. Every write therefore also carries a token that only
+// this app's pages know.
 
 /**
  * Error codes the app treats specially. `string & {}` still allows any other code the server

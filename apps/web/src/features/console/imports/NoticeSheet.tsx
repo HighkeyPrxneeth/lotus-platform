@@ -1,8 +1,6 @@
-/**
- * The side sheet for one imported recall notice (safety authority). It lists the exact lots the
- * notice matched, each with a link to draft a recall, or explains why nothing matched, and shows
- * the source record unchanged.
- */
+// The side sheet for one imported recall notice (safety authority). It lists the exact lots the
+// notice matched, each with a link to draft a recall, or explains why nothing matched, and shows
+// the source record unchanged.
 import { ShieldPlus } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link } from "react-router";

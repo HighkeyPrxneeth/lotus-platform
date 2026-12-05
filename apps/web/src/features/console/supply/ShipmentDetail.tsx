@@ -1,7 +1,5 @@
-/**
- * The side sheet for one shipment or return: who sent it to whom, its status and dates, the lot's
- * custody trail and the manifest document. Also exports the status pill used in shipment tables.
- */
+// The side sheet for one shipment or return: who sent it to whom, its status and dates, the lot's
+// custody trail and the manifest document. Also exports the status pill used in shipment tables.
 import { ArrowRight } from "lucide-react";
 import { Callout, CustodyTrail, Hash, Section, Sheet, SheetContent, StatusPill } from "@/design";
 import type { Shipment, Workspace } from "@/lib/api/types";

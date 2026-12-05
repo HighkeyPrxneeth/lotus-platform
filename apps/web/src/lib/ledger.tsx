@@ -1,10 +1,8 @@
-/**
- * Ledger observability: status, recent activity and a live stream.
- *
- * The /api/ledger/* routes are optional. On the first 404 the client remembers that for the rest
- * of the page's life and derives a minimal status from /api/session instead (mode and network, no
- * block height), so the indicator shows the mode without a height rather than failing.
- */
+// Ledger observability: status, recent activity and a live stream.
+//
+// The /api/ledger/* routes are optional. On the first 404 the client remembers that for the rest
+// of the page's life and derives a minimal status from /api/session instead (mode and network, no
+// block height), so the indicator shows the mode without a height rather than failing.
 import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { isApiError } from "@/lib/api/client";

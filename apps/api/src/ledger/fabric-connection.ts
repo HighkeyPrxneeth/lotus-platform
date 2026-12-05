@@ -1,8 +1,6 @@
-/**
- * Connections to the Fabric network described in network/.state/gateway.json: a Fabric
- * Gateway connection per enrolled identity (the Gateway is the peer service a client sends
- * transactions through), the channel's block height, and quick reachability probes.
- */
+// Connections to the Fabric network described in network/.state/gateway.json: a Fabric
+// Gateway connection per enrolled identity (the Gateway is the peer service a client sends
+// transactions through), the channel's block height, and quick reachability probes.
 import { createPrivateKey } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 import type { Client } from "@grpc/grpc-js";

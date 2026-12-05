@@ -1,7 +1,5 @@
-/**
- * Reads drug recall notices (enforcement records) from openFDA, the US Food and Drug
- * Administration's public data service, and finds the lots on the ledger each notice names.
- */
+// Reads drug recall notices (enforcement records) from openFDA, the US Food and Drug
+// Administration's public data service, and finds the lots on the ledger each notice names.
 import { DomainError } from "@lotus/domain";
 import { parseLotNumbers } from "@lotus/domain/fda";
 import type { Lot } from "../types.ts";

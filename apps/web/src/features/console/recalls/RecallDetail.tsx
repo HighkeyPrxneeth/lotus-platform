@@ -1,7 +1,5 @@
-/**
- * One recall's detail page for the safety authority: the notice and patient instructions, the
- * affected stock, anonymous acknowledgements, safety reports and where the decision came from.
- */
+// One recall's detail page for the safety authority: the notice and patient instructions, the
+// affected stock, anonymous acknowledgements, safety reports and where the decision came from.
 import { ArrowLeft, ShieldAlert } from "lucide-react";
 import { useMemo } from "react";
 import {

@@ -1,7 +1,5 @@
-/**
- * "Audit journal" for the network operator and auditors: the latest committed operations and who
- * performed each one, with a search box, an operation filter and a JSON export of what is shown.
- */
+// "Audit journal" for the network operator and auditors: the latest committed operations and who
+// performed each one, with a search box, an operation filter and a JSON export of what is shown.
 import { Download, ScrollText, Search, ShieldCheck } from "lucide-react";
 import { useMemo, useState } from "react";
 import {

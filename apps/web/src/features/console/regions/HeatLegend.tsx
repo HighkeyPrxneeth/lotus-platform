@@ -1,7 +1,5 @@
-/**
- * The key under the regional heat grid: the shade scale from the smallest count that can be shown
- * to the largest, the hatching used for suppressed cells, and the look of an empty region.
- */
+// The key under the regional heat grid: the shade scale from the smallest count that can be shown
+// to the largest, the hatching used for suppressed cells, and the look of an empty region.
 import { EyeOff } from "lucide-react";
 import { formatQuantity } from "@/lib/format";
 import { MIN_RELEASED } from "@/lib/console/regions";

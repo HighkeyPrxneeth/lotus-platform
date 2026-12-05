@@ -1,9 +1,7 @@
-/**
- * The Inventory screen for manufacturers, distributors and pharmacies (their own stock) and for
- * auditors (every organization's stock). Each lot's units are split into stock buckets: separate
- * counts for available, in transit, quarantined, dispensed, returned and lost ("shrinkage") units,
- * so every unit is always in exactly one place.
- */
+// The Inventory screen for manufacturers, distributors and pharmacies (their own stock) and for
+// auditors (every organization's stock). Each lot's units are split into stock buckets: separate
+// counts for available, in transit, quarantined, dispensed, returned and lost ("shrinkage") units,
+// so every unit is always in exactly one place.
 import { Boxes, ShieldOff } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Link } from "react-router";

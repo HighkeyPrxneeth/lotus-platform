@@ -1,7 +1,5 @@
-/**
- * The "Recent activity" card on the Integrations screen (operator, auditor): the latest committed
- * ledger transactions, updated live while the server's event stream is connected.
- */
+// The "Recent activity" card on the Integrations screen (operator, auditor): the latest committed
+// ledger transactions, updated live while the server's event stream is connected.
 import { Activity } from "lucide-react";
 import { Card, CardHeader, EmptyState, Hash, LiveDot, Skeleton } from "@/design";
 import { commandLabel } from "@/lib/console/commands";

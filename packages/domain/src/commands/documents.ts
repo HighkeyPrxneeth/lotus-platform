@@ -1,4 +1,4 @@
-/** The registerDocument command: puts a document's fingerprint on the ledger. */
+// The registerDocument command: puts a document's fingerprint on the ledger.
 import { fail } from "../errors.ts";
 import type { LedgerDocument } from "../model.ts";
 import { HEX_DIGEST, matches, optionalString, requireRole, text } from "../validation.ts";

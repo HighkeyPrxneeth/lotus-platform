@@ -1,8 +1,6 @@
-/**
- * Tests for the Incoming stock screen: accepting a shipment shows its effect on stock first,
- * rejecting needs a reason, a recalled lot is flagged as arriving in quarantine, and the empty
- * state explains what to expect.
- */
+// Tests for the Incoming stock screen: accepting a shipment shows its effect on stock first,
+// rejecting needs a reason, a recalled lot is flagged as arriving in quarantine, and the empty
+// state explains what to expect.
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";

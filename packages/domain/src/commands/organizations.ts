@@ -1,4 +1,4 @@
-/** Operator commands that manage who is on the network: organizations and their staff actors. */
+// Operator commands that manage who is on the network: organizations and their staff actors.
 import { fail } from "../errors.ts";
 import { isRole, type Actor, type Organization } from "../model.ts";
 import { optionalString, requireRole, text, wholeNumber } from "../validation.ts";

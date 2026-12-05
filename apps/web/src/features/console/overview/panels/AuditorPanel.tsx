@@ -1,6 +1,4 @@
-/**
- * The auditor's Overview panel: the newest entries in the audit journal, with a link to all of it.
- */
+// The auditor's Overview panel: the newest entries in the audit journal, with a link to all of it.
 import { Link } from "react-router";
 import { Button, Card, CardHeader, Hash, Skeleton } from "@/design";
 import { useAudit } from "@/lib/api/queries";

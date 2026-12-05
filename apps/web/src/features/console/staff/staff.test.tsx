@@ -1,7 +1,5 @@
-/**
- * Tests for staff access: creating an invitation (link and QR) for the organization's role, and
- * showing each person's status with revocation offered only for active staff.
- */
+// Tests for staff access: creating an invitation (link and QR) for the organization's role, and
+// showing each person's status with revocation offered only for active staff.
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";

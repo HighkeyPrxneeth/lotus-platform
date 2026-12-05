@@ -1,8 +1,6 @@
-/**
- * Chaincode-as-a-service entry point: the chaincode runs as its own server and the peers dial it
- * over gRPC, using the address in the installed package's connection.json. CHAINCODE_ID must
- * equal that package's ID.
- */
+// Chaincode-as-a-service entry point: the chaincode runs as its own server and the peers dial it
+// over gRPC, using the address in the installed package's connection.json. CHAINCODE_ID must
+// equal that package's ID.
 import { Shim, type ChaincodeServerOpts } from "fabric-shim";
 import { JSONSerializer } from "fabric-contract-api";
 import ChaincodeFromContract from "fabric-shim/lib/contract-spi/chaincodefromcontract.js";

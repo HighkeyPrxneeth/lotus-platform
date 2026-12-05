@@ -1,4 +1,4 @@
-/** Deterministic helpers shared by the attack simulations: seeded randomness and statistics. */
+// Deterministic helpers shared by the attack simulations: seeded randomness and statistics.
 import { createHash } from "node:crypto";
 import { FIELD } from "@lotus/domain/crypto";
 

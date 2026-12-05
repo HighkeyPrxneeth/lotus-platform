@@ -1,7 +1,5 @@
-/**
- * The shared services every router receives, created once in createApp, and a small role
- * check that routes use.
- */
+// The shared services every router receives, created once in createApp, and a small role
+// check that routes use.
 import type { DatabaseSync } from "node:sqlite";
 import { DomainError } from "@lotus/domain";
 import type { Config } from "./config.ts";

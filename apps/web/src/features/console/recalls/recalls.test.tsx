@@ -1,7 +1,5 @@
-/**
- * Tests for recalls: issuing one (validation, the confirmation step, the exact lot sent, nothing
- * claimed on rejection, the safety-signal option) and the recall detail page's counts.
- */
+// Tests for recalls: issuing one (validation, the confirmation step, the exact lot sent, nothing
+// claimed on rejection, the safety-signal option) and the recall detail page's counts.
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";

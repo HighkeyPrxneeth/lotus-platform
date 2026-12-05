@@ -1,7 +1,5 @@
-/**
- * Builds the rows of the Documents screen (manufacturer, distributor, pharmacy) by joining the
- * documents referenced by lots, shipments and recalls with the files this user stored directly.
- */
+// Builds the rows of the Documents screen (manufacturer, distributor, pharmacy) by joining the
+// documents referenced by lots, shipments and recalls with the files this user stored directly.
 import type { DocumentRecord, Workspace } from "@/lib/api/types";
 import { formatDateMs } from "@/lib/format";
 import type { IndexedDocument } from "@/lib/console/use-documents";

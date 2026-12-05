@@ -1,7 +1,5 @@
-/**
- * Reads anyone may make without signing in: the public feed patients check for recalls, the
- * pack lookup behind the verify page, and the key patients encrypt side-effect reports to.
- */
+// Reads anyone may make without signing in: the public feed patients check for recalls, the
+// pack lookup behind the verify page, and the key patients encrypt side-effect reports to.
 import { promisify } from "node:util";
 import { gzip } from "node:zlib";
 import { Router } from "express";

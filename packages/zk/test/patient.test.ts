@@ -1,4 +1,4 @@
-/** Patient secrets, commitments, nullifiers, recall matching and permit credentials. */
+// Patient secrets, commitments, nullifiers, recall matching and permit credentials.
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { keccak256 } from "ethers";

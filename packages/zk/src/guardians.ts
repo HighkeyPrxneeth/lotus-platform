@@ -1,11 +1,9 @@
-/**
- * Guardian recovery: the patient secret is split 2-of-3 with Shamir secret sharing, so any two
- * shares recover it and one share alone reveals nothing.
- *
- * Default guardians are the patient's device, the pharmacy of record and the prescriber, but the
- * patient may swap either professional for a personal guardian (family member). That matters
- * because pharmacy + prescriber together already know who the patient is.
- */
+// Guardian recovery: the patient secret is split 2-of-3 with Shamir secret sharing, so any two
+// shares recover it and one share alone reveals nothing.
+//
+// Default guardians are the patient's device, the pharmacy of record and the prescriber, but the
+// patient may swap either professional for a personal guardian (family member). That matters
+// because pharmacy + prescriber together already know who the patient is.
 import { combine, split } from "shamir-secret-sharing";
 import { toHex32, type FieldInput } from "./field.ts";
 

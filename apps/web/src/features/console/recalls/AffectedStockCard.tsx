@@ -1,8 +1,6 @@
-/**
- * A recall's "Affected stock" card: units dispensed versus not, and the number of dispense records
- * frozen when the recall was issued. Units and records measure different things, and neither
- * counts people.
- */
+// A recall's "Affected stock" card: units dispensed versus not, and the number of dispense records
+// frozen when the recall was issued. Units and records measure different things, and neither
+// counts people.
 import { Card, CardBody, CardHeader } from "@/design";
 import type { Lot, Recall } from "@/lib/api/types";
 import { formatQuantity } from "@/lib/format";

@@ -1,8 +1,6 @@
-/**
- * "Permit transfers" for pharmacies: move a patient's remaining prescription balance to another
- * pharmacy. The patient consents by showing their prescription credential, whose secret only they
- * hold; afterwards this pharmacy can no longer fill it.
- */
+// "Permit transfers" for pharmacies: move a patient's remaining prescription balance to another
+// pharmacy. The patient consents by showing their prescription credential, whose secret only they
+// hold; afterwards this pharmacy can no longer fill it.
 import { ArrowLeftRight, Check, ScrollText } from "lucide-react";
 import { useMemo, useState } from "react";
 import {

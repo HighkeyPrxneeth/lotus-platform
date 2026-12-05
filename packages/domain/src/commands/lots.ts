@@ -1,4 +1,4 @@
-/** The registerLot command: a manufacturer puts a new batch of medicine on the ledger. */
+// The registerLot command: a manufacturer puts a new batch of medicine on the ledger.
 import { fail } from "../errors.ts";
 import { contentHash, stockKey } from "../keys.ts";
 import { ownedDocument } from "../lookups.ts";

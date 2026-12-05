@@ -1,8 +1,6 @@
-/**
- * A recall's "Acknowledgements by action" card: how many patients anonymously confirmed each
- * action (stopped using it, returned it, consulted a doctor), each proven with a zero-knowledge
- * proof.
- */
+// A recall's "Acknowledgements by action" card: how many patients anonymously confirmed each
+// action (stopped using it, returned it, consulted a doctor), each proven with a zero-knowledge
+// proof.
 import { Card, CardBody, CardHeader } from "@/design";
 import type { Recall } from "@/lib/api/types";
 import { formatQuantity } from "@/lib/format";

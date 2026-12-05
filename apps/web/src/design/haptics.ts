@@ -1,8 +1,7 @@
-/**
- * Haptic feedback. Each pattern has one meaning, and it always comes with a visible state, so the
- * interface never depends on feeling it. Phones that support the Vibration API (Android browsers)
- * play the patterns; elsewhere `haptic` does nothing. People can switch haptics off in Settings.
- */
+// Haptic feedback. Each pattern has one meaning, and it always comes with a visible state, so the
+// interface never depends on feeling it. Phones that support the Vibration API (Android browsers)
+// play the patterns; elsewhere `haptic` does nothing. People can switch haptics off in Settings.
+
 export type HapticKind =
   "tap" | "selection" | "tick" | "success" | "warning" | "error" | "heavy" | "commit";
 

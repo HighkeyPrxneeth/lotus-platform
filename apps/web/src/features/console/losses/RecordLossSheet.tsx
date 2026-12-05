@@ -1,8 +1,6 @@
-/**
- * The "Record a loss" side sheet (manufacturer, distributor, pharmacy). It writes units off the
- * organization's available or quarantined stock with a reason and optional evidence file. The
- * Returns screen opens it too, preset for destroying quarantined stock.
- */
+// The "Record a loss" side sheet (manufacturer, distributor, pharmacy). It writes units off the
+// organization's available or quarantined stock with a reason and optional evidence file. The
+// Returns screen opens it too, preset for destroying quarantined stock.
 import { ArrowRight, PackageX } from "lucide-react";
 import { useId, useState } from "react";
 import {

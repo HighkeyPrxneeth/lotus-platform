@@ -1,7 +1,5 @@
-/**
- * Tests for startup settings: what each profile chooses, how Fabric mode reports a missing
- * connection file, and that a data directory stays tied to one ledger.
- */
+// Tests for startup settings: what each profile chooses, how Fabric mode reports a missing
+// connection file, and that a data directory stays tied to one ledger.
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";

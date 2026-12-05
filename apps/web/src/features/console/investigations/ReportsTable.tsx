@@ -1,4 +1,4 @@
-/** The safety authority's "Report inbox" table of anonymous side-effect reports, newest first. */
+// The safety authority's "Report inbox" table of anonymous side-effect reports, newest first.
 import { FileLock2 } from "lucide-react";
 import { useMemo } from "react";
 import { Button, DataTable, EmptyState, Hash, type Column } from "@/design";

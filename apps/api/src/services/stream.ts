@@ -1,8 +1,6 @@
-/**
- * The live ledger stream behind the web app's indicator: one long-lived HTTP response per
- * browser, using Server-Sent Events (a format where the server keeps writing small text
- * events to an open response, and the browser reconnects by itself when it drops).
- */
+// The live ledger stream behind the web app's indicator: one long-lived HTTP response per
+// browser, using Server-Sent Events (a format where the server keeps writing small text
+// events to an open response, and the browser reconnects by itself when it drops).
 import type { Request, Response } from "express";
 import { sendError } from "../http/errors.ts";
 import type { ActivityItem, ActivityLog } from "./activity.ts";

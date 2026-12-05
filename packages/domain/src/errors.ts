@@ -1,4 +1,4 @@
-/** The error every business rule throws, and `fail`, the one-line way to check a rule. */
+// The error every business rule throws, and `fail`, the one-line way to check a rule.
 
 /**
  * A rule violation the caller can act on. `code` is stable for clients, `message` is plain language

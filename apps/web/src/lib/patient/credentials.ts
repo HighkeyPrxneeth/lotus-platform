@@ -1,7 +1,5 @@
-/**
- * Everything the patient and guardian apps accept from a QR code or a paste: prescription permits,
- * signed dispense receipts and guardian share handovers. Parsers throw plain-language errors.
- */
+// Everything the patient and guardian apps accept from a QR code or a paste: prescription permits,
+// signed dispense receipts and guardian share handovers. Parsers throw plain-language errors.
 import { canonical } from "@lotus/domain/crypto";
 import { keccak256 } from "ethers";
 import type { PublicFeed, SignedReceipt } from "@/lib/api/types";

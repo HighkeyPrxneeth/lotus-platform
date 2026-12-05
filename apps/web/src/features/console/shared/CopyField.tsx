@@ -1,4 +1,4 @@
-/** A read-only box with a copy button, for links and codes staff must pass on to someone. */
+// A read-only box with a copy button, for links and codes staff must pass on to someone.
 import { Check, Copy } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Button, copyText, toast } from "@/design";

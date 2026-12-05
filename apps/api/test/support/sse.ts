@@ -1,7 +1,6 @@
-/**
- * Reads a Server-Sent Events stream in tests: each event is a block of "field: value" lines
- * ending in a blank line, and a line starting with ":" is a comment.
- */
+// Reads a Server-Sent Events stream in tests: each event is a block of "field: value" lines
+// ending in a blank line, and a line starting with ":" is a comment.
+
 interface ServerSentEvent {
   event: string;
   id?: string;

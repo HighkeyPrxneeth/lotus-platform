@@ -1,7 +1,5 @@
-/**
- * The list of fill checks under the counter's "Confirm" step, each with an icon and color for its
- * outcome. Screen readers hear the outcome as words too.
- */
+// The list of fill checks under the counter's "Confirm" step, each with an icon and color for its
+// outcome. Screen readers hear the outcome as words too.
 import { CircleCheck, CircleDashed, CircleX, TriangleAlert } from "lucide-react";
 import type { ReactNode } from "react";
 import { cn } from "@/design";

@@ -1,17 +1,15 @@
-/**
- * Drives the supply chain through the real UI against a real API: a manufacturer, a distributor
- * and a pharmacy in separate browser contexts, checking the ledger after each commitment. Then it
- * captures every supply section at 1440 and 390 in both themes, and fails on console errors or
- * horizontal scrolling at 360px.
- *
- *   npm run e2e:supply -w apps/web
- *
- * Uses a throwaway ledger on E2E_API_PORT (8801) and E2E_WEB_PORT (5181). Screenshots go to
- * apps/web/test-results/supply. Set CHROMIUM_PATH to use a system browser.
- *
- * The journey is a list of named steps, run in order below; each step checks the screen and then
- * the ledger (through the API) before the next one starts.
- */
+// Drives the supply chain through the real UI against a real API: a manufacturer, a distributor
+// and a pharmacy in separate browser contexts, checking the ledger after each commitment. Then it
+// captures every supply section at 1440 and 390 in both themes, and fails on console errors or
+// horizontal scrolling at 360px.
+//
+//   npm run e2e:supply -w apps/web
+//
+// Uses a throwaway ledger on E2E_API_PORT (8801) and E2E_WEB_PORT (5181). Screenshots go to
+// apps/web/test-results/supply. Set CHROMIUM_PATH to use a system browser.
+//
+// The journey is a list of named steps, run in order below; each step checks the screen and then
+// the ledger (through the API) before the next one starts.
 import assert from "node:assert/strict";
 import { mkdirSync } from "node:fs";
 import { resolve } from "node:path";
