@@ -15,7 +15,10 @@ export function createStatusReader(
   ipfs: IpfsStore | null,
 ): () => Promise<LedgerStatus> {
   let ipfsCache: { at: number; value: Promise<LedgerStatus["ipfs"]> } | null = null;
-  /** IPFS is "up" when it answers; its peer id (its identity on the IPFS network) is shown when known. */
+  /**
+   * IPFS is "up" when it answers; its peer id (its identity on the IPFS network) is shown when
+   * known.
+   */
   const probeIpfs = async (store: IpfsStore): Promise<LedgerStatus["ipfs"]> => {
     try {
       const peerId = await store.peerId();

@@ -1,5 +1,5 @@
-// The custody trail: a lot's path from manufacturer to distributor to pharmacy to patient, with
-// the state of each handover. Shown in lot and shipment details, the verify page and the landing page.
+// The custody trail: a lot's path from manufacturer to distributor to pharmacy to patient, with the
+// state of each handover. Shown in lot and shipment details, the verify page and the landing page.
 import { Factory, Lock, Pill, Store, Warehouse } from "lucide-react";
 import type { ReactNode } from "react";
 import { cn } from "../cn";

@@ -66,8 +66,8 @@ export interface HashProps {
 }
 
 /**
- * Monospace identifier: hashes, transaction ids, lot ids and commitments. Click to copy; the tooltip
- * shows the full value, then confirms the copy.
+ * Monospace identifier: hashes, transaction ids, lot ids and commitments. Click to copy; the
+ * tooltip shows the full value, then confirms the copy.
  */
 export function Hash({ value, label = "Value", head = 6, tail = 4, className }: HashProps) {
   const [state, setState] = useState<CopyState>("idle");

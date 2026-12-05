@@ -27,6 +27,10 @@ export default function MedicinesScreen() {
   const [importOpen, setImportOpen] = useState(searchParams.has("add") || permitLink !== null);
   const [reportingMedicine, setReportingMedicine] = useState<Medicine | null>(null);
 
+  /**
+   * Opens or closes the add-prescription sheet. Closing it also clears the link that opened it
+   * (`#permit=` or `?add=1`) from the address bar.
+   */
   const openOrCloseImport = (open: boolean) => {
     setImportOpen(open);
     if (open) return;

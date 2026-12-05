@@ -11,8 +11,8 @@ export const HEX_DIGEST = /^[a-f0-9]{64}$/;
 /** 32 bytes written as "0x" and 64 hex digits, the form of permit secrets and keccak256 hashes. */
 export const HEX_BYTES32 = /^0x[a-fA-F0-9]{64}$/;
 /**
- * A whole number of up to 78 decimal digits, the length of the BN254 field order (see crypto.ts).
- * Callers still compare the value with the field order itself.
+ * A whole number of up to 78 decimal digits. The BN254 field order (see crypto.ts) has 77, so this
+ * only screens out absurd lengths; callers still compare the value with the field order itself.
  */
 export const FIELD_DECIMAL = /^[0-9]{1,78}$/;
 

@@ -1,10 +1,12 @@
-// The domain engine's key-value store, backed by the Fabric world state (the ledger's current values).
+// The domain engine's key-value store, backed by the Fabric world state (the ledger's current
+// values).
 import type { ChaincodeStub } from "fabric-shim";
 import type { Repository } from "@lotus/domain";
 
 /**
  * Upper bound for prefix range scans. In Fabric's UTF-8 key order, U+FFFF sorts after every
- * character up to U+FFFF, so `prefix + RANGE_END` closes the range of keys under `prefix`.
+ * character below it, so `prefix + RANGE_END` covers every key under `prefix` whose next character
+ * is below U+FFFF. (Characters above U+FFFF, such as emoji, sort after it and fall outside.)
  */
 const RANGE_END = "\uFFFF";
 

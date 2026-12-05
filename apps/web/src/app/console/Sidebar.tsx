@@ -125,7 +125,9 @@ function SidebarHeader({
   );
 }
 
-/** One of the links out of the console: an icon with a tooltip on the rail, a text row otherwise. */
+/**
+ * One of the links out of the console: an icon with a tooltip on the rail, a text row otherwise.
+ */
 function UtilityLink({
   to,
   label,

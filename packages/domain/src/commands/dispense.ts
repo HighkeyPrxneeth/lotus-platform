@@ -57,10 +57,10 @@ const asPayload = (item: unknown): Payload =>
   item !== null && typeof item === "object" ? (item as Payload) : {};
 
 /**
- * One fill against a permit. The patient's one-time code is a commitment (a Poseidon hash of the
- * patient's secret and a counter), recorded once (`used:`) with no identity. It waits under its
- * own key until `seal` folds it into the lot's tree, so fills write nothing shared and concurrent
- * fills on one lot can't conflict.
+ * One fill against a permit. The patient's one-time code is a commitment,
+ * Poseidon(secret, Poseidon(secret, index)), made from the patient's secret and a counter. It is
+ * recorded once (`used:`) with no identity, and waits under its own key until `seal` folds it into
+ * the lot's tree, so fills write nothing shared and concurrent fills on one lot can't conflict.
  */
 async function dispenseOne(
   { state, actor, now }: CommandContext,
@@ -138,7 +138,7 @@ async function requireFillablePermit(
 
 /**
  * The one-time code as a decimal string. It must be a nonzero number below the BN254 field order
- * (the largest number the proof circuit works with, see crypto.ts), and never used before.
+ * (the circuit works only with numbers below it, see crypto.ts), and never used before.
  */
 async function requireUnusedCommitment(state: WorkingState, value: unknown): Promise<string> {
   const commitment = String(value);

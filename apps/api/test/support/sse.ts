@@ -16,7 +16,9 @@ export async function openStream(url: string, headers: Record<string, string> = 
   let buffer = "";
   const queue: ServerSentEvent[] = [];
 
-  /** One event block. A "retry" line counts as its own kind of event, and so does a bare comment. */
+  /**
+   * One event block. A "retry" line counts as its own kind of event, and so does a bare comment.
+   */
   function parse(block: string): ServerSentEvent {
     const event: ServerSentEvent = { event: "message" };
     for (const line of block.split("\n")) {

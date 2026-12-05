@@ -43,7 +43,9 @@ export class Sealer {
     return pass;
   }
 
-  /** Groups the pending fills by lot and seals each lot's fills in batches, one command at a time. */
+  /**
+   * Groups the pending fills by lot and seals each lot's fills in batches, one command at a time.
+   */
   private async sealPending() {
     const commitmentsByLot = new Map<string, string[]>();
     for (const { lotId, commitment } of await this.ledger.pendingFills()) {

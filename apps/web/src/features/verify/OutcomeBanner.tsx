@@ -70,7 +70,8 @@ export function OutcomeBanner({
   const copy = outcomeCopy[outcome];
   return (
     <div
-      // A recall or a failed check is announced at once by screen readers; the rest wait politely.
+      // A recall or an unexpected error is announced at once by screen readers; the rest (including
+      // being offline) wait politely.
       role={outcome === "recalled" || outcome === "unknown" ? "alert" : "status"}
       data-outcome={outcome}
       className={cn(

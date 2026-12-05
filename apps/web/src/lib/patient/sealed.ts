@@ -25,7 +25,9 @@ const decoder = new TextDecoder();
  */
 export const newSalt = () => bytesToBase64(crypto.getRandomValues(new Uint8Array(16)));
 
-/** The encryption key for a passphrase and salt. Deliberately slow, so it takes a noticeable moment. */
+/**
+ * The encryption key for a passphrase and salt. Deliberately slow, so it takes a noticeable moment.
+ */
 export async function deriveKey(passphrase: string, salt: string): Promise<CryptoKey> {
   const material = await crypto.subtle.importKey(
     "raw",

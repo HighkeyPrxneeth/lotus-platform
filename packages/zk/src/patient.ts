@@ -29,8 +29,8 @@ export function commitmentAt(secret: FieldInput, index: FieldInput): bigint {
 
 /**
  * A nullifier is a one-time tag that stops the same patient signaling twice. It binds the secret
- * to a topic (one recall, or one lot's reports), not to a dispense, so
- * each patient can send exactly one signal per topic however many times they were dispensed to.
+ * to a topic (one recall, or one lot's reports), not to a dispense, so each patient can send
+ * exactly one signal per topic however many times they were dispensed to.
  */
 export function nullifierHash(secret: FieldInput, externalNullifier: FieldInput): bigint {
   return poseidon2([BigInt(secret), BigInt(externalNullifier)]);
@@ -84,9 +84,9 @@ export interface RecallMatch<T extends DispenseRecord> {
 
 /**
  * Local recall matching. Scans commitment indices 0, 1, 2, ... until `gapLimit` indices in a row
- * have no recorded dispense, the way a crypto wallet rediscovers its addresses from a seed: a
- * long enough run of unused indices means no later ones were used. Runs entirely on the device,
- * so the ledger never learns which commitments belong to whom.
+ * have no recorded dispense, the way a crypto wallet rediscovers its addresses from a seed: a long
+ * enough run of unused indices is taken to mean no later ones were used. Runs entirely on the
+ * device, so the ledger never learns which commitments belong to whom.
  *
  * @param dispensed       public leaves, e.g. `{ commitment, lotKey }`
  * @param recalledLotKeys lot keys under recall

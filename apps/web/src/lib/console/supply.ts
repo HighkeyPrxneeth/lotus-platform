@@ -35,7 +35,8 @@ export const expiresSoon = (lot: Pick<Lot, "expiry">, now = nowSeconds()) => {
   return days > 0 && days <= EXPIRING_SOON_DAYS;
 };
 
-/** Finds lots, organizations and stock in the workspace the API sent. */
+// Lookups: find lots, organizations and stock in the workspace the API sent.
+
 export const lotById = (workspace: Workspace, id: string) =>
   workspace.lots.find((lot) => lot.id === id);
 

@@ -36,7 +36,9 @@ const IDLE_MS = 5 * 60_000;
  */
 type VaultStatus = "loading" | "absent" | "locked" | "unlocked";
 
-/** The counter code on screen in the Code tab (see ShownCodeCard), with when it stops being valid. */
+/**
+ * The counter code on screen in the Code tab (see ShownCodeCard), with when it stops being valid.
+ */
 export interface ShownCode {
   code: CounterCode;
   permitId: string;
@@ -95,8 +97,8 @@ export function VaultProvider({ children }: { children: ReactNode }) {
   // The tail of a promise chain. Each wallet change waits for the one before it to finish.
   const writeQueue = useRef<Promise<unknown>>(Promise.resolve());
 
-  // Makes `next` the open wallet. Create and unlock call this once they have decrypted a wallet;
-  // recovery calls it from outside (as `adopt`) because restoreBackup has already stored the wallet.
+  // Makes `next` the open wallet. Create and unlock call this with the wallet they made or
+  // decrypted; recovery calls it directly because restoreBackup has already stored the wallet.
   const adopt = useCallback((next: Wallet) => {
     latestWallet.current = next;
     setWallet(next);

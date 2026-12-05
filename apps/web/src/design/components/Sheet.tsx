@@ -53,8 +53,8 @@ export function SheetContent({
           sides[side],
           className,
         )}
-        // Without a description, aria-describedby is set to undefined on purpose: that tells Radix the
-        // sheet has none, instead of pointing screen readers at a missing element.
+        // Without a description, aria-describedby is set to undefined on purpose: that tells Radix
+        // the sheet has none, instead of pointing screen readers at a missing element.
         {...(description ? {} : { "aria-describedby": undefined })}
       >
         {/* The grab handle at the top of a bottom sheet. */}

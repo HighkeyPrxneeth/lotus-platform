@@ -46,7 +46,10 @@ function ledgerRow(status: LedgerView, peersDown: number): ServiceRow {
   };
 }
 
-/** Fabric peers (the servers that each keep a copy of the ledger): down if none reported or any is down. */
+/**
+ * Fabric peers (the servers that each keep a copy of the ledger): down if none reported or any is
+ * down.
+ */
 function peersRow(status: LedgerView, peersDown: number): ServiceRow {
   return {
     id: "peers",

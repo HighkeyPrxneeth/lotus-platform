@@ -7,7 +7,9 @@ import type { Actor, ActorIdentity, CommandReceipt, CommandRecord, Organization 
 import { WorkingState, type CommandStore } from "./state.ts";
 import type { Payload } from "./validation.ts";
 
-/** Request ids are 8 to 100 letters, digits, "_" or "-", which keeps them safe inside ledger keys. */
+/**
+ * Request ids are 8 to 100 letters, digits, "_" or "-", which keeps them safe inside ledger keys.
+ */
 const REQUEST_ID = /^[a-zA-Z0-9_-]{8,100}$/;
 
 /**
@@ -46,7 +48,8 @@ export async function execute(
   }
   await requireActiveCaller(state, actor);
   const now = options.now;
-  // Object.hasOwn ignores names every object inherits, such as "constructor": those are not commands.
+  // Object.hasOwn ignores names every object inherits, such as "constructor": those are not
+  // commands.
   fail(Object.hasOwn(COMMANDS, command), "UNKNOWN_COMMAND", "Unknown operation.");
   const handler = COMMANDS[command]!;
   const result = await handler({ state, actor, payload, requestId, now, options });

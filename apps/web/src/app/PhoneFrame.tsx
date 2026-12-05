@@ -82,7 +82,8 @@ function TabBar({ tabs, label }: { tabs: FrameTab[]; label: string }) {
                 )
               }
             >
-              {/* `is-active` on the link lets this inner span style itself with group-[.is-active]. */}
+              {/* `is-active` on the link lets this inner span style itself with
+                  group-[.is-active]. */}
               <span className="relative flex h-8 w-14 items-center justify-center rounded-full transition-colors group-[.is-active]:bg-accent-soft group-[.is-active]:text-accent-text">
                 {tab.icon}
                 {tab.badge ? <TabBadge count={tab.badge} label={tab.badgeLabel} /> : null}

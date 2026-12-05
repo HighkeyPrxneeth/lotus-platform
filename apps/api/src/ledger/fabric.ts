@@ -72,7 +72,8 @@ interface PreparedCommand {
  * Moves permit secrets out of the public payload; they travel only as transient data
  * (arguments the peers see while running the transaction but never write to a block).
  * A permit secret is what a patient shows at the pharmacy counter to prove they hold the
- * prescription. It is keyed "credential" for a single dispense, or by item index for a batch.
+ * prescription. It is keyed "credential" when the payload carries one (dispense,
+ * transferPermit), or by item index for a batch.
  * structuredClone makes a deep copy, so the caller's payload is left as it was.
  */
 function splitCredentials(payload: Record<string, unknown>) {
@@ -287,7 +288,8 @@ export class FabricLedger implements Ledger {
 
   /**
    * Commits through the Fabric Gateway: peers endorse Execute (run it and sign the result),
-   * the transaction is ordered into a block, and submit() waits until that block commits.
+   * the transaction is ordered into a block, and the Gateway's contract.submit() waits until
+   * that block commits.
    * Permit secrets ride along as transient data.
    */
   private async runThroughGateway({

@@ -40,7 +40,8 @@ function recallColumns(
       sortValue: (recall) => lotOf(recall)?.name ?? "",
       cell: (recall) => (
         <div className="min-w-0">
-          {/* A real link too, so it can be opened in a new tab; the row click would also fire. */}
+          {/* A real link too, so it can be opened in a new tab. stopPropagation keeps the row's
+              own click from firing as well. */}
           <Link
             to={`/console/recalls?id=${encodeURIComponent(recall.id)}`}
             onClick={(event) => event.stopPropagation()}

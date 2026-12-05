@@ -51,8 +51,8 @@ const bucketColumn = (key: BucketKey, header: string): Column<Stock> => ({
 const organizationColumn = (workspace: Workspace): Column<Stock> => ({
   id: "org",
   header: "Organization",
-  sortValue: (stock: Stock) => orgName(workspace, stock.orgId),
-  cell: (stock: Stock) => orgName(workspace, stock.orgId),
+  sortValue: (stock) => orgName(workspace, stock.orgId),
+  cell: (stock) => orgName(workspace, stock.orgId),
 });
 
 /**
@@ -65,8 +65,8 @@ const quarantineColumn = (
 ): Column<Stock> => ({
   id: "actions",
   header: <span className="sr-only">Actions</span>,
-  align: "right" as const,
-  cell: (stock: Stock) => {
+  align: "right",
+  cell: (stock) => {
     const lot = lotById(workspace, stock.lotId);
     if (!lot || bucketValues(stock).available === 0n) return null;
     return (

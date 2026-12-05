@@ -151,7 +151,9 @@ function SkeletonTableRows<Row>({ columns, count }: { columns: Column<Row>[]; co
   );
 }
 
-/** One record as a table row. With onRowClick the row can also be focused and opened by keyboard. */
+/**
+ * One record as a table row. With onRowClick the row can also be focused and opened by keyboard.
+ */
 function TableRow<Row>({
   row,
   columns,
@@ -215,7 +217,9 @@ function SkeletonCards({ count }: { count: number }) {
   );
 }
 
-/** One record as a phone card: the primary column as its title, the rest as label and value pairs. */
+/**
+ * One record as a phone card: the primary column as its title, the rest as label and value pairs.
+ */
 function RowCard<Row>({
   row,
   primary,

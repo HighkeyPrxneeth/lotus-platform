@@ -123,7 +123,7 @@ export function useLogout() {
   return useMutation({
     mutationFn: api.logout,
     onSuccess: () => {
-      // Clear the user and remove every staff-only cache, so nothing private stays in memory.
+      // Clear the user and drop the main staff caches (workspace, audit, integrations, imports).
       client.setQueryData<Session>(queryKeys.session, (current) =>
         current ? { ...current, user: null, csrf: null } : current,
       );

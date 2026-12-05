@@ -81,7 +81,8 @@ function isSameOrigin(req: Request): boolean {
  *
  * CSRF (cross-site request forgery) is another website making the browser send a request
  * that carries this site's cookie. The CSRF token is only ever given to this site's own
- * pages (in the sign-in response), so a request that echoes it came from one of them.
+ * pages (in the sign-in response and GET /api/session), so a request that echoes it came
+ * from one of them.
  */
 export function sessionMiddleware(db: DatabaseSync): RequestHandler {
   const findSession = db.prepare("SELECT * FROM sessions WHERE hash=? AND expires>?");

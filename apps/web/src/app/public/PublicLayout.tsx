@@ -1,5 +1,6 @@
-// The header and footer around the public pages (landing, verify, guide, sign-in and 404). On a
-// phone the header's links move into a bottom sheet opened from the menu button.
+// The header and footer around the public pages: landing, verify, staff sign-in, setup and
+// invitations (through AuthLayout) and 404. On a phone the header's links move into a bottom sheet
+// opened from the menu button.
 import { ArrowRight, CircleHelp, Menu } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { Link, NavLink, useNavigate } from "react-router";
@@ -139,7 +140,8 @@ export function PublicLayout({
 }) {
   return (
     <div className="flex min-h-dvh flex-col bg-bg">
-      {/* Hidden until focused: the first Tab press offers keyboard users a jump past the header. */}
+      {/* Hidden until focused: the first Tab press offers keyboard users a jump past the
+          header. */}
       <a
         href="#main"
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-3 focus:z-50 focus:rounded-md focus:bg-surface focus:px-3 focus:py-2"

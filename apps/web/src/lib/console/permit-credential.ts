@@ -25,7 +25,9 @@ const PERMIT_IMPORT_PATH = "/patient/medicines";
 /** What comes right after "#" in a permit link; the encoded credential follows it. */
 const FRAGMENT_KEY = "permit=";
 
-/** The credential for a permit, built from the permit record and the secret only the prescriber has. */
+/**
+ * The credential for a permit, built from the permit record and the secret only the prescriber has.
+ */
 export function permitCredential(
   permit: Permit,
   permitSecret: string,

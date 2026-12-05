@@ -64,7 +64,9 @@ function chaincodeRow(committed: Committed | Error | undefined, notQueried: stri
   return { component, state: "missing", detail: "not committed" };
 }
 
-/** `answer` is null when FireFly is not running, or an IPFS identity, or the error it gave. */
+/**
+ * `answer` is the service's reply, the error it gave, or null when its container is not running.
+ */
 function serviceRow(component: string, answer: object | Error | null, okDetail: string): Row {
   if (answer instanceof Error) return { component, state: "down", detail: firstLine(answer) };
   if (answer) return { component, state: "ok", detail: okDetail };

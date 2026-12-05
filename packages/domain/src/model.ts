@@ -151,7 +151,10 @@ export interface DispenseReceipt {
   at: number;
 }
 
-/** What a patient did about a recall: 1 stopped taking it, 2 returned it, 3 consulted a professional. */
+/**
+ * What a patient did about a recall: 1 stopped taking it, 2 returned it, 3 consulted a
+ * professional.
+ */
 export type SignalAction = 1 | 2 | 3;
 
 export interface Recall {
@@ -188,12 +191,17 @@ export interface TreeSegment {
   size: number;
   /** Number of levels above the leaves. */
   depth: number;
-  /** The frontier: `side[level]` is the newest left node at that level, and `side[depth]` the root. */
+  /**
+   * The frontier: `side[level]` is the newest left node at that level, and `side[depth]` the root.
+   */
   side: string[];
   root?: string;
 }
 
-/** Stored under `root:` for every root a seal produces: when it was made and how many leaves it covers. */
+/**
+ * Stored under `root:` for every root a seal produces: when it was made and how many leaves it
+ * covers.
+ */
 export interface RootRecord {
   at: number;
   size: number;
@@ -213,7 +221,9 @@ export interface Leaf {
   segment: number;
 }
 
-/** Something a command did, reported in its receipt (and, on Fabric, in the LotusCommitted event). */
+/**
+ * Something a command did, reported in its receipt (and, on Fabric, in the LotusCommitted event).
+ */
 export interface DomainEvent {
   type: string;
   [field: string]: unknown;

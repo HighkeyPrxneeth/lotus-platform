@@ -36,7 +36,9 @@ interface Configuration {
   anonymityFloor: number;
 }
 
-/** Ledger key that maps the calling certificate (organization MSP and certificate id) to an actor. */
+/**
+ * Ledger key that maps the calling certificate (organization MSP and certificate id) to an actor.
+ */
 const identityKey = (ctx: Context) =>
   `identity:${ctx.clientIdentity.getMSPID()}:${ctx.clientIdentity.getID()}`;
 

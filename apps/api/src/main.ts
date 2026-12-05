@@ -51,7 +51,9 @@ function ledgerLabel(config: Config, service: LotusApp): string {
   return config.sandbox ? "local sandbox" : "local SQLite";
 }
 
-/** The line printed once the server listens: its address, ledger, document store and data folder. */
+/**
+ * The line printed once the server listens: its address, ledger, document store and data folder.
+ */
 function startupLine(config: Config, server: Server, service: LotusApp): string {
   // With PORT=0 the system picks a free port, so the real one is read back from the server.
   const address = server.address();

@@ -1,5 +1,6 @@
 // Helpers for the regional heat map of patient reports about a recall. Counts below a floor are
-// suppressed (left out) before they reach the browser, so a small group of people cannot be singled out.
+// suppressed (left out) before they reach the browser, so a small group of people cannot be singled
+// out.
 import type { RegionalRelease } from "@/lib/api/types";
 
 /** The lowest count a released cell can hold: anything smaller is suppressed. */

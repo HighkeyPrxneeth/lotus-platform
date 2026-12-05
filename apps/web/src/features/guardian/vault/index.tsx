@@ -180,7 +180,9 @@ function ReleaseConfirm({
   );
 }
 
-/** The share as a QR code for the patient's recovery screen, and as text for when scanning fails. */
+/**
+ * The share as a QR code for the patient's recovery screen, and as text for when scanning fails.
+ */
 function ReleasedShare({ shareText, onHide }: { shareText: string; onHide: () => void }) {
   return (
     <Card className="grid justify-items-center gap-3 p-5" data-testid="release">

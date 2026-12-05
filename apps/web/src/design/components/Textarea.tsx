@@ -1,4 +1,5 @@
-// A multi-line text box with the same look as Input; inside a Field it picks up the label and error.
+// A multi-line text box with the same look as Input; inside a Field it picks up the label and
+// error.
 import type { Ref, TextareaHTMLAttributes } from "react";
 import { cn } from "../cn";
 import { controlClasses, readOnlyClasses } from "./control";

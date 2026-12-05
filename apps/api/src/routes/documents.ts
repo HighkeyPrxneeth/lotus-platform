@@ -11,7 +11,10 @@ import { asyncRoute } from "../http/errors.ts";
 import { sha256 } from "../http/validation.ts";
 
 const MAX_DOCUMENT_BYTES = 5 * 1024 * 1024;
-/** Base64 text is a third longer than the bytes it holds, so 5 MB arrives as about 7 million characters. */
+/**
+ * Base64 text is a third longer than the bytes it holds, so 5 MB arrives as about 7 million
+ * characters.
+ */
 const MAX_BASE64_LENGTH = 7_500_000;
 
 interface DocumentRow {

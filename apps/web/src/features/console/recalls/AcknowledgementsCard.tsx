@@ -1,5 +1,5 @@
-// A recall's "Acknowledgements by action" card: how many patients anonymously confirmed each
-// action (stopped using it, returned it, consulted a doctor), each proven with a zero-knowledge
+// A recall's "Acknowledgements by action" card: how many anonymous acknowledgements each action
+// received (stopped using it, returned it, consulted a doctor), each backed by a zero-knowledge
 // proof.
 import { Card, CardBody, CardHeader } from "@/design";
 import type { Recall } from "@/lib/api/types";
@@ -10,7 +10,8 @@ import { recallActionNames } from "@/lib/roles";
 const ACTIONS = [1, 2, 3] as const;
 
 export function AcknowledgementsCard({ recall }: { recall: Recall }) {
-  // Bars are scaled to the most common action. At least 1, so no counts never divides by zero.
+  // Bars are scaled to the most common action. At least 1, so a recall with no acknowledgements
+  // yet does not divide by zero.
   const largestCount = Math.max(...ACTIONS.map((action) => recall.actions[action]), 1);
   return (
     <Card>

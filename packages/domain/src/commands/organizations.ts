@@ -56,7 +56,9 @@ export async function registerActor({
   return { actor: registered };
 }
 
-/** Deactivates an actor. An operator can't revoke itself, so it can't lock itself out by mistake. */
+/**
+ * Deactivates an actor. An operator can't revoke itself, so it can't lock itself out by mistake.
+ */
 export async function revokeActor({
   state,
   actor,

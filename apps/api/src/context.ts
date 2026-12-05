@@ -15,7 +15,10 @@ export interface AppContext {
   config: Config;
   db: DatabaseSync;
   ledger: Ledger;
-  /** Where encrypted documents are stored when IPFS is configured; null keeps them in SQLite. */
+  /**
+   * The IPFS node encrypted documents are also pinned to, and read back from, when configured.
+   * The sealed bytes are always kept in SQLite as well. Null means SQLite only.
+   */
   ipfs: IpfsStore | null;
   vault: Vault;
   keys: KeyMaterial;

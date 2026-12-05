@@ -145,7 +145,8 @@ export function createApp(input: Partial<Config> = {}): LotusApp {
   const config = resolveConfig(input);
   const { db, ledger } = openStorage(config);
   const context = buildContext(config, db, ledger);
-  // Every few seconds the sealer adds waiting fills to their lots' Merkle trees (services/sealer.ts).
+  // Every few seconds the sealer adds waiting fills to their lots' Merkle trees
+  // (services/sealer.ts).
   const sealer = new Sealer(ledger, config.sealIntervalMs);
   sealer.start();
   const app = buildExpressApp(context);

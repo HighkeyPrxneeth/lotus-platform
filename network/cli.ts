@@ -89,7 +89,8 @@ async function buildImages() {
   progress("Building images (cached after the first run)");
   // The chaincode image is independent of the Fabric bootstrap, so build it in the background.
   const chaincodeImage = compose("build", "chaincode");
-  chaincodeImage.catch(() => {}); // awaited later; avoids an unhandled rejection if tools fails first
+  // Awaited later; this catch avoids an unhandled rejection if the tools step fails first.
+  chaincodeImage.catch(() => {});
   await compose("up", "--detach", "--build", "tools");
   return { chaincodeImage };
 }

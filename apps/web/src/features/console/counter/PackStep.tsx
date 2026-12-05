@@ -31,7 +31,8 @@ export function PackStep({
   onPack: (lot: Lot) => void;
 }) {
   const [error, setError] = useState<string | null>(null);
-  // Quarantined stock is listed too, so a recalled pack can still be scanned and blocked by name.
+  // The "choose from your stock" list includes quarantined stock too, so a recalled or expired lot
+  // can still be picked there, and is then blocked. (A scanned pack is looked up among all lots.)
   const heldStock = heldLots(
     workspace,
     ({ stock }) => toUnits(stock.available) > 0n || toUnits(stock.quarantine) > 0n,

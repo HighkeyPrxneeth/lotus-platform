@@ -64,7 +64,7 @@ const columns: Column<ImportItem>[] = [
     cell: (item) => <LotMatchCell item={item} />,
   },
   {
-    // The SHA-256 digest of the notice exactly as published, so it can be shown to be unchanged.
+    // The SHA-256 digest of the notice record as imported, so it can be shown to be unchanged.
     id: "digest",
     header: "Source digest",
     hideOnMobile: true,

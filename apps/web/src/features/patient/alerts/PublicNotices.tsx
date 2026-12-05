@@ -1,5 +1,5 @@
-// Recall notices as the regulator published them, for everyone. Shown on the Alerts and Home tabs
-// and, in short form, on the locked screen. Text is translated.
+// Recall notices as the regulator published them, for everyone. Shown on the Alerts tab and, in
+// short form, on the locked screen (Home only links to Alerts). Text is translated.
 import { useEffect, useState } from "react";
 import { StatusPill } from "@/design";
 import { usePublicFeed } from "@/lib/api/queries";

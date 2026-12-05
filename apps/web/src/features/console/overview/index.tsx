@@ -198,6 +198,8 @@ function HeadlineStats({ stats }: { stats: OverviewStat[] | null }) {
  */
 function ActionsAndCustody({ workspace }: { workspace: Workspace }) {
   if (SUPPLY_ROLES.includes(workspace.user.role)) {
+    // lg:*:only:col-span-2: when LatestCustody has no lot to show (it renders nothing), the next
+    // actions card is the only child and takes the full row.
     return (
       <div className="mt-8 grid grid-cols-1 items-start gap-4 lg:grid-cols-[3fr_2fr] lg:*:only:col-span-2">
         <NextActions workspace={workspace} />

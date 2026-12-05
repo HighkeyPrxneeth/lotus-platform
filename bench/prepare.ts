@@ -97,7 +97,7 @@ async function inParallel<T, R>(items: readonly T[], task: (item: T) => Promise<
  */
 const STALE_PEER = /NOT_FOUND|INSUFFICIENT_STOCK/;
 
-/** Submits one LOTUS command, retrying up to 20 times, 250 ms apart, while a peer lags behind. */
+/** Submits one LOTUS command, making up to 20 attempts 250 ms apart while a peer lags behind. */
 const execute = async (
   contract: Contract,
   command: string,

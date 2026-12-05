@@ -64,7 +64,10 @@ export function tools(args: string[], env: Record<string, string> = {}) {
   return compose("exec", "-T", ...envFlags, "tools", ...args);
 }
 
-/** Retries `attempt` each second until it resolves or `seconds` pass; then rethrows. */
+/**
+ * Retries `attempt` each second until it resolves. After `seconds` it gives up with a timeout
+ * error that carries the last failure as its `cause`.
+ */
 export async function waitFor<T>(
   what: string,
   seconds: number,

@@ -248,7 +248,10 @@ function buildSnapshot(read: PrefixReader, actor: ActorIdentity): Snapshot {
   };
 }
 
-/** A lot with its manufacturer's name and the totals of every pharmacy's stock record for it. */
+/**
+ * A lot with its manufacturer's name and the totals of every organization's stock record for it
+ * (only pharmacies dispense, so the dispensed totals are the pharmacies').
+ */
 function lotView(lot: Lot, organizations: readonly Organization[], allStocks: Stock[]): LotView {
   const held = allStocks.filter((stock) => stock.lotId === lot.id);
   let dispensedUnits = 0n;

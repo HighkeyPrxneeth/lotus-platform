@@ -37,7 +37,7 @@ const device = (await import(
 const FINDINGS = fileURLToPath(new URL("../../real-world-reports/findings/", import.meta.url));
 const PATIENTS = 150;
 const MAX_FILLS = 6;
-/** Share of patients who lost their phone and got their secret back through guardians. */
+/** Of the patients who lost their phone, the share who got their secret back through guardians. */
 const GUARDIAN_RECOVERY = 0.8;
 /** Chance that a fill is linked to a record that today's product-code recall notices reach. */
 const LINKED_RECORD = 0.85;

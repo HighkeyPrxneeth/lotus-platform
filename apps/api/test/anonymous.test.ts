@@ -58,7 +58,7 @@ test("a real proof is refused below the anonymity floor and accepted at it", asy
       quantity: "1",
       commitment: commitment.toString(),
     });
-  // Two fills, one below the floor of three; a third fill is added before the second try.
+  // Two fills, one short of the floor of three; a third fill is added before the second try.
   const secret = newPatientSecret();
   await fill(commitmentAt(secret, 0));
   await fill(commitmentAt(newPatientSecret(), 0));

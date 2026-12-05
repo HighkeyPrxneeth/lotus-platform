@@ -9,7 +9,8 @@ import { packLink } from "@/lib/console/pack-code";
 import "./print.css";
 
 /**
- * The printed label. Sizes are in millimeters and points so it prints at the same size anywhere.
+ * The printed label. Text and spacing are in millimeters and points so it prints at the same size
+ * anywhere; the QR code is sized in pixels.
  */
 function LabelBody({ lot, link }: { lot: Lot; link: string }) {
   return (

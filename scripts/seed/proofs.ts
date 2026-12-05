@@ -1,6 +1,6 @@
-// Anonymous patient answers with real zero-knowledge proofs, built the way a patient's phone
-// builds them: a recall acknowledgement, and an adverse-event report with an encrypted narrative.
-// A zero-knowledge proof here shows "one of this lot's recorded fills is mine" without saying which.
+// Anonymous patient answers with real zero-knowledge proofs, built the way a patient's phone builds
+// them: a recall acknowledgement, and an adverse-event report with an encrypted narrative. A
+// zero-knowledge proof here shows "one of this lot's recorded fills is mine" without saying which.
 import {
   constants,
   createCipheriv,

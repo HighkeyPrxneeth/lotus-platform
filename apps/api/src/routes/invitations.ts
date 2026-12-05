@@ -30,7 +30,11 @@ interface InvitationRow {
   used: number;
 }
 
-/** A new staff member, as registered on the ledger and saved as an account. */
+/**
+ * A new staff member, as registered on the ledger and saved as an account. It is a type alias, not
+ * an interface, because it is passed as a command payload (`Record<string, unknown>`), and only a
+ * type alias can be assigned to that.
+ */
 type NewMember = {
   id: string;
   email: string;

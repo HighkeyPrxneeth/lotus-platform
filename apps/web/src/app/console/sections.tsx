@@ -47,7 +47,9 @@ export interface ConsoleSection {
   load: () => Promise<{ default: ComponentType }>;
 }
 
-/** Every staff role. The role "regulator" is shown to people as "Safety authority" (lib/roles.ts). */
+/**
+ * Every staff role. The role "regulator" is shown to people as "Safety authority" (lib/roles.ts).
+ */
 const everyone = [
   "manufacturer",
   "distributor",

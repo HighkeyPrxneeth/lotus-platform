@@ -1,5 +1,6 @@
 // The "Store a document" side sheet on the Documents screen (manufacturer, distributor, pharmacy).
-// The file is encrypted at rest on the server and only its SHA-256 digest goes on the ledger.
+// The file is encrypted at rest on the server; the ledger records only its name, its SHA-256
+// digest and who may read it, never the file itself.
 import { FileUp } from "lucide-react";
 import { useId, useState, type FormEvent } from "react";
 import { Button, Callout, Field, Select, Sheet, SheetClose, SheetContent, toast } from "@/design";

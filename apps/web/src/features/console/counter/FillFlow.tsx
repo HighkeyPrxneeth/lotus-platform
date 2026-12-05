@@ -59,7 +59,10 @@ function describeHandover({ receipt, review, committing, batch }: FillProgress):
   return "The medicine stays here until the ledger commits";
 }
 
-/** Step 3 (Confirm) opens once both codes are in, and turns red when a check blocks the fill. */
+/**
+ * Step 3 (Confirm) opens once the patient code and the pack are both in, and turns red when a
+ * check blocks the fill.
+ */
 function confirmStepState(finished: boolean, review: FillReview | null): StepState {
   if (finished) return "done";
   if (!review) return "upcoming";

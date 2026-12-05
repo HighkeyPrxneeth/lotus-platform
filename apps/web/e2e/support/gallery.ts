@@ -57,7 +57,7 @@ interface CounterCodes {
   nextIndex: number;
 }
 
-const ROLE_SECTION_ENTRIES = () => Object.entries(ROLE_SECTIONS) as [StaffKey, string[]][];
+const roleSectionEntries = () => Object.entries(ROLE_SECTIONS) as [StaffKey, string[]][];
 
 /** The text on a pack's barcode, as the pharmacy scans it at the counter. */
 const packCode = (lotNumber: string, code: string) =>
@@ -122,7 +122,7 @@ export async function captureGallery(options: GalleryOptions) {
 
   for (const width of [1440, 390])
     for (const theme of ["light", "dark"] as const)
-      for (const [role, sections] of ROLE_SECTION_ENTRIES()) {
+      for (const [role, sections] of roleSectionEntries()) {
         const context = await openContext(browser, stack.web, { width, theme });
         const page = await signIn(context, role);
         const label = (name: string) => `${role}-${name}-${width}-${theme}`;
@@ -227,7 +227,7 @@ async function captureCounterStates(
  */
 async function checkNarrowWidth(browser: Browser, stack: Stack, problems: string[]) {
   const narrow = await openContext(browser, stack.web, { width: 360 });
-  for (const [role, sections] of ROLE_SECTION_ENTRIES()) {
+  for (const [role, sections] of roleSectionEntries()) {
     const page = await signIn(narrow, role);
     collectProblems(page, `${role}-360`, problems);
     for (const section of sections) {

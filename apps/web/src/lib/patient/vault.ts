@@ -106,7 +106,9 @@ interface StoredVault extends Sealed {
   salt: string;
 }
 
-/** A backup file: the wallet sealed with a key made from the patient secret (not the passphrase). */
+/**
+ * A backup file: the wallet sealed with a key made from the patient secret (not the passphrase).
+ */
 export interface EncryptedBackup extends Sealed {
   version: 2;
   at: number;

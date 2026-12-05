@@ -11,7 +11,10 @@ export interface CpuSample {
   cpu: Record<string, number>;
 }
 
-/** Reads `docker stats` about every half second until `stop`, which returns every sample. */
+/**
+ * Reads `docker stats` until `stop`, which returns every sample. Each reading itself takes a
+ * second or two (Docker measures CPU over an interval), then the loop pauses 500 ms.
+ */
 export function startCpuSampler(containers: readonly string[]) {
   const samples: CpuSample[] = [];
   let running = true;

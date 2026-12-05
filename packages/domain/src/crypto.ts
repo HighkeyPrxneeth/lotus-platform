@@ -4,8 +4,8 @@ import { id as keccak256OfText, AbiCoder } from "ethers";
 
 /**
  * BN254 scalar field order. BN254 is the elliptic curve the Groth16 proofs are built on, and its
- * scalar field is the range of numbers (0 up to this prime) the membership circuit computes with,
- * so every public signal of a proof must be below it.
+ * scalar field is the range of numbers (0 up to one less than this prime) the membership circuit
+ * computes with, so every public signal of a proof must be below it.
  */
 export const FIELD = 21888242871839275222246405745257275088548364400416034343698204186575808495617n;
 
@@ -25,9 +25,9 @@ export const topic = (network: string, kind: string, scope: string): string =>
 
 /**
  * Signal hash that binds a proof to the action or severity (and report digest) it carries, so a
- * relay can't change them without breaking the proof. The three values are ABI-encoded (packed
- * the standard Ethereum way), and the resulting "0x…" hex text is hashed with keccak256, then
- * reduced modulo FIELD.
+ * relay can't change them without breaking the proof. The three values are ABI-encoded (the
+ * standard Ethereum encoding, not the packed one), and the resulting "0x…" hex text is hashed
+ * with keccak256, then reduced modulo FIELD.
  */
 export const signal = (kind: string, value: number, digest = ""): string => {
   const encoded = coder.encode(["string", "uint8", "string"], [kind, value, digest]);

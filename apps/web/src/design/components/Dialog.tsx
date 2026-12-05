@@ -24,7 +24,9 @@ export interface DialogContentProps {
 
 const widths = { sm: "max-w-sm", md: "max-w-lg", lg: "max-w-2xl" };
 
-/** The dialog panel: title, optional description, a close button, scrolling content and a footer. */
+/**
+ * The dialog panel: title, optional description, a close button, scrolling content and a footer.
+ */
 export function DialogContent({
   title,
   description,
@@ -43,8 +45,8 @@ export function DialogContent({
           widths[size],
           className,
         )}
-        // Without a description, aria-describedby is set to undefined on purpose: that tells Radix the
-        // dialog has none, instead of pointing screen readers at a missing element.
+        // Without a description, aria-describedby is set to undefined on purpose: that tells Radix
+        // the dialog has none, instead of pointing screen readers at a missing element.
         {...(description ? {} : { "aria-describedby": undefined })}
       >
         <div className="flex items-start justify-between gap-4 px-5 pt-5 pb-1">

@@ -113,7 +113,9 @@ export default function RecoveryScreen() {
   );
 }
 
-/** Picks the backup file. `backupDate` is the chosen backup's date, or null before one is chosen. */
+/**
+ * Picks the backup file. `backupDate` is the chosen backup's date, or null before one is chosen.
+ */
 function BackupPicker({
   backupDate,
   onFileChange,

@@ -151,7 +151,8 @@ export const handoverLink = (handover: GuardianHandover, origin: string) =>
 /** Reads a handover from its JSON form or a handover link. */
 export function parseHandover(text: string): GuardianHandover {
   const trimmed = text.trim();
-  // In a link, the encoded handover follows "#share=" (or "&share=") and uses letters, digits, - and _.
+  // In a link, the encoded handover follows "#share=" (or "&share=") and uses letters, digits, -
+  // and _.
   const fragment = /[#&]share=([\w-]+)/.exec(trimmed)?.[1];
   let value: Record<string, unknown> | null = null;
   try {

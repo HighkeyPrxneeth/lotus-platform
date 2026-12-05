@@ -138,9 +138,14 @@ export interface Permit {
   quantity: string;
   expiry: number;
   prescriberId: string;
-  /** keccak256 hash of the permit secret: the patient proves they hold the permit by showing the secret. */
+  /**
+   * keccak256 hash of the permit secret: the patient proves they hold the permit by showing the
+   * secret.
+   */
   holderCommit: string;
-  /** The pharmacy that may fill the permit (set by its first fill or a transfer), or null before. */
+  /**
+   * The pharmacy that may fill the permit (set by its first fill or a transfer), or null before.
+   */
   boundOrgId: string | null;
   createdAt: number;
 }
@@ -177,7 +182,9 @@ export interface Recall {
   documentId: string | null;
   regulatorId: string;
   issuedAt: number;
-  /** How many dispense records the lot had when the recall was issued (they are the ones affected). */
+  /**
+   * How many dispense records the lot had when the recall was issued (they are the ones affected).
+   */
   cutoffRecords: number;
   acks: number;
   /** Acknowledgement counts keyed by action 1 | 2 | 3. */

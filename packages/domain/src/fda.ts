@@ -8,7 +8,8 @@
  *   \blot\s*                          the word "lot" and any spaces
  *   (?:#|no\.?|number|numbers|nos\.?)? an optional label: "#", "no", "no.", "number", "nos", …
  *   \s*[:#.]?\s*                      an optional ":", "#" or "." between spaces
- *   ([A-Z0-9][A-Z0-9-]{2,})           the lot number: a letter or digit, then 2+ letters, digits or dashes
+ *   ([A-Z0-9][A-Z0-9-]{2,})           the lot number: a letter or digit, then 2 or more
+ *                                     letters, digits or dashes
  */
 const LOT_PATTERN =
   /\blot\s*(?:#|no\.?|number|numbers|nos\.?)?\s*[:#.]?\s*([A-Z0-9][A-Z0-9-]{2,})/gi;

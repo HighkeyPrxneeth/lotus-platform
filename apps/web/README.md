@@ -63,15 +63,15 @@ Tokens are CSS variables in `src/design/tokens.css`, defined on `:root` / `[data
 `[data-theme="dark"]`, and exposed to Tailwind through `@theme inline`. Use the utilities, never raw
 colors:
 
-| Group    | Utilities                                                                                                                                                 |
-| -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Surfaces | `bg-bg` (page), `bg-surface` (cards), `bg-surface-2/3` (fills, hover), `border-border`, `border-border-strong`                                            |
-| Text     | `text-fg`, `text-fg-muted`, `text-fg-subtle`                                                                                                              |
-| Accent   | `bg-accent`, `text-accent-fg`, `bg-accent-soft`, `text-accent-text`, `ring` / `ring-soft`                                                                 |
-| Semantic | `success`, `warning`, `danger` (`danger-solid` for filled buttons), `info`, each with `-soft` and `-text`                                                 |
-| Type     | `text-xs` 12 · `text-sm` 13 · `text-base` 14 (body) · `text-lg` 16 · `text-xl` 20 · `text-2xl` 24 · `text-3xl` 32 (`4xl`/`5xl` only for the landing hero) |
-| Radius   | `rounded-md` 10px for controls, `rounded-lg` 14px for cards                                                                                               |
-| Motion   | 120–200 ms `ease-out`; `animate-pulse-dot`, `animate-shimmer`, `animate-pop-in`, `animate-sheet-in-*`; all disabled under `prefers-reduced-motion`        |
+| Group    | Utilities                                                                                                                                           |
+| -------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Surfaces | `bg-bg` (page), `bg-surface` (cards), `bg-surface-2/3` (fills, hover), `border-border`, `border-border-strong`                                      |
+| Text     | `text-fg`, `text-fg-muted`, `text-fg-subtle`                                                                                                        |
+| Accent   | `bg-accent`, `text-accent-fg`, `bg-accent-soft`, `text-accent-text`, `ring` (plus the `--ring-soft` variable for focus halos)                       |
+| Semantic | `success`, `warning`, `danger` (`danger-solid` for filled buttons), `info`, each with `-soft` and `-text`                                           |
+| Type     | `text-xs` 12 · `text-sm` 13 · `text-base` 14 (body) · `text-lg` 16 · `text-xl` 20 · `text-2xl` 24 · `text-3xl` 32 (`5xl` only for the landing hero) |
+| Radius   | `rounded-md` 10px for controls, `rounded-lg` 14px for cards                                                                                         |
+| Motion   | 120–200 ms `ease-out`; `animate-pulse-dot`, `animate-shimmer`, `animate-pop-in`, `animate-sheet-in-*`; all disabled under `prefers-reduced-motion`  |
 
 Rules: 4px spacing grid; 1px hairline borders instead of heavy shadows; semantic color always
 paired with an icon or a word; quantities use `tabular-nums`; monospace only through `<Hash>` or for
@@ -106,9 +106,10 @@ shapes; `src/lib/api/queries.ts` wraps them in hooks (`useSession`, `useWorkspac
 session) until the outcome is known, so retrying after a timeout never records twice.
 
 `src/lib/ledger.tsx` reads `/api/ledger/status`, `/api/ledger/activity` and the live stream
-`/api/ledger/stream` (server-sent events: one long-lived response the server keeps writing to). These routes are optional: on a 404 the hooks fall back to `/api/session`
-(mode and network, no block height) and the activity drawer explains that no feed is available.
-`<LedgerStreamProvider>` opens one stream per shell and merges events into the query cache.
+`/api/ledger/stream` (server-sent events: one long-lived response the server keeps writing to).
+These routes are optional: on a 404 the hooks fall back to `/api/session` (mode and network, no
+block height) and the activity drawer explains that no feed is available. `<LedgerStreamProvider>`
+opens one stream per shell and merges events into the query cache.
 
 ## Routes
 
@@ -157,9 +158,10 @@ LOTUS_STAFF_EMAIL=northside@lotus.test LOTUS_STAFF_PASSWORD=Lotus-demo-passphras
   node apps/web/e2e/screenshots.ts http://127.0.0.1:8787 apps/web/test-results/screens
 ```
 
-Run both from the repository root, the second in another terminal once the demo prints its
-accounts. Without the two variables the script signs in as `pharmacy@lotus.test`. It captures each key screen at 1440px and 390px in light and dark, and fails
-on console errors or horizontal scrolling at 360px. `test-results/` is git-ignored.
+Run both from the repository root, the second in another terminal once the demo prints its accounts.
+Without the two variables the script signs in as `pharmacy@lotus.test`. It captures each key screen
+at 1440px and 390px in light and dark, and fails on console errors or horizontal scrolling at 360px.
+`test-results/` is git-ignored.
 
 ## Care journey
 
