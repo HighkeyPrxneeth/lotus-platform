@@ -123,17 +123,12 @@ export function useLogout() {
   return useMutation({
     mutationFn: api.logout,
     onSuccess: () => {
-      // Clear the user and drop the main staff caches (workspace, audit, integrations, imports).
+      // Clear the user, then drop every other cached answer (decrypted reports, receipts, drafts,
+      // invitations and the rest), so nothing private stays in memory after signing out.
       client.setQueryData<Session>(queryKeys.session, (current) =>
         current ? { ...current, user: null, csrf: null } : current,
       );
-      for (const key of [
-        queryKeys.workspace,
-        queryKeys.audit,
-        queryKeys.integrations,
-        queryKeys.imports,
-      ])
-        client.removeQueries({ queryKey: key });
+      client.removeQueries({ predicate: (query) => query.queryKey[0] !== queryKeys.session[0] });
     },
   });
 }
