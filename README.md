@@ -53,7 +53,7 @@ Open <http://127.0.0.1:8787>. The first staff sign-in sets up the operator accou
 
 | Command                                  | Purpose                                                      |
 | ---------------------------------------- | ------------------------------------------------------------ |
-| `npm run dev`                            | API and Vite with hot reload on the local ledger             |
+| `npm run dev`                            | API and Vite on the local ledger; the web app hot-reloads    |
 | `npm run sandbox`                        | Isolated profile with the recall replay lab, on port 8789    |
 | `npm run network:status`                 | Containers, channel height, chaincode, FireFly and IPFS      |
 | `npm run network:down` / `network:reset` | Stop the network / wipe it completely                        |
@@ -83,7 +83,7 @@ Browser journeys need Chromium: set `CHROMIUM_PATH` if Playwright can't find it.
 | `scripts`         | The dev runner, the demo, test runners and the shared seed                                 |
 | `docs`            | The full report, demo guide, benchmark results, figures and a standalone `guide/` page     |
 
-Each package has its own README. Start with [the report](docs/REPORT.md), which explains the whole system from the basics up.
+Each package has its own README. Start with [the report](docs/REPORT.md), which explains the whole system from the basics up. To find your way around the code itself, read the [learning guide](LEARNING_GUIDE.md): a reading order, one action traced through every layer, and a glossary.
 
 ## Security notes
 
