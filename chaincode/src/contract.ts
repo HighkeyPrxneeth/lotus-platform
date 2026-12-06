@@ -52,9 +52,10 @@ const txSeconds = (ctx: Context) => Number(ctx.stub.getTxTimestamp().seconds.toS
  */
 async function callerActor(ctx: Context, repo: FabricRepository): Promise<Actor> {
   const mapping = await repo.get<{ actorId: string }>(identityKey(ctx));
-  if (!mapping) throw new Error("FORBIDDEN(403): Identity is not enrolled as a LOTUS actor.");
+  if (!mapping)
+    throw new Error("UNKNOWN_IDENTITY(403): Identity is not enrolled as a LOTUS actor.");
   const actor = await repo.get<Actor>(`actor:${mapping.actorId}`);
-  if (!actor?.active) throw new Error("FORBIDDEN(403): Actor is revoked.");
+  if (!actor?.active) throw new Error("ACTOR_REVOKED(403): Actor is revoked.");
   return actor;
 }
 

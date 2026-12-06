@@ -127,7 +127,10 @@ describe("Lotus contract", () => {
     const relay = context(stub, "Org1MSP", USER_ID);
     // Refusals carry "CODE(status): message", so the API can answer 403 or 409 as the local
     // ledger does, rather than reporting a server fault.
-    await assert.rejects(contract.Snapshot(relay), /^Error: FORBIDDEN\(403\): .*not enrolled/);
+    await assert.rejects(
+      contract.Snapshot(relay),
+      /^Error: UNKNOWN_IDENTITY\(403\): .*not enrolled/,
+    );
     await assert.rejects(
       contract.EnrollIdentity(relay, "Org1MSP", USER_ID, "anonymous-relay"),
       /not enrolled/,

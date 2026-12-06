@@ -23,6 +23,7 @@ import { appendJournal } from "../storage/database.ts";
 import { FabricActivitySource, type CommitAttribution } from "./fabric-activity.ts";
 import { FabricConnection, fabricIdentityString } from "./fabric-connection.ts";
 import { FireFlyClient } from "./firefly.ts";
+import { RELAY_ACTOR } from "./local.ts";
 import { loadVerificationKey } from "@lotus/zk/artifacts";
 import type { FireFlyHealth, Ledger, LedgerStatus } from "./types.ts";
 
@@ -113,9 +114,18 @@ const isReadConflict = (error: any) =>
   error?.code === MVCC_READ_CONFLICT || /MVCC_READ_CONFLICT/.test(failureText(error));
 
 /**
+ * Refusals of the caller's own identity (its certificate is not enrolled, or its actor is
+ * revoked), as opposed to refusals of what it asked for.
+ */
+const IDENTITY_REFUSALS = new Set(["UNKNOWN_IDENTITY", "ACTOR_REVOKED"]);
+
+const isIdentityRefusal = (error: unknown) =>
+  error instanceof HttpError && IDENTITY_REFUSALS.has(error.code);
+
+/**
  * A chaincode rule failure or refusal ("CODE(status): message", found in the error's text or
  * details) as an HttpError with that status and code. Any other failure is returned unchanged:
- * the caller decides what it means. Used for staff reads, and inside translateFailure.
+ * the caller decides what it means. Used for reads, and inside translateFailure.
  */
 export function translateChaincodeError(error: unknown): unknown {
   const refusal = failureText(error).match(CHAINCODE_ERROR);
@@ -243,7 +253,11 @@ export class FabricLedger implements Ledger {
       });
       return result;
     } catch (error) {
-      throw translateFailure(error);
+      const translated = translateFailure(error);
+      // The relay is the API's own identity: a refusal of the relay itself (not enrolled,
+      // revoked) means the server is misconfigured, so it stays a server fault, which is logged.
+      if (actor.id === RELAY_ACTOR.id && isIdentityRefusal(translated)) throw error;
+      throw translated;
     }
   }
 
@@ -333,11 +347,12 @@ export class FabricLedger implements Ledger {
       const bytes = await contract.evaluateTransaction(method, ...Object.values(args));
       return JSON.parse(Buffer.from(bytes).toString());
     } catch (error) {
-      // A refusal to a staff member (for example a restricted document) keeps its status, as on the
-      // local ledger. A refusal to the API's own public reader means the server is misconfigured,
-      // so it stays a server fault, which is logged.
-      if (actor.id === this.config.publicReader.id) throw error;
-      throw translateChaincodeError(error);
+      // A refusal (for example a restricted document) keeps its status, as on the local ledger.
+      // Only a refusal of the API's own public reader itself (not enrolled, revoked) means the
+      // server is misconfigured; that stays a server fault, which is logged.
+      const translated = translateChaincodeError(error);
+      if (actor.id === this.config.publicReader.id && isIdentityRefusal(translated)) throw error;
+      throw translated;
     }
   }
 
