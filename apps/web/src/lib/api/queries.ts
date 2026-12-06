@@ -92,15 +92,24 @@ export const useReport = (id: string | undefined) =>
 /* Session mutations */
 
 /**
+ * Drops every cached answer except the session itself: decrypted reports, receipts, drafts,
+ * invitations, the workspace and the rest. Called whenever the signed-in person changes or leaves
+ * (signing out, signing in, an expired session), so nothing private outlives its session.
+ */
+export function dropStaffCaches(client: QueryClient) {
+  client.removeQueries({ predicate: (query) => query.queryKey[0] !== queryKeys.session[0] });
+}
+
+/**
  * After signing in, setting up or joining: show the new user straight away, recheck the session,
- * and drop any workspace cached for a previous user.
+ * and drop everything cached for a previous user.
  */
 function signedIn(client: QueryClient, result: AuthResult) {
   client.setQueryData<Session>(queryKeys.session, (current) =>
     current ? { ...current, user: result.user, csrf: result.csrf, setupRequired: false } : current,
   );
   client.invalidateQueries({ queryKey: queryKeys.session });
-  client.removeQueries({ queryKey: queryKeys.workspace });
+  dropStaffCaches(client);
 }
 
 export function useLogin() {
@@ -123,12 +132,10 @@ export function useLogout() {
   return useMutation({
     mutationFn: api.logout,
     onSuccess: () => {
-      // Clear the user, then drop every other cached answer (decrypted reports, receipts, drafts,
-      // invitations and the rest), so nothing private stays in memory after signing out.
       client.setQueryData<Session>(queryKeys.session, (current) =>
         current ? { ...current, user: null, csrf: null } : current,
       );
-      client.removeQueries({ predicate: (query) => query.queryKey[0] !== queryKeys.session[0] });
+      dropStaffCaches(client);
     },
   });
 }

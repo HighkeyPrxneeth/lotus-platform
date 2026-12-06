@@ -4,7 +4,7 @@ import { QueryCache, QueryClient, QueryClientProvider } from "@tanstack/react-qu
 import type { ReactNode } from "react";
 import { Toaster, TooltipProvider, ThemeProvider } from "@/design";
 import { isApiError } from "@/lib/api/client";
-import { queryKeys } from "@/lib/api/queries";
+import { dropStaffCaches, queryKeys } from "@/lib/api/queries";
 import type { Session } from "@/lib/api/types";
 
 /**
@@ -15,12 +15,15 @@ export function createQueryClient() {
   const client: QueryClient = new QueryClient({
     queryCache: new QueryCache({
       onError: (error) => {
-        // An expired staff session surfaces on whichever query runs first; clearing the user
-        // lets the console redirect to sign-in instead of showing a broken page.
-        if (isApiError(error) && error.code === "SIGN_IN_REQUIRED")
+        // An expired staff session surfaces on whichever query runs first. Clearing the user lets
+        // the console redirect to sign-in instead of showing a broken page, and the session's
+        // cached answers go with it.
+        if (isApiError(error) && error.code === "SIGN_IN_REQUIRED") {
           client.setQueryData<Session>(queryKeys.session, (current) =>
             current ? { ...current, user: null, csrf: null } : current,
           );
+          dropStaffCaches(client);
+        }
       },
     }),
     defaultOptions: {
