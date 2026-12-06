@@ -66,7 +66,7 @@ export function recallProvenance(
     return {
       kind: "imported",
       label: "Imported notice",
-      detail: `Issued from official notice ${notice}. The attached copy matches the imported source digest.`,
+      detail: `Issued from official notice ${notice}. The attached document's recorded digest matches the imported source.`,
       notice,
     };
   return {

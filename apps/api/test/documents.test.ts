@@ -27,3 +27,23 @@ test("HEAD answers a document's recorded digest without reading or decrypting it
   const get = await fetch(`${base}/api/documents/${upload.id}`);
   assert.notEqual(get.status, 200, "a full download still decrypts and checks the bytes");
 });
+
+test("a document's digest comes from the ledger record, not the API's own copy", async (t) => {
+  t.mock.method(console, "error", () => {});
+  const { base, service } = await startService(t);
+  const { staff } = await staffWorkspace(base);
+  const upload = await staff.Manufacturer.call("/documents", {
+    name: "certificate.txt",
+    mime: "text/plain",
+    public: true,
+    base64: Buffer.from("Verified laboratory certificate").toString("base64"),
+  });
+  // Change the API's own copy of the digest; the ledger's record is what counts.
+  service.db.prepare("UPDATE documents SET digest=? WHERE id=?").run("0".repeat(64), upload.id);
+
+  const head = await fetch(`${base}/api/documents/${upload.id}`, { method: "HEAD" });
+  assert.equal(head.headers.get("x-content-sha256"), upload.digest);
+  const get = await fetch(`${base}/api/documents/${upload.id}`);
+  assert.equal(get.status, 200, "the bytes still match the ledger's digest");
+  assert.equal(await get.text(), "Verified laboratory certificate");
+});

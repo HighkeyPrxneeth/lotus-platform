@@ -99,7 +99,8 @@ export function documentRoutes({ db, ledger, ipfs, vault }: AppContext): Router 
       const headers = {
         "Content-Type": "application/octet-stream",
         "Content-Disposition": `attachment; filename="${row.name.replace(/[^a-zA-Z0-9._-]/g, "_")}"`,
-        "X-Content-SHA256": row.digest,
+        // The ledger's digest, not the API's own copy: it is the one nobody can quietly change.
+        "X-Content-SHA256": record.digest,
       };
       // HEAD asks for the headers only (the web app reads the recorded digest this way), so it is
       // answered from the record without fetching or decrypting the file.
@@ -111,8 +112,8 @@ export function documentRoutes({ db, ledger, ipfs, vault }: AppContext): Router 
           ? await ipfs.get(String(record.cid), String(record.ciphertextDigest))
           : row.bytes;
       const bytes = vault.open(encrypted);
-      // Refuse to serve a file that no longer matches the digest recorded at upload.
-      if (sha256(bytes) !== row.digest)
+      // Refuse to serve a file that no longer matches the digest the ledger recorded at upload.
+      if (sha256(bytes) !== record.digest)
         throw new DomainError("DIGEST_MISMATCH", "Document integrity check failed.", 500);
       res.set(headers);
       res.send(bytes);
