@@ -3,7 +3,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { HttpError } from "../src/http/errors.ts";
-import { translateChaincodeError } from "../src/ledger/fabric.ts";
+import { FabricLedger, translateChaincodeError } from "../src/ledger/fabric.ts";
+import type { Actor } from "../src/types.ts";
 
 test("a refusal reported by the Fabric Gateway becomes an HttpError with its own status", () => {
   // The Gateway puts the chaincode's message inside the details of an error with no HTTP status.
@@ -30,4 +31,41 @@ test("a refusal relayed by FireFly is translated the same way", () => {
 test("any other failure is returned unchanged, to be handled as a server fault", () => {
   const outage = new Error("14 UNAVAILABLE: No connection established");
   assert.equal(translateChaincodeError(outage), outage);
+});
+
+const PUBLIC_READER = {
+  id: "lotus-operator",
+  role: "operator",
+  orgId: null,
+  active: true,
+} as Actor;
+const STAFF = { id: "member-1", role: "pharmacy", orgId: "org-1", active: true } as Actor;
+
+/**
+ * A FabricLedger with no network behind it: only the fields a read uses, and a peer that refuses
+ * every read with `message`. Built from the class's prototype, so the constructor never connects.
+ */
+function ledgerWhosePeerRefuses(message: string): FabricLedger {
+  const refusal = Object.assign(new Error("10 ABORTED: failed to evaluate transaction"), {
+    code: 10,
+    details: [{ message: `chaincode response 500, ${message}` }],
+  });
+  const contract = { evaluateTransaction: () => Promise.reject(refusal) };
+  return Object.assign(Object.create(FabricLedger.prototype), {
+    firefly: null,
+    connection: { config: { publicReader: PUBLIC_READER }, contract: async () => contract },
+  });
+}
+
+test("a refusal to a staff member's read keeps its status", async () => {
+  const ledger = ledgerWhosePeerRefuses("FORBIDDEN(403): This document is restricted.");
+  await assert.rejects(ledger.get("document:d1", STAFF), { status: 403, code: "FORBIDDEN" });
+});
+
+test("a refusal to the API's own public reader is a server fault, not a quiet 403", async () => {
+  // The public reader is the API's identity: if the ledger refuses it, the server is misconfigured.
+  const ledger = ledgerWhosePeerRefuses(
+    "FORBIDDEN(403): Identity is not enrolled as a LOTUS actor.",
+  );
+  await assert.rejects(ledger.get("lot:l1"), (error: unknown) => !(error instanceof HttpError));
 });

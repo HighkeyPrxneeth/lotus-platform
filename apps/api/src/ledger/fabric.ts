@@ -115,7 +115,7 @@ const isReadConflict = (error: any) =>
 /**
  * A chaincode rule failure or refusal ("CODE(status): message", found in the error's text or
  * details) as an HttpError with that status and code. Any other failure is returned unchanged:
- * the caller decides what it means. Used for reads and enrollment, and inside translateFailure.
+ * the caller decides what it means. Used for staff reads, and inside translateFailure.
  */
 export function translateChaincodeError(error: unknown): unknown {
   const refusal = failureText(error).match(CHAINCODE_ERROR);
@@ -331,7 +331,10 @@ export class FabricLedger implements Ledger {
       const bytes = await contract.evaluateTransaction(method, ...Object.values(args));
       return JSON.parse(Buffer.from(bytes).toString());
     } catch (error) {
-      // A refusal (for example a restricted document) keeps its status, as on the local ledger.
+      // A refusal to a staff member (for example a restricted document) keeps its status, as on the
+      // local ledger. A refusal to the API's own public reader means the server is misconfigured,
+      // so it stays a server fault, which is logged.
+      if (actor.id === this.config.publicReader.id) throw error;
       throw translateChaincodeError(error);
     }
   }
@@ -408,16 +411,14 @@ export class FabricLedger implements Ledger {
       if (this.config.identities[actor.id]) return;
       const identity = this.unusedPoolIdentity(actor);
       const contract = await this.connection.contract(operator);
-      try {
-        await contract.submitTransaction(
-          "EnrollIdentity",
-          identity.mspId,
-          fabricIdentityString(identity.certificate),
-          actor.id,
-        );
-      } catch (error) {
-        throw translateChaincodeError(error);
-      }
+      // A refusal here (operator authority, an unknown actor, a certificate already in use) is the
+      // server's own fault, not the invitee's, so it is left as a server fault and logged.
+      await contract.submitTransaction(
+        "EnrollIdentity",
+        identity.mspId,
+        fabricIdentityString(identity.certificate),
+        actor.id,
+      );
       this.connection.saveIdentity(actor.id, identity);
     });
     this.enrollmentQueue = task.catch(() => {});
