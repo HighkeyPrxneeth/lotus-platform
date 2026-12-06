@@ -98,24 +98,24 @@ platform, so regenerating the report inputs on Windows matches the checked-in fi
 
 ## Baseline
 
-Recorded on Windows 11 with CPython 3.11.18, pytest 9.2.0, pytest-cov 7.1.0,
-coverage 7.18.0 and mutmut 3.10.0:
+Recorded on Linux (the same platform as CI) with CPython 3.14.8, pytest 9.2.0,
+pytest-cov 7.1.0, coverage 7.18.0 and mutmut 3.10.0:
 
-- `pytest`: 86 passed in about two seconds; 99% line coverage across the seven modules
+- `pytest`: 87 passed in about three seconds; 99% line coverage across the seven modules
   (the only missed production lines are the `if __name__ == "__main__"` guards).
-- Full mutmut run: 2,553 mutants, 2,013 killed, 2 timed out (counted as detected),
-  535 survived, 3 suspicious, 0 with no tests. Detection rate including timeouts:
-  78.9%.
+- Full mutmut run: 2,575 mutants, 2,066 killed, 2 timed out (counted as detected),
+  507 survived, 0 suspicious, 0 with no tests. Detection rate including timeouts:
+  80.3%.
 
-| Module | Mutants | Killed | Survived | Timeout | Suspicious |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| `cohort.py` | 103 | 101 | 2 | 0 | 0 |
-| `evaluate.py` | 326 | 306 | 20 | 0 | 0 |
-| `fetch_reports.py` | 317 | 301 | 14 | 2 | 0 |
-| `figures.py` | 540 | 276 | 261 | 0 | 3 |
-| `manifest.py` | 76 | 76 | 0 | 0 | 0 |
-| `openfda.py` | 166 | 154 | 12 | 0 | 0 |
-| `real_world.py` | 1,025 | 799 | 226 | 0 | 0 |
+| Module             | Mutants | Killed | Survived | Timeout | Suspicious |
+| ------------------ | ------: | -----: | -------: | ------: | ---------: |
+| `cohort.py`        |     103 |    102 |        1 |       0 |          0 |
+| `evaluate.py`      |     326 |    310 |       16 |       0 |          0 |
+| `fetch_reports.py` |     317 |    305 |       10 |       2 |          0 |
+| `figures.py`       |     540 |    282 |      258 |       0 |          0 |
+| `manifest.py`      |      76 |     76 |        0 |       0 |          0 |
+| `openfda.py`       |     188 |    178 |       10 |       0 |          0 |
+| `real_world.py`    |   1,025 |    813 |      212 |       0 |          0 |
 
 The 2 timeouts are `fetch_mhra` loop-progress mutants (`start = 1000` and
 `start -= 1000`), where the fake pagination response makes the loop spin; they are
@@ -123,22 +123,24 @@ detected by the timeout, not silently accepted.
 
 ### Survivor triage for the baseline
 
-- **447 of 535 survivors are figure-only**: 261 in `figures.py` and 186 in
+- **442 of 507 survivors are figure-only**: 258 in `figures.py` and 184 in
   `real_world.fig_anonymity` / `fig_timing`. They change colours, line widths, label
   positions, titles or annotations. The tests assert that the PNG files are produced and
   that the label helpers group correctly; pixel-perfect visual snapshots are not part of
   the project's contract.
 - **Path case on Windows.** A number of mutants change a lower-case path component
   (`data` -> `DATA`, `apps` -> `APPS`, `*.zip` -> `*.ZIP`). Windows file systems are
-  case-insensitive, so these are equivalent here; the Linux CI job kills them.
+  case-insensitive, so a run there reports these as survivors; on Linux, as in this
+  baseline and in CI, they are killed.
 - **Equivalent operators and defaults.** `rsplit("-L", 1)` variants, the duplicate
   `[a-za-z]` character class, `f.read(1 << 20)` chunk sizes, `indent=None` versus
   `indent=2` in already-parsed JSON, and removed argparse defaults all preserve the
   observable result for the tested inputs.
 - **Unreachable or guarded branches.** The sensitivity fallback only runs when there are
   no candidate lots, which `run` cannot reach after filtering for at least five patients.
-  The `figure_font` suspicious mutants fail while iterating a missing font list and are
-  reported separately rather than as logical gaps.
+  On Windows some `figure_font` mutants come out suspicious (they fail while iterating a
+  missing font list) and are reported separately rather than as logical gaps; on Linux
+  they are killed.
 - **Residual literal/orchestration changes.** Examples are the default `--limit` value,
   a missing `openfda.product_type` guard, and one checks paragraph in `METRICS.md`.
   They are visible as survivors in the report and are not worth a score gate or a
