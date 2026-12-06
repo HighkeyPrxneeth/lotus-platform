@@ -1,4 +1,6 @@
-/** The patient app's copy. English is the source catalog: every language must define each key. */
+// The patient app's text in English. English is the source catalog: every language must define
+// each key, and screens refer to text only by these keys.
+
 export const en = {
   // Navigation
   tabHome: "Home",
@@ -118,7 +120,6 @@ export const en = {
   statusRecorded: "Recorded",
   statusVerified: "Receipt verified",
   statusExpired: "Expired",
-  statusActive: "Active",
   addReceipt: "Add receipt",
   showCode: "Show code",
   reportSideEffect: "Report a side effect",
@@ -211,7 +212,6 @@ export const en = {
   stageNote: "This can take a little while. Keep this screen open.",
   stageElapsed: "{seconds} s",
   reportTitle: "Report a side effect",
-  reportBody: "Encrypted so only authorized safety staff can read it.",
   reportWarning:
     "What you type could identify you. Leave out names, phone numbers, places and exact dates.",
   severityLabel: "How serious was it?",
@@ -229,7 +229,6 @@ export const en = {
   reportDuplicate: "Already reported",
   reportDuplicateBody: "This vault already reported on this lot. Each lot takes one report.",
   reportEmergency: "If this is an emergency, contact a doctor or emergency services now.",
-  reportSectionBody: "Any medicine you received, recalled or not.",
 
   // Settings
   settingsTitle: "Settings",
@@ -239,6 +238,13 @@ export const en = {
   notificationsBody: "A plain “open LOTUS” notice while the app is open and unlocked.",
   notificationsBlocked: "Notifications are blocked in your browser settings.",
   notificationsUnsupported: "This browser doesn't support notifications.",
+  settingsContrast: "High contrast",
+  settingsContrastBody: "Black on white with strong edges.",
+  settingsTextSize: "Text size",
+  textSizeDefault: "Default",
+  textSizeLarge: "Larger",
+  settingsHaptics: "Haptics",
+  hapticsBody: "Gentle vibrations confirm actions and warn about problems.",
   notificationTitle: "LOTUS",
   notificationBody: "Open LOTUS to review an update.",
   settingsRecovery: "Recovery",
@@ -254,7 +260,6 @@ export const en = {
   lockNowBody: "Locks by itself after 5 minutes without activity.",
   settingsAbout: "How your privacy works",
   settingsRecover: "Recover a vault",
-  version: "LOTUS patient app",
 
   // Guardians
   guardiansTitle: "Guardians",

@@ -1,3 +1,6 @@
+// The signed dispense receipt a pharmacy hands to the patient as a QR code, plus a dialog that
+// shows an earlier receipt again. The commitment on it is the patient's anonymous tag for this
+// fill (a number derived from their private secret), so no name or identity appears anywhere.
 import { Copy } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -17,7 +20,7 @@ import { queryKeys } from "@/lib/api/queries";
 import type { Lot, SignedReceipt } from "@/lib/api/types";
 import { formatQuantity } from "@/lib/format";
 
-const row = "flex items-baseline justify-between gap-4 py-1";
+const detailRowClass = "flex items-baseline justify-between gap-4 py-1";
 
 /** The signed receipt as the QR the patient imports into their vault. */
 export function ReceiptView({ receipt, lot }: { receipt: SignedReceipt; lot?: Lot }) {
@@ -33,21 +36,21 @@ export function ReceiptView({ receipt, lot }: { receipt: SignedReceipt; lot?: Lo
       />
       <div className="w-full min-w-0 flex-1">
         <dl className="divide-y divide-border text-base">
-          <div className={row}>
+          <div className={detailRowClass}>
             <dt className="text-fg-muted">Medicine</dt>
             <dd className="truncate text-right text-fg">{lot?.name ?? "Dispensed lot"}</dd>
           </div>
-          <div className={row}>
+          <div className={detailRowClass}>
             <dt className="text-fg-muted">Units</dt>
             <dd className="font-medium text-fg tabular-nums">{formatQuantity(receipt.quantity)}</dd>
           </div>
-          <div className={row}>
+          <div className={detailRowClass}>
             <dt className="text-fg-muted">Commitment</dt>
             <dd className="shrink-0">
               <Hash value={receipt.commitment} label="Commitment" />
             </dd>
           </div>
-          <div className={row}>
+          <div className={detailRowClass}>
             <dt className="text-fg-muted">Receipt</dt>
             <dd className="shrink-0">
               <Hash value={receipt.id} label="Receipt id" />
@@ -81,7 +84,7 @@ export function ReceiptDialog({
   lot?: Lot;
   onClose: () => void;
 }) {
-  const receipt = useQuery({
+  const receiptQuery = useQuery({
     queryKey: queryKeys.receipt(receiptId ?? ""),
     queryFn: async () => (await getReceipt(receiptId!)).receipt,
     enabled: Boolean(receiptId),
@@ -93,10 +96,10 @@ export function ReceiptDialog({
         title="Committed receipt"
         description="Reissued from the ledger. Stock and prescription balances are unchanged."
       >
-        {receipt.data ? (
-          <ReceiptView receipt={receipt.data} lot={lot} />
-        ) : receipt.error ? (
-          <Callout tone="danger">{errorMessage(receipt.error)}</Callout>
+        {receiptQuery.data ? (
+          <ReceiptView receipt={receiptQuery.data} lot={lot} />
+        ) : receiptQuery.error ? (
+          <Callout tone="danger">{errorMessage(receiptQuery.error)}</Callout>
         ) : (
           <Skeleton className="h-56 w-full" />
         )}

@@ -1,3 +1,5 @@
+// Hooks for documents staff attach to ledger actions: the uploader's own list of documents, and
+// uploading a file once even when the action is retried.
 import { useRef } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import type { DocumentRecord } from "@/lib/api/types";
@@ -11,7 +13,8 @@ export interface IndexedDocument extends DocumentRecord {
 }
 
 /**
- * The ledger has no document listing, so the digest, CID and name returned at upload time are kept
+ * The ledger has no document listing, so the digest, CID (the IPFS content address, when the file
+ * is also stored on IPFS) and name returned at upload time are kept
  * in the uploader's sealed draft store. Documents referenced by a lot or shipment appear without
  * this index too; it adds the metadata only the upload response carries.
  */
@@ -32,6 +35,7 @@ export function useAttachment(isPublic: boolean) {
 
   return async (file: File | null): Promise<DocumentRecord | null> => {
     if (!file) return null;
+    // Name, size and modified time identify "the same file" well enough without reading it again.
     const key = `${file.name}:${file.size}:${file.lastModified}:${isPublic}`;
     if (stored.current?.key === key) return stored.current.record;
     const record = await uploadVerified(file, isPublic);

@@ -1,3 +1,5 @@
+// Starts the supply journey's servers: the API on a throwaway local ledger, and Vite serving the
+// web app in front of it.
 import { spawn, type ChildProcess } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -6,7 +8,8 @@ import { fileURLToPath } from "node:url";
 
 const repoRoot = resolve(fileURLToPath(import.meta.url), "../../../../..");
 
-async function waitFor(url: string, name: string) {
+/** Polls a URL every quarter second, for up to 30 seconds, until it answers without a 5xx. */
+async function waitForServer(url: string, name: string) {
   for (let attempt = 0; attempt < 120; attempt++) {
     try {
       if ((await fetch(url)).status < 500) return;
@@ -18,7 +21,11 @@ async function waitFor(url: string, name: string) {
   throw new Error(`${name} did not start at ${url}`);
 }
 
-function start(command: string, args: string[], env: Record<string, string>, name: string) {
+/**
+ * Starts a server in its own process group (detached), so stopping the group also stops anything
+ * it started, such as Vite under npx. Only stderr lines that mention an error are shown.
+ */
+function startServer(command: string, args: string[], env: Record<string, string>, name: string) {
   const child = spawn(command, args, {
     cwd: repoRoot,
     env: { ...process.env, ...env },
@@ -47,13 +54,13 @@ export async function startStack(apiPort: number, webPort: number): Promise<Stac
   const api = `http://127.0.0.1:${apiPort}`;
   const web = `http://127.0.0.1:${webPort}`;
   const children: ChildProcess[] = [
-    start(
+    startServer(
       "node",
       ["apps/api/src/main.ts", "dev"],
       { PORT: String(apiPort), LOTUS_DATA_DIR: dataDir },
       "api",
     ),
-    start(
+    startServer(
       "npx",
       [
         "--no-install",
@@ -73,6 +80,7 @@ export async function startStack(apiPort: number, webPort: number): Promise<Stac
     for (const child of children)
       if (child.pid)
         try {
+          // A negative PID signals the whole process group.
           process.kill(-child.pid, "SIGTERM");
         } catch {
           // Already gone.
@@ -80,7 +88,7 @@ export async function startStack(apiPort: number, webPort: number): Promise<Stac
     rmSync(dataDir, { recursive: true, force: true });
   };
   process.once("exit", stop);
-  await waitFor(`${api}/api/session`, "API");
-  await waitFor(web, "Web server");
+  await waitForServer(`${api}/api/session`, "API");
+  await waitForServer(web, "Web server");
   return { api, web, stop };
 }

@@ -1,3 +1,6 @@
+// Anonymous patient answers with real zero-knowledge proofs, built the way a patient's phone builds
+// them: a recall acknowledgement, and an adverse-event report with an encrypted narrative. A
+// zero-knowledge proof here shows "one of this lot's recorded fills is mine" without saying which.
 import {
   constants,
   createCipheriv,
@@ -15,28 +18,47 @@ import type { ApiClient } from "./client.ts";
 import type { Patient } from "./world.ts";
 
 interface ProofRequest {
-  relay: ApiClient;
+  /** A client with no session: answers go through the API's anonymous relay, signed by nobody. */
+  anonymousClient: ApiClient;
   patient: Patient;
   kind: "ack" | "report";
+  /** The recall ID for an acknowledgement, the lot ID for a report. */
   subject: string;
+  /** The action chosen (ack) or the severity (report). */
   value: number;
+  /** For a report: the digest of the encrypted narrative, so the proof covers it too. */
   digest?: string;
 }
 
-/** The feed once the API's sealer has folded this patient's lot into its tree. */
-async function sealedFeed(relay: ApiClient, lotId: string) {
+/**
+ * The public feed once the API's sealer has folded this patient's lot into its tree. A fill first
+ * waits as "pending"; the seal step adds it to the lot's Merkle tree (a hash tree whose single
+ * root summarizes every fill), and only a sealed fill can be proved.
+ */
+async function sealedFeed(anonymousClient: ApiClient, lotId: string) {
   const deadline = Date.now() + 30_000;
   for (;;) {
-    const feed = await relay.call("/public/feed");
+    const feed = await anonymousClient.call("/public/feed");
     if (!(feed.pending as { lotId: string }[]).some((leaf) => leaf.lotId === lotId)) return feed;
     if (Date.now() > deadline) throw new Error(`Lot ${lotId} was not sealed in time.`);
     await delay(500);
   }
 }
 
-/** A real Groth16 membership proof, built from the public feed the way a patient's browser does. */
-async function prove({ relay, patient, kind, subject, value, digest = "" }: ProofRequest) {
-  const feed = await sealedFeed(relay, patient.lotId);
+/**
+ * A real Groth16 membership proof, built from the public feed the way a patient's browser does.
+ * The external nullifier (`topic`) names what is being answered; the proof yields a nullifier, a
+ * one-time tag that lets the ledger refuse a second answer from the same patient.
+ */
+async function proveFromFeed({
+  anonymousClient,
+  patient,
+  kind,
+  subject,
+  value,
+  digest = "",
+}: ProofRequest) {
+  const feed = await sealedFeed(anonymousClient, patient.lotId);
   const leaves = (feed.leaves as { lotId: string; commitment: string; leafIndex: number }[])
     .filter((leaf) => leaf.lotId === patient.lotId)
     .sort((a, b) => a.leafIndex - b.leafIndex)
@@ -62,18 +84,22 @@ async function prove({ relay, patient, kind, subject, value, digest = "" }: Proo
   };
 }
 
-/** Encrypts a narrative to the safety key and submits it with a report proof. */
+/**
+ * Encrypts a narrative to the safety authority's key and submits it with a report proof. The text
+ * is sealed with a fresh AES-256-GCM key, and that key is encrypted with the authority's RSA public
+ * key (RSA-OAEP), so only the authority can read it.
+ */
 export async function submitReport(
-  relay: ApiClient,
+  anonymousClient: ApiClient,
   patient: Patient,
   severity: number,
   narrative: string,
 ) {
-  const { jwk } = await relay.call("/public/safety-key");
-  const key = randomBytes(32);
+  const { jwk } = await anonymousClient.call("/public/safety-key");
+  const contentKey = randomBytes(32);
   const iv = randomBytes(12);
-  const cipher = createCipheriv("aes-256-gcm", key, iv);
-  const data = Buffer.concat([cipher.update(narrative), cipher.final(), cipher.getAuthTag()]);
+  const cipher = createCipheriv("aes-256-gcm", contentKey, iv);
+  const sealedText = Buffer.concat([cipher.update(narrative), cipher.final(), cipher.getAuthTag()]);
   const envelope = {
     v: 1,
     key: publicEncrypt(
@@ -82,21 +108,21 @@ export async function submitReport(
         oaepHash: "sha256",
         padding: constants.RSA_PKCS1_OAEP_PADDING,
       },
-      key,
+      contentKey,
     ).toString("base64"),
     iv: iv.toString("base64"),
-    data: data.toString("base64"),
+    data: sealedText.toString("base64"),
   };
-  const uploaded = await relay.call("/anonymous/upload", { envelope });
-  const proof = await prove({
-    relay,
+  const uploaded = await anonymousClient.call("/anonymous/upload", { envelope });
+  const proof = await proveFromFeed({
+    anonymousClient,
     patient,
     kind: "report",
     subject: patient.lotId,
     value: severity,
     digest: uploaded.digest,
   });
-  await relay.call("/anonymous/report", {
+  await anonymousClient.call("/anonymous/report", {
     ...proof,
     lotId: patient.lotId,
     severity,
@@ -105,12 +131,19 @@ export async function submitReport(
   });
 }
 
+/** Acknowledges a recall anonymously. `action` is the patient's answer (1, 2 or 3). */
 export async function submitAcknowledgement(
-  relay: ApiClient,
+  anonymousClient: ApiClient,
   patient: Patient,
   recallId: string,
   action: 1 | 2 | 3,
 ) {
-  const proof = await prove({ relay, patient, kind: "ack", subject: recallId, value: action });
-  await relay.call("/anonymous/ack", { ...proof, recallId, action });
+  const proof = await proveFromFeed({
+    anonymousClient,
+    patient,
+    kind: "ack",
+    subject: recallId,
+    value: action,
+  });
+  await anonymousClient.call("/anonymous/ack", { ...proof, recallId, action });
 }

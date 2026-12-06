@@ -1,3 +1,6 @@
+// The "Issue a recall" side sheet for the safety authority. It collects the exact lot, class,
+// basis, reason and patient instructions (optionally with a supporting notice), then asks for
+// confirmation, because a recall can't be changed once it is on the ledger.
 import { FileJson2 } from "lucide-react";
 import { useMemo, useRef, useState, type FormEvent } from "react";
 import {
@@ -21,17 +24,24 @@ import { noticeTitle } from "@/lib/console/notices";
 import { ClassPicker } from "./ClassPicker";
 import { ConfirmRecallDialog } from "./ConfirmRecallDialog";
 
+/** Longest reason or patient instructions the form accepts, in characters. */
 const MAX_TEXT = 2000;
 
+/**
+ * "manual" is the authority's own decision; "signal" means anonymous reports crossed the threshold.
+ */
+type RecallBasis = "manual" | "signal";
+
+/** Starting values when another screen opens the sheet, for example from an imported notice. */
 export interface RecallDraft {
   lotId?: string;
   classification?: RecallClass;
   reason?: string;
-  basis?: "manual" | "signal";
+  basis?: RecallBasis;
   notice?: ImportItem;
 }
 
-interface Errors {
+interface RecallErrors {
   lot?: string;
   classification?: string;
   reason?: string;
@@ -39,7 +49,27 @@ interface Errors {
   file?: string;
 }
 
-/** The recall's supporting file: the exact source bytes for an imported notice, so its digest matches. */
+function recallErrors(fields: {
+  lot: Lot | undefined;
+  classification: RecallClass | undefined;
+  reason: string;
+  instructions: string;
+  file: File | null;
+}): RecallErrors {
+  const errors: RecallErrors = {};
+  if (!fields.lot) errors.lot = "Choose the exact lot.";
+  if (!fields.classification) errors.classification = "Choose Class I, II or III.";
+  if (!fields.reason.trim()) errors.reason = "State the reason for the recall.";
+  if (!fields.instructions.trim()) errors.instructions = "Tell patients what to do.";
+  if (fields.file && fields.file.size > MAX_DOCUMENT_BYTES)
+    errors.file = "Choose a document under 5 MB.";
+  return errors;
+}
+
+/**
+ * The recall's supporting file for an imported notice: the exact source record as JSON, so its
+ * digest matches the digest recorded when the notice was imported.
+ */
 function noticeFile(notice: ImportItem) {
   return new File([JSON.stringify(notice.source)], `${noticeTitle(notice.source)}.json`, {
     type: "application/json",
@@ -61,38 +91,36 @@ export function IssueRecallSheet({
 }) {
   const [lotId, setLotId] = useState(draft.lotId ?? "");
   const [classification, setClassification] = useState(draft.classification);
-  const [basis, setBasis] = useState<"manual" | "signal">(draft.basis ?? "manual");
+  const [basis, setBasis] = useState<RecallBasis>(draft.basis ?? "manual");
   const [reason, setReason] = useState(draft.reason ?? "");
   const [instructions, setInstructions] = useState("");
   const [file, setFile] = useState<File | null>(null);
-  const [errors, setErrors] = useState<Errors>({});
+  const [errors, setErrors] = useState<RecallErrors>({});
   const [confirming, setConfirming] = useState(false);
   const upload = useUploadDocument();
   const command = useCommand<{ recall: Recall }>();
   // A committed upload is kept, so retrying a failed recall doesn't register the document twice.
-  const uploaded = useRef<string | null>(null);
+  const uploadedDocumentId = useRef<string | null>(null);
 
-  const eligible = useMemo(() => lots.filter((lot) => !lot.recallId), [lots]);
-  const lot = eligible.find((l) => l.id === lotId);
+  // A lot can be recalled only once.
+  const recallableLots = useMemo(() => lots.filter((lot) => !lot.recallId), [lots]);
+  const lot = recallableLots.find((candidate) => candidate.id === lotId);
 
+  // Submitting the form only validates it and opens the confirmation dialog.
   const review = (event: FormEvent) => {
     event.preventDefault();
-    const next: Errors = {};
-    if (!lot) next.lot = "Choose the exact lot.";
-    if (!classification) next.classification = "Choose Class I, II or III.";
-    if (!reason.trim()) next.reason = "State the reason for the recall.";
-    if (!instructions.trim()) next.instructions = "Tell patients what to do.";
-    if (file && file.size > MAX_DOCUMENT_BYTES) next.file = "Choose a document under 5 MB.";
-    setErrors(next);
-    if (Object.keys(next).length === 0) setConfirming(true);
+    const nextErrors = recallErrors({ lot, classification, reason, instructions, file });
+    setErrors(nextErrors);
+    if (Object.keys(nextErrors).length === 0) setConfirming(true);
   };
 
   const attachment = draft.notice ? noticeFile(draft.notice) : file;
 
+  // Stores the attachment (once), then commits the recall that points at it.
   const issue = async () => {
     try {
-      if (attachment && !uploaded.current)
-        uploaded.current = (await upload.mutateAsync({ file: attachment })).id;
+      if (attachment && !uploadedDocumentId.current)
+        uploadedDocumentId.current = (await upload.mutateAsync({ file: attachment })).id;
       const { result } = await command.mutateAsync({
         name: "recall",
         payload: {
@@ -101,7 +129,7 @@ export function IssueRecallSheet({
           reason: reason.trim(),
           instructions: instructions.trim(),
           fromSignal: basis === "signal",
-          ...(uploaded.current ? { documentId: uploaded.current } : {}),
+          ...(uploadedDocumentId.current ? { documentId: uploadedDocumentId.current } : {}),
         },
       });
       toast.success("Recall committed to the ledger", {
@@ -114,7 +142,7 @@ export function IssueRecallSheet({
     }
   };
 
-  const failure = upload.error ?? command.error;
+  const issueError = upload.error ?? command.error;
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
@@ -133,66 +161,20 @@ export function IssueRecallSheet({
         }
       >
         <form id="issue-recall" onSubmit={review} noValidate className="grid gap-5 p-4">
-          {draft.notice && (
-            <Callout
-              tone="info"
-              icon={<FileJson2 aria-hidden />}
-              title={`Drafted from ${noticeTitle(draft.notice.source)}`}
-            >
-              The source record is attached unchanged. Check every field before you continue.
-              <div className="mt-1">
-                <Hash value={draft.notice.sourceDigest} label="Source digest" />
-              </div>
-            </Callout>
-          )}
-          <Field
-            label="Exact lot"
-            required
+          {draft.notice && <NoticeDraftCallout notice={draft.notice} />}
+          <LotField
+            recallableLots={recallableLots}
+            lot={lot}
+            value={lotId}
+            onChange={setLotId}
             error={errors.lot}
-            hint={
-              lot
-                ? `${formatQuantity(lot.dispenseRecords)} dispense records from ${lot.manufacturer}`
-                : undefined
-            }
-          >
-            <Select
-              value={lotId}
-              onValueChange={setLotId}
-              placeholder={eligible.length ? "Choose a lot" : "No lots can be recalled"}
-              disabled={eligible.length === 0}
-              options={eligible.map((l) => ({
-                value: l.id,
-                label: `${l.name} · lot ${l.lotNumber}`,
-                description: l.manufacturer,
-              }))}
-            />
-          </Field>
+          />
           <ClassPicker
             value={classification}
             onChange={setClassification}
             error={errors.classification}
           />
-          <Field
-            label="Basis"
-            hint={
-              lot?.safetySignal === false
-                ? "This lot hasn’t crossed the safety signal threshold."
-                : undefined
-            }
-          >
-            <Select
-              value={basis}
-              onValueChange={(value) => setBasis(value as "manual" | "signal")}
-              options={[
-                { value: "manual", label: "Authority decision" },
-                {
-                  value: "signal",
-                  label: "Patient safety signal",
-                  disabled: !lot?.safetySignal,
-                },
-              ]}
-            />
-          </Field>
+          <BasisField lot={lot} value={basis} onChange={setBasis} />
           <Field
             label="Reason"
             required
@@ -203,7 +185,7 @@ export function IssueRecallSheet({
               rows={4}
               maxLength={MAX_TEXT}
               value={reason}
-              onChange={(e) => setReason(e.target.value)}
+              onChange={(event) => setReason(event.target.value)}
             />
           </Field>
           <Field
@@ -216,7 +198,7 @@ export function IssueRecallSheet({
               rows={4}
               maxLength={MAX_TEXT}
               value={instructions}
-              onChange={(e) => setInstructions(e.target.value)}
+              onChange={(event) => setInstructions(event.target.value)}
             />
           </Field>
           {!draft.notice && (
@@ -228,9 +210,10 @@ export function IssueRecallSheet({
               <Input
                 type="file"
                 className="py-1.5"
-                onChange={(e) => {
-                  uploaded.current = null;
-                  setFile(e.target.files?.[0] ?? null);
+                onChange={(event) => {
+                  // A different file needs uploading again.
+                  uploadedDocumentId.current = null;
+                  setFile(event.target.files?.[0] ?? null);
                 }}
               />
             </Field>
@@ -245,10 +228,101 @@ export function IssueRecallSheet({
           classification={classification}
           attachment={attachment?.name}
           pending={upload.isPending || command.isPending}
-          error={failure ? errorMessage(failure) : null}
+          error={issueError ? errorMessage(issueError) : null}
           onConfirm={issue}
         />
       )}
     </Sheet>
+  );
+}
+
+/** Shown when the draft came from an imported notice, with the digest of the attached record. */
+function NoticeDraftCallout({ notice }: { notice: ImportItem }) {
+  return (
+    <Callout
+      tone="info"
+      icon={<FileJson2 aria-hidden />}
+      title={`Drafted from ${noticeTitle(notice.source)}`}
+    >
+      The source record is attached unchanged. Check every field before you continue.
+      <div className="mt-1">
+        <Hash value={notice.sourceDigest} label="Source digest" />
+      </div>
+    </Callout>
+  );
+}
+
+function LotField({
+  recallableLots,
+  lot,
+  value,
+  onChange,
+  error,
+}: {
+  recallableLots: Lot[];
+  /** The chosen lot, if any. */
+  lot: Lot | undefined;
+  value: string;
+  onChange: (lotId: string) => void;
+  error: string | undefined;
+}) {
+  return (
+    <Field
+      label="Exact lot"
+      required
+      error={error}
+      hint={
+        lot
+          ? `${formatQuantity(lot.dispenseRecords)} dispense records from ${lot.manufacturer}`
+          : undefined
+      }
+    >
+      <Select
+        value={value}
+        onValueChange={onChange}
+        placeholder={recallableLots.length ? "Choose a lot" : "No lots can be recalled"}
+        disabled={recallableLots.length === 0}
+        options={recallableLots.map((option) => ({
+          value: option.id,
+          label: `${option.name} · lot ${option.lotNumber}`,
+          description: option.manufacturer,
+        }))}
+      />
+    </Field>
+  );
+}
+
+/** "Patient safety signal" is offered only for a lot whose reports crossed the threshold. */
+function BasisField({
+  lot,
+  value,
+  onChange,
+}: {
+  lot: Lot | undefined;
+  value: RecallBasis;
+  onChange: (basis: RecallBasis) => void;
+}) {
+  return (
+    <Field
+      label="Basis"
+      hint={
+        lot?.safetySignal === false
+          ? "This lot hasn’t crossed the safety signal threshold."
+          : undefined
+      }
+    >
+      <Select
+        value={value}
+        onValueChange={(next) => onChange(next as RecallBasis)}
+        options={[
+          { value: "manual", label: "Authority decision" },
+          {
+            value: "signal",
+            label: "Patient safety signal",
+            disabled: !lot?.safetySignal,
+          },
+        ]}
+      />
+    </Field>
   );
 }

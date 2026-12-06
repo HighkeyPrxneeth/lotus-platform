@@ -1,3 +1,5 @@
+// The safety authority's (regulator's) Overview panel: safety signals with no recall yet, and
+// imported official notices that are ready for review or could not be matched to a lot.
 import { ShieldPlus } from "lucide-react";
 import { Link } from "react-router";
 import { Button, Card, CardHeader } from "@/design";
@@ -9,14 +11,15 @@ import { TaskRow } from "./TaskRow";
 export function RegulatorPanel({ workspace }: { workspace: Workspace }) {
   const imports = useImports();
   const notices = latestNotices(imports.data ?? []);
-  const signals = workspace.lots.filter((lot) => lot.safetySignal && !lot.recallId).length;
-  const ready = notices.filter(
+  const openSignals = workspace.lots.filter((lot) => lot.safetySignal && !lot.recallId).length;
+  // Notices that match exact lots, at least one of which isn't recalled yet.
+  const readyNotices = notices.filter(
     (item) =>
       item.status === "exact-candidates" &&
       item.lotIds.some((id) => !workspace.lots.find((lot) => lot.id === id)?.recallId),
   ).length;
-  const unresolved = notices.filter((item) => item.status === "unresolved").length;
-  const quiet = signals + ready + unresolved === 0;
+  const unresolvedNotices = notices.filter((item) => item.status === "unresolved").length;
+  const nothingWaiting = openSignals + readyNotices + unresolvedNotices === 0;
 
   return (
     <Card className="mt-4">
@@ -29,33 +32,33 @@ export function RegulatorPanel({ workspace }: { workspace: Workspace }) {
           </Button>
         }
       />
-      {quiet ? (
+      {nothingWaiting ? (
         <p className="border-t border-border px-5 py-3 text-fg-muted">
           Nothing is waiting. Import official notices from Recall sources to check them against
           registered lots.
         </p>
       ) : (
         <ul className="divide-y divide-border border-t border-border">
-          {signals > 0 && (
+          {openSignals > 0 && (
             <TaskRow
               to="/console/investigations"
-              count={signals}
+              count={openSignals}
               title="Safety signals under review"
               detail="Report thresholds crossed, with no recall yet."
             />
           )}
-          {ready > 0 && (
+          {readyNotices > 0 && (
             <TaskRow
               to="/console/imports"
-              count={ready}
+              count={readyNotices}
               title="Notices matching exact lots"
               detail="Each can become a draft recall after your review."
             />
           )}
-          {unresolved > 0 && (
+          {unresolvedNotices > 0 && (
             <TaskRow
               to="/console/imports"
-              count={unresolved}
+              count={unresolvedNotices}
               title="Unresolved notices"
               detail="No exact product and lot match. Nothing was mapped."
             />

@@ -1,3 +1,5 @@
+// The patient app's text in Kannada. Typed against the English catalog, so a missing key is a
+// type error.
 import type { MessageKey } from "./en";
 
 export const kn: Record<MessageKey, string> = {
@@ -122,7 +124,6 @@ export const kn: Record<MessageKey, string> = {
   statusRecorded: "ದಾಖಲಾಗಿದೆ",
   statusVerified: "ರಸೀದಿ ದೃಢಪಟ್ಟಿದೆ",
   statusExpired: "ಅವಧಿ ಮುಗಿದಿದೆ",
-  statusActive: "ಸಕ್ರಿಯ",
   addReceipt: "ರಸೀದಿ ಸೇರಿಸಿ",
   showCode: "ಕೋಡ್ ತೋರಿಸಿ",
   reportSideEffect: "ಅಡ್ಡ ಪರಿಣಾಮ ವರದಿ ಮಾಡಿ",
@@ -218,7 +219,6 @@ export const kn: Record<MessageKey, string> = {
   stageNote: "ಇದಕ್ಕೆ ಸ್ವಲ್ಪ ಸಮಯ ಹಿಡಿಯಬಹುದು. ಈ ಪರದೆಯನ್ನು ತೆರೆದಿಡಿ.",
   stageElapsed: "{seconds} ಸೆಕೆಂಡ್",
   reportTitle: "ಅಡ್ಡ ಪರಿಣಾಮ ವರದಿ ಮಾಡಿ",
-  reportBody: "ಅಧಿಕೃತ ಸುರಕ್ಷತಾ ಸಿಬ್ಬಂದಿ ಮಾತ್ರ ಓದುವಂತೆ ಎನ್‌ಕ್ರಿಪ್ಟ್ ಮಾಡಲಾಗಿದೆ.",
   reportWarning:
     "ನೀವು ಬರೆಯುವುದರಿಂದ ನಿಮ್ಮ ಗುರುತು ತಿಳಿಯಬಹುದು. ಹೆಸರು, ಫೋನ್ ಸಂಖ್ಯೆ, ಸ್ಥಳ ಮತ್ತು ನಿಖರ ದಿನಾಂಕಗಳನ್ನು ಬರೆಯಬೇಡಿ.",
   severityLabel: "ಅದು ಎಷ್ಟು ಗಂಭೀರವಾಗಿತ್ತು?",
@@ -237,7 +237,6 @@ export const kn: Record<MessageKey, string> = {
   reportDuplicateBody: "ಈ ವಾಲ್ಟ್ ಈ ಲಾಟ್ ಬಗ್ಗೆ ಈಗಾಗಲೇ ವರದಿ ಮಾಡಿದೆ. ಪ್ರತಿ ಲಾಟ್‌ಗೆ ಒಂದೇ ವರದಿ.",
   reportEmergency:
     "ಇದು ತುರ್ತು ಪರಿಸ್ಥಿತಿಯಾಗಿದ್ದರೆ, ಈಗಲೇ ವೈದ್ಯರನ್ನು ಅಥವಾ ತುರ್ತು ಸೇವೆಗಳನ್ನು ಸಂಪರ್ಕಿಸಿ.",
-  reportSectionBody: "ನಿಮಗೆ ದೊರೆತ ಯಾವುದೇ ಔಷಧಿ, ರಿಕಾಲ್ ಆಗಿರಲಿ ಇಲ್ಲದಿರಲಿ.",
 
   // Settings
   settingsTitle: "ಸೆಟ್ಟಿಂಗ್‌ಗಳು",
@@ -247,6 +246,13 @@ export const kn: Record<MessageKey, string> = {
   notificationsBody: "ಆ್ಯಪ್ ತೆರೆದಿದ್ದು ಅನ್‌ಲಾಕ್ ಆಗಿರುವಾಗ ಸರಳವಾದ “LOTUS ತೆರೆಯಿರಿ” ಸೂಚನೆ.",
   notificationsBlocked: "ನಿಮ್ಮ ಬ್ರೌಸರ್ ಸೆಟ್ಟಿಂಗ್‌ಗಳಲ್ಲಿ ಅಧಿಸೂಚನೆಗಳನ್ನು ತಡೆಯಲಾಗಿದೆ.",
   notificationsUnsupported: "ಈ ಬ್ರೌಸರ್ ಅಧಿಸೂಚನೆಗಳನ್ನು ಬೆಂಬಲಿಸುವುದಿಲ್ಲ.",
+  settingsContrast: "ಹೆಚ್ಚಿನ ಕಾಂಟ್ರಾಸ್ಟ್",
+  settingsContrastBody: "ಬಿಳಿಯ ಮೇಲೆ ಕಪ್ಪು, ಸ್ಪಷ್ಟ ಅಂಚುಗಳೊಂದಿಗೆ.",
+  settingsTextSize: "ಅಕ್ಷರದ ಗಾತ್ರ",
+  textSizeDefault: "ಸಾಮಾನ್ಯ",
+  textSizeLarge: "ದೊಡ್ಡದು",
+  settingsHaptics: "ಕಂಪನ",
+  hapticsBody: "ಹಗುರ ಕಂಪನಗಳು ಕ್ರಿಯೆಗಳನ್ನು ಖಚಿತಪಡಿಸುತ್ತವೆ ಮತ್ತು ಸಮಸ್ಯೆಗಳ ಬಗ್ಗೆ ಎಚ್ಚರಿಸುತ್ತವೆ.",
   notificationTitle: "LOTUS",
   notificationBody: "ಹೊಸ ಮಾಹಿತಿ ನೋಡಲು LOTUS ತೆರೆಯಿರಿ.",
   settingsRecovery: "ಮರುಪಡೆಯುವಿಕೆ",
@@ -262,7 +268,6 @@ export const kn: Record<MessageKey, string> = {
   lockNowBody: "5 ನಿಮಿಷ ಯಾವುದೇ ಚಟುವಟಿಕೆ ಇಲ್ಲದಿದ್ದರೆ ತಾನಾಗಿಯೇ ಲಾಕ್ ಆಗುತ್ತದೆ.",
   settingsAbout: "ನಿಮ್ಮ ಖಾಸಗಿತನ ಹೇಗೆ ಕಾಪಾಡಲ್ಪಡುತ್ತದೆ",
   settingsRecover: "ವಾಲ್ಟ್ ಮರಳಿ ಪಡೆಯಿರಿ",
-  version: "LOTUS ರೋಗಿಯ ಆ್ಯಪ್",
 
   // Guardians
   guardiansTitle: "ರಕ್ಷಕರು",

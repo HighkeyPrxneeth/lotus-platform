@@ -1,3 +1,5 @@
+// Two-phase accumulation: fills never share a key, the relay seals them into the lot's tree, and
+// a proof needs a root that covers enough fills (the anonymity floor).
 import assert from "node:assert/strict";
 import { after, test } from "node:test";
 import { commitmentAt, LotMerkleTree, newPatientSecret, proveMembership } from "@lotus/zk";
@@ -239,4 +241,23 @@ test("fills sealed after the recall can still respond", async () => {
     floored(state.world),
   );
   assert.equal(result.accepted, true);
+});
+
+test("a pending fill written with a leading zero is skipped, not allowed to block its lot", async () => {
+  const world = await World.create();
+  const { pharmacy, prescriber, lot } = await stockedPharmacy(world);
+  const issued = await world.issuePermit(prescriber, "10");
+  const commitment = commitmentAt(newPatientSecret(), 0).toString();
+  await world.dispense(pharmacy, lot.id, issued, "1", BigInt(commitment));
+  // Dispense refuses padded commitments, but a ledger may still hold one; it must not block sealing.
+  const padded = `0${commitmentAt(newPatientSecret(), 7)}`;
+  await world.repo.put(`pending:${lot.id}:${padded}`, { lotId: lot.id, commitment: padded });
+
+  const result = await world.run(RELAY, "seal", {
+    lotId: lot.id,
+    commitments: [padded, commitment],
+  });
+  assert.equal(result.sealed, 1, "the plain fill is sealed; the padded one is not");
+  // The padded entry is removed, or the sealer would name it again on every pass.
+  assert.equal(await world.repo.get(`pending:${lot.id}:${padded}`), null);
 });

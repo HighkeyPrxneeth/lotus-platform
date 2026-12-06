@@ -1,7 +1,9 @@
+// Hover and focus tooltips, built on Radix UI (a library of accessible, unstyled components).
 import * as RadixTooltip from "@radix-ui/react-tooltip";
 import type { ReactNode } from "react";
 import { cn } from "../cn";
 
+/** Shares tooltip timing across the app; mounted once in app/providers.tsx. */
 export const TooltipProvider = RadixTooltip.Provider;
 
 export interface TooltipProps {

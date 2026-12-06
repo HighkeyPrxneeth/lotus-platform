@@ -1,3 +1,5 @@
+// Accepting a guardian share: the guardian scans the patient's code or opens their link, then picks
+// a passphrase that encrypts the share on this browser. This app is in English only.
 import { CircleCheck } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { useLocation, useNavigate } from "react-router";
@@ -11,11 +13,11 @@ import { useGuardian } from "../use-guardian";
 export default function AcceptShareScreen() {
   const navigate = useNavigate();
   const { hash } = useLocation();
-  const { open, stored } = useGuardian();
+  const { open, hasStoredShare } = useGuardian();
   const [handover, setHandover] = useState<GuardianHandover | null>(null);
   const [passphrase, setPassphrase] = useState("");
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [failureText, setFailureText] = useState<string | null>(null);
 
   // A handover link carries the share in the fragment. Take it, then clear it from the address bar.
   useEffect(() => {
@@ -23,32 +25,34 @@ export default function AcceptShareScreen() {
     try {
       setHandover(parseHandover(hash));
     } catch (failure) {
-      setError(errorMessage(failure));
+      setFailureText(errorMessage(failure));
     }
     navigate("/guardian/accept", { replace: true });
   }, [hash, navigate]);
 
-  const read = (text: string) => {
+  const readScannedShare = (text: string) => {
     try {
       setHandover(parseHandover(text));
-      setError(null);
+      setFailureText(null);
     } catch (failure) {
-      setError(errorMessage(failure));
+      setFailureText(errorMessage(failure));
     }
   };
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     if (!handover) return;
-    if (passphrase.length < MIN_PASSPHRASE_LENGTH)
-      return setError(`Use at least ${MIN_PASSPHRASE_LENGTH} characters.`);
+    if (passphrase.length < MIN_PASSPHRASE_LENGTH) {
+      setFailureText(`Use at least ${MIN_PASSPHRASE_LENGTH} characters.`);
+      return;
+    }
     setBusy(true);
-    setError(null);
+    setFailureText(null);
     try {
       open(await acceptShare(handover, passphrase));
       navigate("/guardian", { replace: true });
     } catch (failure) {
-      setError(errorMessage(failure));
+      setFailureText(errorMessage(failure));
       setBusy(false);
     }
   };
@@ -61,15 +65,7 @@ export default function AcceptShareScreen() {
       />
       {handover ? (
         <form onSubmit={submit} className="grid gap-4" noValidate>
-          <Card tone="success" className="flex items-center gap-3 p-4">
-            <CircleCheck className="size-5 shrink-0 text-success" aria-hidden />
-            <div className="min-w-0">
-              <p className="text-lg text-fg">Share received</p>
-              {handover.name && (
-                <p className="truncate text-sm text-fg-muted">Given to {handover.name}</p>
-              )}
-            </div>
-          </Card>
+          <ShareReceived guardianName={handover.name} />
           <Field
             label="Your guardian passphrase"
             hint="At least 12 characters. It encrypts this share on this browser."
@@ -81,10 +77,11 @@ export default function AcceptShareScreen() {
               className="h-12 text-lg"
             />
           </Field>
-          {stored && (
+          {/* A browser keeps one share at a time. */}
+          {hasStoredShare && (
             <Callout tone="warning">This replaces the share already on this browser.</Callout>
           )}
-          {error && <Callout tone="danger">{error}</Callout>}
+          {failureText && <Callout tone="danger">{failureText}</Callout>}
           <Button type="submit" className="h-12 w-full text-lg" loading={busy}>
             Encrypt and keep
           </Button>
@@ -95,14 +92,27 @@ export default function AcceptShareScreen() {
       ) : (
         <Card className="grid gap-3 p-4">
           <QrScanner
-            onResult={read}
+            onResult={readScannedShare}
             scanLabel="Scan share"
             pasteLabel="Paste the share"
             pastePlaceholder="Paste a share link"
           />
-          {error && <Callout tone="danger">{error}</Callout>}
+          {failureText && <Callout tone="danger">{failureText}</Callout>}
         </Card>
       )}
     </>
+  );
+}
+
+/** `guardianName` is the name the patient gave this guardian, when they gave one. */
+function ShareReceived({ guardianName }: { guardianName: GuardianHandover["name"] }) {
+  return (
+    <Card tone="success" className="flex items-center gap-3 p-4">
+      <CircleCheck className="size-5 shrink-0 text-success" aria-hidden />
+      <div className="min-w-0">
+        <p className="text-lg text-fg">Share received</p>
+        {guardianName && <p className="truncate text-sm text-fg-muted">Given to {guardianName}</p>}
+      </div>
+    </Card>
   );
 }

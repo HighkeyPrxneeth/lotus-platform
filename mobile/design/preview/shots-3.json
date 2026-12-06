@@ -1,0 +1,8 @@
+[
+ {"name":"v1-scan","file":"Verify.dc.html","group":"public","label":"Check a pack: scan"},
+ {"name":"v2-good","file":"Verify.dc.html","state":{"view":"good"},"group":"public","label":"Genuine pack + custody trail"},
+ {"name":"v3-bad","file":"Verify.dc.html","state":{"view":"bad"},"group":"public","label":"Recalled lot warning"},
+ {"name":"g1-list","file":"Guardian.dc.html","group":"public","label":"Guardian vault"},
+ {"name":"g2-release","file":"Guardian.dc.html","state":{"view":"release","cur":0,"holding":true},"group":"public","label":"Release: press and hold"},
+ {"name":"g3-qr","file":"Guardian.dc.html","state":{"view":"release","cur":0,"released":true},"group":"public","label":"Share released"}
+]

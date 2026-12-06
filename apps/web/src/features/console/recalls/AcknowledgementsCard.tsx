@@ -1,12 +1,18 @@
+// A recall's "Acknowledgements by action" card: how many anonymous acknowledgements each action
+// received (stopped using it, returned it, consulted a doctor), each backed by a zero-knowledge
+// proof.
 import { Card, CardBody, CardHeader } from "@/design";
 import type { Recall } from "@/lib/api/types";
 import { formatQuantity } from "@/lib/format";
 import { recallActionNames } from "@/lib/roles";
 
+/** The action codes a patient can acknowledge with, in display order. */
 const ACTIONS = [1, 2, 3] as const;
 
 export function AcknowledgementsCard({ recall }: { recall: Recall }) {
-  const largest = Math.max(...ACTIONS.map((action) => recall.actions[action]), 1);
+  // Bars are scaled to the most common action. At least 1, so a recall with no acknowledgements
+  // yet does not divide by zero.
+  const largestCount = Math.max(...ACTIONS.map((action) => recall.actions[action]), 1);
   return (
     <Card>
       <CardHeader
@@ -26,7 +32,7 @@ export function AcknowledgementsCard({ recall }: { recall: Recall }) {
                 <div className="h-1.5 rounded-sm bg-surface-2" aria-hidden>
                   <div
                     className="h-full rounded-sm bg-accent"
-                    style={{ width: `${(count / largest) * 100}%` }}
+                    style={{ width: `${(count / largestCount) * 100}%` }}
                   />
                 </div>
               </li>

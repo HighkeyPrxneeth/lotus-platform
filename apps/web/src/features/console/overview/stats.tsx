@@ -1,3 +1,5 @@
+// The four headline numbers at the top of the console's Overview page. Each role gets its own
+// set, built by one function per role below.
 import {
   Boxes,
   Building2,
@@ -21,12 +23,14 @@ export interface OverviewStat {
   tone?: "default" | "warning" | "danger" | "success";
 }
 
-const sum = (values: string[]) => values.reduce((total, value) => total + BigInt(value || "0"), 0n);
+/** Adds up quantities, which travel as decimal strings; an empty string counts as 0. */
+const totalUnits = (values: string[]) =>
+  values.reduce((total, value) => total + BigInt(value || "0"), 0n);
 
-const unitsAvailable = (own: Stock[]): OverviewStat => ({
+const unitsAvailable = (ownStock: Stock[]): OverviewStat => ({
   label: "Units available",
-  value: formatQuantity(sum(own.map((s) => s.available))),
-  hint: `${formatQuantity(sum(own.map((s) => s.quarantine)))} in quarantine`,
+  value: formatQuantity(totalUnits(ownStock.map((stock) => stock.available))),
+  hint: `${formatQuantity(totalUnits(ownStock.map((stock) => stock.quarantine)))} in quarantine`,
   icon: <Boxes />,
 });
 
@@ -38,170 +42,222 @@ const waitingOnYou = (count: number): OverviewStat => ({
   tone: count ? "warning" : "default",
 });
 
-/** The four headline numbers for a role's overview. */
-export function overviewStats(workspace: Workspace): OverviewStat[] {
-  const { user } = workspace;
-  const own = workspace.stocks.filter((s) => s.orgId === user.orgId);
-  const pendingIn = workspace.shipments.filter(
-    (s) => s.toOrgId === user.orgId && s.status === "pending",
-  ).length;
-  const pendingOut = workspace.shipments.filter(
-    (s) => s.fromOrgId === user.orgId && s.status === "pending",
-  ).length;
+/** Figures several roles share, worked out once per render. */
+interface StatContext {
+  workspace: Workspace;
+  /** This organization's stock records, one per lot. */
+  ownStock: Stock[];
+  /** Pending shipments coming to this organization. */
+  pendingIn: number;
+  /** Pending shipments this organization sent. */
+  pendingOut: number;
+  recallStat: OverviewStat;
+}
+
+function recallCountStat(workspace: Workspace): OverviewStat {
   const activeRecalls = workspace.recalls.length;
-  const recallStat: OverviewStat = {
+  return {
     label: "Active recalls",
     value: String(activeRecalls),
     hint: activeRecalls ? "Dispensing is blocked for these lots" : "No recalled lots",
     icon: <ShieldAlert />,
     tone: activeRecalls ? "danger" : "default",
   };
+}
+
+function operatorStats({ workspace, recallStat }: StatContext): OverviewStat[] {
+  return [
+    {
+      label: "Organizations",
+      value: String(workspace.organizations.length),
+      icon: <Building2 />,
+    },
+    {
+      label: "Staff accounts",
+      value: String(workspace.actors.filter((actor) => actor.active).length),
+      icon: <Users />,
+    },
+    { label: "Registered lots", value: String(workspace.lots.length), icon: <Package /> },
+    recallStat,
+  ];
+}
+
+function regulatorStats({ workspace, recallStat }: StatContext): OverviewStat[] {
+  const signals = workspace.lots.filter((lot) => lot.safetySignal).length;
+  return [
+    { label: "Registered lots", value: String(workspace.lots.length), icon: <Package /> },
+    {
+      label: "Safety signals",
+      value: String(signals),
+      hint: signals ? "Lots above the report threshold" : "No lot above threshold",
+      icon: <Activity />,
+      tone: signals ? "warning" : "default",
+    },
+    {
+      label: "Anonymous reports",
+      value: String(workspace.reports.length),
+      icon: <FileCheck2 />,
+    },
+    recallStat,
+  ];
+}
+
+function prescriberStats({ workspace, recallStat }: StatContext): OverviewStat[] {
+  const activePermits = workspace.permits.filter(
+    (permit) => permit.expiry > nowSeconds() && BigInt(permit.balance) > 0n,
+  ).length;
+  return [
+    { label: "Permits issued", value: String(workspace.permits.length), icon: <FileCheck2 /> },
+    {
+      label: "Active permits",
+      value: String(activePermits),
+      hint: "Unexpired with balance left",
+      icon: <FileCheck2 />,
+    },
+    { label: "Registered lots", value: String(workspace.lots.length), icon: <Package /> },
+    recallStat,
+  ];
+}
+
+function auditorStats({ workspace, recallStat }: StatContext): OverviewStat[] {
+  const inProgress = workspace.shipments.filter((shipment) => shipment.status === "pending").length;
+  return [
+    { label: "Registered lots", value: String(workspace.lots.length), icon: <Package /> },
+    {
+      label: "Shipments on record",
+      value: String(workspace.shipments.length),
+      icon: <Truck />,
+    },
+    {
+      label: "Custody in progress",
+      value: String(inProgress),
+      hint: inProgress ? "Waiting for the recipient" : "Nothing in transit",
+      icon: <Boxes />,
+    },
+    recallStat,
+  ];
+}
+
+function manufacturerStats({ workspace, ownStock, pendingOut }: StatContext): OverviewStat[] {
+  const ownLots = workspace.lots.filter((lot) => lot.manufacturerId === workspace.user.orgId);
+  const recalledCount = ownLots.filter((lot) => lot.recallId).length;
+  const activeCount = ownLots.filter((lot) => !lot.recallId && lot.expiry > nowSeconds()).length;
+  return [
+    {
+      label: "Lots registered",
+      value: String(ownLots.length),
+      hint: ownLots.length ? `${activeCount} active` : "Register your first lot",
+      icon: <Package />,
+    },
+    unitsAvailable(ownStock),
+    {
+      label: "Units in transit",
+      value: formatQuantity(totalUnits(ownStock.map((stock) => stock.inTransit))),
+      hint: pendingOut ? `${pendingOut} awaiting a decision` : "Nothing in transit",
+      icon: <Truck />,
+    },
+    {
+      label: "Recalled lots",
+      value: String(recalledCount),
+      hint: recalledCount ? "Stock can only move as a return" : "None of your lots",
+      icon: <ShieldAlert />,
+      tone: recalledCount ? "danger" : "default",
+    },
+  ];
+}
+
+function pharmacyStats({ workspace, ownStock, pendingIn }: StatContext): OverviewStat[] {
+  // Recalled lots that still have units in available stock instead of quarantine.
+  const recalledOnShelf = ownStock.filter((stock) => {
+    if (BigInt(stock.available) <= 0n) return false;
+    return Boolean(workspace.lots.find((lot) => lot.id === stock.lotId)?.recallId);
+  }).length;
+  return [
+    waitingOnYou(pendingIn),
+    unitsAvailable(ownStock),
+    {
+      label: "Fills recorded",
+      value: String(workspace.receipts.length),
+      hint: `${formatQuantity(totalUnits(ownStock.map((stock) => stock.dispensed)))} units dispensed`,
+      icon: <Pill />,
+    },
+    {
+      label: "Recalled lots on shelf",
+      value: String(recalledOnShelf),
+      hint: recalledOnShelf ? "Move these to quarantine" : "None in available stock",
+      icon: <ShieldAlert />,
+      tone: recalledOnShelf ? "danger" : "default",
+    },
+  ];
+}
+
+function distributorStats({ ownStock, pendingIn, pendingOut }: StatContext): OverviewStat[] {
+  const quarantined = totalUnits(ownStock.map((stock) => stock.quarantine));
+  return [
+    waitingOnYou(pendingIn),
+    unitsAvailable(ownStock),
+    {
+      label: "Outgoing in transit",
+      value: String(pendingOut),
+      hint: pendingOut ? "Waiting for the pharmacy" : "Nothing in transit",
+      icon: <Truck />,
+    },
+    {
+      label: "Units in quarantine",
+      value: formatQuantity(quarantined),
+      hint: quarantined ? "Waiting for disposition" : "Nothing held back",
+      icon: <ShieldAlert />,
+      tone: quarantined ? "warning" : "default",
+    },
+  ];
+}
+
+/** A general set for any role without its own. */
+function fallbackStats({
+  ownStock,
+  pendingIn,
+  pendingOut,
+  recallStat,
+}: StatContext): OverviewStat[] {
+  return [
+    unitsAvailable(ownStock),
+    waitingOnYou(pendingIn),
+    { label: "Outgoing in transit", value: String(pendingOut), icon: <Truck /> },
+    recallStat,
+  ];
+}
+
+/** The four headline numbers for a role's overview. */
+export function overviewStats(workspace: Workspace): OverviewStat[] {
+  const { user } = workspace;
+  const context: StatContext = {
+    workspace,
+    ownStock: workspace.stocks.filter((stock) => stock.orgId === user.orgId),
+    pendingIn: workspace.shipments.filter(
+      (shipment) => shipment.toOrgId === user.orgId && shipment.status === "pending",
+    ).length,
+    pendingOut: workspace.shipments.filter(
+      (shipment) => shipment.fromOrgId === user.orgId && shipment.status === "pending",
+    ).length,
+    recallStat: recallCountStat(workspace),
+  };
 
   switch (user.role) {
     case "operator":
-      return [
-        {
-          label: "Organizations",
-          value: String(workspace.organizations.length),
-          icon: <Building2 />,
-        },
-        {
-          label: "Staff accounts",
-          value: String(workspace.actors.filter((a) => a.active).length),
-          icon: <Users />,
-        },
-        { label: "Registered lots", value: String(workspace.lots.length), icon: <Package /> },
-        recallStat,
-      ];
-    case "regulator": {
-      const signals = workspace.lots.filter((l) => l.safetySignal).length;
-      return [
-        { label: "Registered lots", value: String(workspace.lots.length), icon: <Package /> },
-        {
-          label: "Safety signals",
-          value: String(signals),
-          hint: signals ? "Lots above the report threshold" : "No lot above threshold",
-          icon: <Activity />,
-          tone: signals ? "warning" : "default",
-        },
-        {
-          label: "Anonymous reports",
-          value: String(workspace.reports.length),
-          icon: <FileCheck2 />,
-        },
-        recallStat,
-      ];
-    }
-    case "prescriber": {
-      const active = workspace.permits.filter(
-        (p) => p.expiry > nowSeconds() && BigInt(p.balance) > 0n,
-      ).length;
-      return [
-        { label: "Permits issued", value: String(workspace.permits.length), icon: <FileCheck2 /> },
-        {
-          label: "Active permits",
-          value: String(active),
-          hint: "Unexpired with balance left",
-          icon: <FileCheck2 />,
-        },
-        { label: "Registered lots", value: String(workspace.lots.length), icon: <Package /> },
-        recallStat,
-      ];
-    }
-    case "auditor": {
-      const open = workspace.shipments.filter((s) => s.status === "pending").length;
-      return [
-        { label: "Registered lots", value: String(workspace.lots.length), icon: <Package /> },
-        {
-          label: "Shipments on record",
-          value: String(workspace.shipments.length),
-          icon: <Truck />,
-        },
-        {
-          label: "Custody in progress",
-          value: String(open),
-          hint: open ? "Waiting for the recipient" : "Nothing in transit",
-          icon: <Boxes />,
-        },
-        recallStat,
-      ];
-    }
-    case "manufacturer": {
-      const lots = workspace.lots.filter((lot) => lot.manufacturerId === user.orgId);
-      const recalled = lots.filter((lot) => lot.recallId).length;
-      return [
-        {
-          label: "Lots registered",
-          value: String(lots.length),
-          hint: lots.length
-            ? `${lots.filter((lot) => !lot.recallId && lot.expiry > nowSeconds()).length} active`
-            : "Register your first lot",
-          icon: <Package />,
-        },
-        unitsAvailable(own),
-        {
-          label: "Units in transit",
-          value: formatQuantity(sum(own.map((s) => s.inTransit))),
-          hint: pendingOut ? `${pendingOut} awaiting a decision` : "Nothing in transit",
-          icon: <Truck />,
-        },
-        {
-          label: "Recalled lots",
-          value: String(recalled),
-          hint: recalled ? "Stock can only move as a return" : "None of your lots",
-          icon: <ShieldAlert />,
-          tone: recalled ? "danger" : "default",
-        },
-      ];
-    }
-    case "pharmacy": {
-      const recalledHeld = own.filter(
-        (s) => BigInt(s.available) > 0n && workspace.lots.find((l) => l.id === s.lotId)?.recallId,
-      ).length;
-      return [
-        waitingOnYou(pendingIn),
-        unitsAvailable(own),
-        {
-          label: "Fills recorded",
-          value: String(workspace.receipts.length),
-          hint: `${formatQuantity(sum(own.map((s) => s.dispensed)))} units dispensed`,
-          icon: <Pill />,
-        },
-        {
-          label: "Recalled lots on shelf",
-          value: String(recalledHeld),
-          hint: recalledHeld ? "Move these to quarantine" : "None in available stock",
-          icon: <ShieldAlert />,
-          tone: recalledHeld ? "danger" : "default",
-        },
-      ];
-    }
-    case "distributor": {
-      const quarantine = sum(own.map((s) => s.quarantine));
-      return [
-        waitingOnYou(pendingIn),
-        unitsAvailable(own),
-        {
-          label: "Outgoing in transit",
-          value: String(pendingOut),
-          hint: pendingOut ? "Waiting for the pharmacy" : "Nothing in transit",
-          icon: <Truck />,
-        },
-        {
-          label: "Units in quarantine",
-          value: formatQuantity(quarantine),
-          hint: quarantine ? "Waiting for disposition" : "Nothing held back",
-          icon: <ShieldAlert />,
-          tone: quarantine ? "warning" : "default",
-        },
-      ];
-    }
+      return operatorStats(context);
+    case "regulator":
+      return regulatorStats(context);
+    case "prescriber":
+      return prescriberStats(context);
+    case "auditor":
+      return auditorStats(context);
+    case "manufacturer":
+      return manufacturerStats(context);
+    case "pharmacy":
+      return pharmacyStats(context);
+    case "distributor":
+      return distributorStats(context);
     default:
-      return [
-        unitsAvailable(own),
-        waitingOnYou(pendingIn),
-        { label: "Outgoing in transit", value: String(pendingOut), icon: <Truck /> },
-        recallStat,
-      ];
+      return fallbackStats(context);
   }
 }

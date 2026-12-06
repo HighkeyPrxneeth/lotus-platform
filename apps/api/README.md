@@ -12,11 +12,10 @@ TypeScript runs directly on Node ≥ 22.18 (native type stripping); there is no 
 ```
 src/
   main.ts                 profile + env → config → createApp → listen; one-line startup errors
-  app.ts                  createApp(options): middleware, routers, web build; returns {app, ledger, close}
+  app.ts                  createApp(options): middleware, routers, web build; returns {app, db, ledger, stream, sealer, close}
   config.ts               typed Config, launch profiles, env overrides, network/.state defaults
   context.ts              AppContext handed to every router; role guard
-  domain/
-    types.ts              @lotus/domain types the API uses, plus CommandResult and DomainOptions
+  types.ts                @lotus/domain types the API uses, plus CommandResult and DomainOptions
   http/
     auth.ts               session cookie, CSRF + same-origin guard, authenticated/operatorOnly
     errors.ts             HttpError, asyncRoute, JSON 404 and error handler
@@ -44,10 +43,11 @@ src/
     fabric-activity.ts    LotusCommitted events (FireFly index or Gateway events) → activity
     firefly.ts            FireFly contract API client
   services/
-    activity.ts           ActivityLog ring buffer + whitelisted ActivityItem
+    activity.ts           ActivityLog ring buffer + allow-listed ActivityItem
     stream.ts             LedgerStream: SSE fan-out, heartbeat, Last-Event-ID replay
     status.ts             public status reader (fields copied by name)
     openfda.ts            openFDA fetch and exact lot matching
+    sealer.ts             Sealer: adds waiting fills to their lots' Merkle trees every few seconds
   storage/
     database.ts           SQLite schema, journal append
     keys.ts               storage/safety/receipt keys, receipt signing, ledger profile lock
@@ -78,7 +78,7 @@ browser ──HTTP──▶ securityHeaders ─▶ express.json ─▶ /api: rat
 ## Live ledger endpoints
 
 All three are public and carry no patient data. Activity items are built from a fixed
-whitelist (`txId, block, command, actorRole, orgName?, at, status`); organizations are
+allow-list (`txId, block, command, actorRole, orgName?, at, status`); organizations are
 omitted for prescription and patient commands (`issuePermit, transferPermit, dispense,
 dispenseBatch, report, acknowledge`). Local transaction ids are hashes of the network and
 request id, so idempotency keys are never published.

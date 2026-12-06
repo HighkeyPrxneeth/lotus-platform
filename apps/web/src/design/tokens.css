@@ -1,97 +1,235 @@
 /*
- * LOTUS design tokens: "Clinical precision".
+ * LOTUS design tokens: calm surfaces, one brand teal for actions, soft role tints.
  *
- * Raw values live on :root / [data-theme] so any subtree can be forced into a theme (the /design
- * gallery renders both side by side). Tailwind utilities read them through `@theme inline`, which
- * keeps every utility a live var() reference instead of a baked-in color.
+ * Tokens are CSS custom properties: named values such as `--bg: #f5f5f2` that any rule can read
+ * with var(--bg), and that a parent element can change for everything inside it. Raw values live
+ * on :root / [data-theme] so any subtree can be forced into a theme (the /design gallery renders
+ * both side by side). Tailwind utilities read them through `@theme inline`, which keeps every
+ * utility a live var() reference instead of a baked-in color.
  */
 
+/* Light: soft neutral ground, white cards, one brand teal for actions. */
 :root,
 [data-theme="light"] {
   color-scheme: light;
 
-  --bg: #faf6ec;
-  --surface: #fffdf7;
-  --surface-2: #f5efe2;
-  --surface-3: #ece5d6;
-  --border: #e7dfcf;
-  --border-strong: #d6ccb8;
-  --fg: #1c1a16;
-  --fg-muted: #574f43;
-  --fg-subtle: #6a6254;
+  --bg: #f5f5f2;
+  --surface: #ffffff;
+  --surface-2: #ecece7;
+  --surface-3: #e2e2dc;
+  --border: #e7e7e2;
+  --border-strong: #d9dad5;
+  --fg: #15181b;
+  --fg-muted: #3e454c;
+  --fg-subtle: #5d656d;
 
   --accent: #0f766e;
   --accent-hover: #0c625b;
   --accent-fg: #ffffff;
-  --accent-soft: #e2f0e9;
-  --accent-text: #0d6b64;
+  --accent-soft: #dcf1ec;
+  --accent-text: #0b5f58;
   --ring: #0f766e;
-  --ring-soft: rgb(15 118 110 / 0.18);
+  --ring-soft: rgb(15 118 110 / 0.2);
 
-  --success: #15803d;
-  --success-soft: #e8f3e1;
-  --success-text: #166534;
+  --success: #157347;
+  --success-soft: #e3f4ea;
+  --success-text: #146c3c;
   --warning: #b45309;
-  --warning-soft: #faeed3;
-  --warning-text: #92400e;
-  --danger: #b91c1c;
-  --danger-solid: #b91c1c;
-  --danger-soft: #f9e8e2;
-  --danger-text: #991b1b;
+  --warning-soft: #fff3d9;
+  --warning-text: #8f4f00;
+  --danger: #b42318;
+  --danger-solid: #b42318;
+  --danger-soft: #fdecea;
+  --danger-text: #b42318;
   --info: #1d4ed8;
-  --info-soft: #e6edf8;
+  --info-soft: #e6edfd;
   --info-text: #1e40af;
 
-  --overlay: rgb(44 34 18 / 0.32);
-  --shadow-xs: 0 1px 0 rgb(44 34 18 / 0.04);
-  --shadow-sm: 0 1px 2px rgb(44 34 18 / 0.06), 0 1px 1px rgb(44 34 18 / 0.03);
-  --shadow-popover: 0 12px 32px -8px rgb(44 34 18 / 0.16), 0 2px 6px -2px rgb(44 34 18 / 0.08);
-  --grid-line: rgb(44 34 18 / 0.045);
+  --overlay: rgb(10 14 18 / 0.45);
+  --shadow-xs: 0 1px 2px rgb(16 24 40 / 0.05);
+  --shadow-sm: 0 1px 2px rgb(16 24 40 / 0.05), 0 6px 20px -6px rgb(16 24 40 / 0.08);
+  --shadow-popover: 0 12px 40px -8px rgb(16 24 40 / 0.22), 0 2px 6px -2px rgb(16 24 40 / 0.08);
+  --grid-line: rgb(16 24 40 / 0.045);
 }
 
 [data-theme="dark"] {
   color-scheme: dark;
 
-  --bg: #0a0b0d;
-  --surface: #111316;
-  --surface-2: #17191d;
-  --surface-3: #1f2226;
-  --border: #23262b;
-  --border-strong: #32363d;
-  --fg: #edeef0;
-  --fg-muted: #a3a9b3;
-  --fg-subtle: #7f8590;
+  --bg: #0e1113;
+  --surface: #171b1e;
+  --surface-2: #20252a;
+  --surface-3: #2a3036;
+  --border: #262c31;
+  --border-strong: #333a41;
+  --fg: #eef1f3;
+  --fg-muted: #c6cdd3;
+  --fg-subtle: #9aa4ad;
 
   --accent: #2dd4bf;
   --accent-hover: #5eead4;
-  --accent-fg: #042420;
-  --accent-soft: rgb(45 212 191 / 0.11);
-  --accent-text: #43dcc8;
+  --accent-fg: #04211d;
+  --accent-soft: #123a35;
+  --accent-text: #5eead4;
   --ring: #2dd4bf;
-  --ring-soft: rgb(45 212 191 / 0.22);
+  --ring-soft: rgb(45 212 191 / 0.24);
 
-  --success: #4ade80;
-  --success-soft: rgb(74 222 128 / 0.1);
-  --success-text: #6ee7a0;
-  --warning: #fbbf24;
-  --warning-soft: rgb(251 191 36 / 0.1);
-  --warning-text: #fcd062;
-  --danger: #f87171;
+  --success: #6ee7a8;
+  --success-soft: #10301f;
+  --success-text: #6ee7a8;
+  --warning: #fcc463;
+  --warning-soft: #35270c;
+  --warning-text: #fcc463;
+  --danger: #ff8a80;
   --danger-solid: #dc2626;
-  --danger-soft: rgb(248 113 113 / 0.1);
-  --danger-text: #fca5a5;
-  --info: #60a5fa;
-  --info-soft: rgb(96 165 250 / 0.1);
-  --info-text: #93c5fd;
+  --danger-soft: #3a1714;
+  --danger-text: #ff8a80;
+  --info: #9db8ff;
+  --info-soft: #17233f;
+  --info-text: #9db8ff;
 
   --overlay: rgb(0 0 0 / 0.6);
-  --shadow-xs: 0 1px 0 rgb(0 0 0 / 0.2);
+  --shadow-xs: 0 1px 0 rgb(0 0 0 / 0.25);
   --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.4);
-  --shadow-popover: 0 16px 40px -8px rgb(0 0 0 / 0.6), 0 0 0 1px rgb(255 255 255 / 0.02);
+  --shadow-popover: 0 16px 48px -8px rgb(0 0 0 / 0.6), 0 0 0 1px rgb(255 255 255 / 0.03);
   --grid-line: rgb(255 255 255 / 0.04);
 }
 
+/* High contrast, set in Settings: black on white (or white on black), no tints, strong edges. */
+:root[data-contrast="more"]:not([data-theme="dark"]) {
+  --bg: #ffffff;
+  --surface: #ffffff;
+  --surface-2: #f0f0f0;
+  --surface-3: #e0e0e0;
+  --border: #000000;
+  --border-strong: #000000;
+  --fg: #000000;
+  --fg-muted: #000000;
+  --fg-subtle: #1f1f1f;
+  --accent: #00544e;
+  --accent-hover: #003f3a;
+  --accent-soft: #d6f0ea;
+  --accent-text: #00423d;
+  --ring: #002fa7;
+  --ring-soft: rgb(0 47 167 / 0.3);
+  --success: #005a1e;
+  --success-text: #005a1e;
+  --warning: #663300;
+  --warning-text: #663300;
+  --danger: #9b0000;
+  --danger-solid: #9b0000;
+  --danger-text: #9b0000;
+  --info: #002fa7;
+  --info-text: #002fa7;
+  --shadow-xs: none;
+  --shadow-sm: none;
+}
+:root[data-contrast="more"][data-theme="dark"] {
+  --bg: #000000;
+  --surface: #000000;
+  --surface-2: #141414;
+  --surface-3: #262626;
+  --border: #ffffff;
+  --border-strong: #ffffff;
+  --fg: #ffffff;
+  --fg-muted: #ffffff;
+  --fg-subtle: #e6e6e6;
+  --accent-text: #7ff5e3;
+  --ring: #ffd84d;
+  --ring-soft: rgb(255 216 77 / 0.35);
+  --shadow-xs: none;
+  --shadow-sm: none;
+}
+
+/* Role tints: a soft fill and a deep label color for each organization type. An element with
+   data-role (the console frame, the landing page's role cards) sets them for everything inside;
+   bg-role and text-on-role read them, falling back to the brand teal outside any role. */
+[data-role="patient"] {
+  --role: #dcf1ec;
+  --on-role: #0b5f58;
+}
+[data-role="guardian"] {
+  --role: #ece7ff;
+  --on-role: #5435c0;
+}
+[data-role="manufacturer"] {
+  --role: #fff0cf;
+  --on-role: #7a4d00;
+}
+[data-role="distributor"] {
+  --role: #ddeffb;
+  --on-role: #0a5683;
+}
+[data-role="pharmacy"] {
+  --role: #e2f3da;
+  --on-role: #2b641a;
+}
+[data-role="prescriber"] {
+  --role: #efe6fb;
+  --on-role: #6a2fa8;
+}
+[data-role="regulator"] {
+  --role: #fde4ec;
+  --on-role: #9c1f4c;
+}
+[data-role="operator"] {
+  --role: #ffe9d6;
+  --on-role: #8f430a;
+}
+[data-role="auditor"] {
+  --role: #e7ecf1;
+  --on-role: #38485a;
+}
+[data-theme="dark"] [data-role="patient"],
+[data-theme="dark"][data-role="patient"] {
+  --role: #123a35;
+  --on-role: #7ee8d6;
+}
+[data-theme="dark"] [data-role="guardian"],
+[data-theme="dark"][data-role="guardian"] {
+  --role: #2a2350;
+  --on-role: #c4b5fd;
+}
+[data-theme="dark"] [data-role="manufacturer"],
+[data-theme="dark"][data-role="manufacturer"] {
+  --role: #3a2c0b;
+  --on-role: #fcd37a;
+}
+[data-theme="dark"] [data-role="distributor"],
+[data-theme="dark"][data-role="distributor"] {
+  --role: #10283a;
+  --on-role: #8fd0ff;
+}
+[data-theme="dark"] [data-role="pharmacy"],
+[data-theme="dark"][data-role="pharmacy"] {
+  --role: #17301a;
+  --on-role: #a6e58a;
+}
+[data-theme="dark"] [data-role="prescriber"],
+[data-theme="dark"][data-role="prescriber"] {
+  --role: #2c1f40;
+  --on-role: #d4b4fb;
+}
+[data-theme="dark"] [data-role="regulator"],
+[data-theme="dark"][data-role="regulator"] {
+  --role: #3d1724;
+  --on-role: #ff9fbf;
+}
+[data-theme="dark"] [data-role="operator"],
+[data-theme="dark"][data-role="operator"] {
+  --role: #3a230f;
+  --on-role: #ffb877;
+}
+[data-theme="dark"] [data-role="auditor"],
+[data-theme="dark"][data-role="auditor"] {
+  --role: #222a33;
+  --on-role: #b9c7d6;
+}
+
+/* Tailwind's color utilities (bg-surface, text-fg, border-border and so on). `inline` makes each
+   utility use var(--surface) itself, so it follows the theme of the element it sits in. */
 @theme inline {
+  /* Clears Tailwind's built-in palette (red-500 and the rest), so only these colors exist and
+     every color in the app comes from a token. */
   --color-*: initial;
   --color-transparent: transparent;
   --color-current: currentColor;
@@ -113,7 +251,6 @@
   --color-accent-soft: var(--accent-soft);
   --color-accent-text: var(--accent-text);
   --color-ring: var(--ring);
-  --color-ring-soft: var(--ring-soft);
   --color-success: var(--success);
   --color-success-soft: var(--success-soft);
   --color-success-text: var(--success-text);
@@ -128,6 +265,8 @@
   --color-info-soft: var(--info-soft);
   --color-info-text: var(--info-text);
   --color-overlay: var(--overlay);
+  --color-role: var(--role, var(--accent-soft));
+  --color-on-role: var(--on-role, var(--accent-text));
 
   --shadow-xs: var(--shadow-xs);
   --shadow-sm: var(--shadow-sm);
@@ -138,7 +277,8 @@
   --font-sans: "Inter Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: "JetBrains Mono Variable", ui-monospace, "SFMono-Regular", Menlo, monospace;
 
-  /* Type scale: 12 / 13 / 14 / 16 / 20 / 24 / 32. UI body text is 14px (text-base). */
+  /* Type scale: 12 / 13 / 14 / 16 / 20 / 24 / 32. UI body text is 14px (text-base).
+     `--text-*: initial` clears Tailwind's own sizes, so only the ones below exist. */
   --text-*: initial;
   --text-xs: 12px;
   --text-xs--line-height: 16px;
@@ -154,22 +294,18 @@
   --text-2xl--line-height: 32px;
   --text-3xl: 32px;
   --text-3xl--line-height: 40px;
-  /* Display sizes are reserved for the public landing hero. */
-  --text-4xl: 44px;
-  --text-4xl--line-height: 48px;
+  /* The display size is reserved for the public landing hero. */
   --text-5xl: 60px;
   --text-5xl--line-height: 64px;
 
-  /* 8px for controls, 12px for cards. */
-  --radius-sm: 6px;
-  --radius-md: 8px;
-  --radius-lg: 12px;
-  --radius-xl: 16px;
+  /* 10px for controls, 14px for cards, 20px for sheets and hero panels. */
+  --radius-sm: 7px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 20px;
 
+  /* Starts fast and settles gently; used by every animation below. */
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
-  --duration-fast: 120ms;
-  --duration-base: 160ms;
-  --duration-slow: 200ms;
 
   --animate-pulse-dot: pulse-dot 2s var(--ease-out) infinite;
   --animate-shimmer: shimmer 1.6s linear infinite;
@@ -177,7 +313,6 @@
   --animate-pop-in: pop-in 160ms var(--ease-out);
   --animate-sheet-in-right: sheet-in-right 200ms var(--ease-out);
   --animate-sheet-in-bottom: sheet-in-bottom 200ms var(--ease-out);
-  --animate-slide-down: slide-down 200ms var(--ease-out);
 
   @keyframes pulse-dot {
     0% {
@@ -216,12 +351,6 @@
   @keyframes sheet-in-bottom {
     from {
       transform: translateY(24px);
-      opacity: 0;
-    }
-  }
-  @keyframes slide-down {
-    from {
-      transform: translateY(-4px);
       opacity: 0;
     }
   }

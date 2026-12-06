@@ -1,9 +1,13 @@
+// The registerDocument command: puts a document's fingerprint on the ledger.
 import { fail } from "../errors.ts";
 import type { LedgerDocument } from "../model.ts";
 import { HEX_DIGEST, matches, optionalString, requireRole, text } from "../validation.ts";
 import type { CommandContext, CommandResult } from "./context.ts";
 
-/** IPFS CIDv1 in base32, as Kubo prints it. */
+/**
+ * An IPFS CID (content identifier: the address IPFS derives from a file's hash), in the version 1
+ * base32 form Kubo, the usual IPFS server, prints.
+ */
 const CID_V1_BASE32 = /^b[a-z2-7]{20,120}$/;
 
 /**
@@ -11,30 +15,39 @@ const CID_V1_BASE32 = /^b[a-z2-7]{20,120}$/;
  * encrypted on IPFS, in which case the CID and the ciphertext digest are anchored too.
  */
 export async function registerDocument({
-  tx,
+  state,
   actor,
-  payload: p,
+  payload,
 }: CommandContext): Promise<CommandResult> {
   requireRole(actor, "manufacturer", "distributor", "pharmacy", "regulator");
-  fail(matches(p.digest, HEX_DIGEST), "INVALID_DIGEST", "Invalid document digest.");
+  fail(matches(payload.digest, HEX_DIGEST), "INVALID_DIGEST", "Invalid document digest.");
   const document: LedgerDocument = {
-    id: text(p.id, "Document ID"),
-    name: text(p.name, "Document name"),
-    digest: p.digest,
+    id: text(payload.id, "Document ID"),
+    name: text(payload.name, "Document name"),
+    digest: payload.digest,
     ownerOrgId: actor.orgId,
-    public: p.public === true,
-    mime: optionalString(p.mime, "MIME type") ?? "application/octet-stream",
+    public: payload.public === true,
+    mime: optionalString(payload.mime, "MIME type") ?? "application/octet-stream",
   };
-  if (p.storage === "ipfs") {
+  if (payload.storage === "ipfs") {
     fail(
-      matches(p.cid, CID_V1_BASE32) && matches(p.ciphertextDigest, HEX_DIGEST),
+      matches(payload.cid, CID_V1_BASE32) && matches(payload.ciphertextDigest, HEX_DIGEST),
       "INVALID_DOCUMENT_STORAGE",
       "IPFS CID and encrypted content digest are required.",
     );
     document.storage = "ipfs";
-    document.cid = p.cid;
-    document.ciphertextDigest = p.ciphertextDigest;
+    document.cid = payload.cid;
+    document.ciphertextDigest = payload.ciphertextDigest;
   }
-  tx.put(`document:${document.id}`, document);
+  // A document is registered once. Without this, anyone allowed to register documents could
+  // overwrite another organization's record (its digest, owner or public flag), since document ids
+  // appear in the public feed.
+  fail(
+    !(await state.get(`document:${document.id}`)),
+    "DOCUMENT_EXISTS",
+    "A document with this ID is already registered.",
+    409,
+  );
+  state.put(`document:${document.id}`, document);
   return { document };
 }

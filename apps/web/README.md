@@ -1,8 +1,9 @@
 # @lotus/web
 
 The LOTUS browser app: the public landing and pack verification pages, the staff console, the
-patient PWA and the guardian vault. React 19, TypeScript, Vite, Tailwind CSS 4, Radix primitives,
-TanStack Query and React Router.
+patient PWA (a progressive web app: a website that installs like a phone app and works offline)
+and the guardian vault. React 19, TypeScript, Vite, Tailwind CSS 4, Radix UI primitives
+(accessible, unstyled building blocks), TanStack Query and React Router.
 
 ## Run
 
@@ -27,10 +28,11 @@ The API serves `dist/` in production (`npm start` at the root).
 src/
   main.tsx              entry: providers + router, registers the service worker in production
   styles.css            Tailwind entry: fonts, tokens, base layer
-  design/               the design system ("Clinical precision")
-    tokens.css          color, type, radius and motion tokens, light + dark
+  design/               the design system, shared with the mobile design in /mobile
+    tokens.css          color, type, radius, motion and role tokens: light, dark, high contrast
     fonts.css           self-hosted Inter and JetBrains Mono (Latin subsets)
-    theme.tsx           ThemeProvider / useTheme (light | dark | system, persisted)
+    theme.tsx           ThemeProvider / useTheme (theme, high contrast, text size; persisted)
+    haptics.ts          the eight haptic patterns and the on/off setting
     components/         one component per file; import everything from "@/design"
   lib/
     api/                typed client, endpoint functions, TanStack Query hooks, response types
@@ -51,8 +53,9 @@ e2e/care-flow.ts        care, safety and administration journey (see below)
 e2e/support/            shared stacks, seeding and page helpers for those journeys
 ```
 
-`public/zk` links to the shipped proof artifacts; the browser loads `/zk/lotus_membership.wasm` and
-`/zk/lotus_final.zkey`, and the service worker precaches them with the app shell.
+`public/zk` links to the shipped proof artifacts (the compiled circuit and its proving key); the
+browser loads `/zk/lotus_membership.wasm` and `/zk/lotus_final.zkey`, and the service worker saves
+them on the device with the app shell, so proofs can be made offline.
 
 ## Design tokens
 
@@ -60,26 +63,26 @@ Tokens are CSS variables in `src/design/tokens.css`, defined on `:root` / `[data
 `[data-theme="dark"]`, and exposed to Tailwind through `@theme inline`. Use the utilities, never raw
 colors:
 
-| Group    | Utilities                                                                                                                                                 |
-| -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Surfaces | `bg-bg` (page), `bg-surface` (cards), `bg-surface-2/3` (fills, hover), `border-border`, `border-border-strong`                                            |
-| Text     | `text-fg`, `text-fg-muted`, `text-fg-subtle`                                                                                                              |
-| Accent   | `bg-accent`, `text-accent-fg`, `bg-accent-soft`, `text-accent-text`, `ring` / `ring-soft`                                                                 |
-| Semantic | `success`, `warning`, `danger` (`danger-solid` for filled buttons), `info`, each with `-soft` and `-text`                                                 |
-| Type     | `text-xs` 12 · `text-sm` 13 · `text-base` 14 (body) · `text-lg` 16 · `text-xl` 20 · `text-2xl` 24 · `text-3xl` 32 (`4xl`/`5xl` only for the landing hero) |
-| Radius   | `rounded-md` 8px for controls, `rounded-lg` 12px for cards                                                                                                |
-| Motion   | 120–200 ms `ease-out`; `animate-pulse-dot`, `animate-shimmer`, `animate-pop-in`, `animate-sheet-in-*`; all disabled under `prefers-reduced-motion`        |
+| Group    | Utilities                                                                                                                                           |
+| -------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Surfaces | `bg-bg` (page), `bg-surface` (cards), `bg-surface-2/3` (fills, hover), `border-border`, `border-border-strong`                                      |
+| Text     | `text-fg`, `text-fg-muted`, `text-fg-subtle`                                                                                                        |
+| Accent   | `bg-accent`, `text-accent-fg`, `bg-accent-soft`, `text-accent-text`, `ring` (plus the `--ring-soft` variable for focus halos)                       |
+| Semantic | `success`, `warning`, `danger` (`danger-solid` for filled buttons), `info`, each with `-soft` and `-text`                                           |
+| Type     | `text-xs` 12 · `text-sm` 13 · `text-base` 14 (body) · `text-lg` 16 · `text-xl` 20 · `text-2xl` 24 · `text-3xl` 32 (`5xl` only for the landing hero) |
+| Radius   | `rounded-md` 10px for controls, `rounded-lg` 14px for cards                                                                                         |
+| Motion   | 120–200 ms `ease-out`; `animate-pulse-dot`, `animate-shimmer`, `animate-pop-in`, `animate-sheet-in-*`; all disabled under `prefers-reduced-motion`  |
 
 Rules: 4px spacing grid; 1px hairline borders instead of heavy shadows; semantic color always
 paired with an icon or a word; quantities use `tabular-nums`; monospace only through `<Hash>` or for
 lot codes. Any subtree can be forced into a theme with `data-theme="dark"`.
 
 The theme is applied before first paint by `public/theme-init.js` (an external file because the
-API's CSP forbids inline scripts) and kept in sync by `ThemeProvider`.
+API's Content-Security-Policy forbids inline scripts) and kept in sync by `ThemeProvider`.
 
 ## Components
 
-The live catalogue is the **`/design`** route: every component in light, dark or side by side.
+The live catalog is the **`/design`** route: every component in light, dark or side by side.
 Everything is exported from `@/design`:
 
 Button, IconButton, Input, PasswordInput, Textarea, Select, Checkbox, Switch, Field, Card
@@ -102,10 +105,11 @@ shapes; `src/lib/api/queries.ts` wraps them in hooks (`useSession`, `useWorkspac
 `usePublicFeed`, `useVerify`, …). `runCommand` keeps a stable request id per (command, payload,
 session) until the outcome is known, so retrying after a timeout never records twice.
 
-`src/lib/ledger.tsx` reads `/api/ledger/status`, `/api/ledger/activity` and the SSE stream
-`/api/ledger/stream`. These routes are optional: on a 404 the hooks fall back to `/api/session`
-(mode and network, no block height) and the activity drawer explains that no feed is available.
-`<LedgerStreamProvider>` opens one stream per shell and merges events into the query cache.
+`src/lib/ledger.tsx` reads `/api/ledger/status`, `/api/ledger/activity` and the live stream
+`/api/ledger/stream` (server-sent events: one long-lived response the server keeps writing to).
+These routes are optional: on a 404 the hooks fall back to `/api/session` (mode and network, no
+block height) and the activity drawer explains that no feed is available. `<LedgerStreamProvider>`
+opens one stream per shell and merges events into the query cache.
 
 ## Routes
 
@@ -149,14 +153,15 @@ registry entry. Keep screens under ~400 lines; split tables, forms and dialogs i
 ## Visual review
 
 ```sh
-PORT=8790 LOTUS_DATA_DIR=$(mktemp -d) node scripts/start-local.mjs      # API
-LOTUS_API_ORIGIN=http://127.0.0.1:8790 npx vite --port 5180               # in apps/web
-node apps/web/e2e/screenshots.ts http://127.0.0.1:5180 apps/web/test-results/screens
+npm run demo                                                          # API and web app on port 8787
+LOTUS_STAFF_EMAIL=northside@lotus.test LOTUS_STAFF_PASSWORD=Lotus-demo-passphrase-2026 \
+  node apps/web/e2e/screenshots.ts http://127.0.0.1:8787 apps/web/test-results/screens
 ```
 
-The script signs in as `pharmacy@lotus.test` (override with `LOTUS_STAFF_EMAIL` /
-`LOTUS_STAFF_PASSWORD`), captures each key screen at 1440px and 390px in light and dark, and fails
-on console errors or horizontal scrolling at 360px. `test-results/` is git-ignored.
+Run both from the repository root, the second in another terminal once the demo prints its accounts.
+Without the two variables the script signs in as `pharmacy@lotus.test`. It captures each key screen
+at 1440px and 390px in light and dark, and fails on console errors or horizontal scrolling at 360px.
+`test-results/` is git-ignored.
 
 ## Care journey
 

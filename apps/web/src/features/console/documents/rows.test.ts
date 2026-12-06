@@ -1,3 +1,4 @@
+// Tests for `documentRows`: which lot certificates each role sees on the Documents screen.
 import { describe, expect, it } from "vitest";
 import type { Lot, Stock, Workspace } from "@/lib/api/types";
 import { documentRows } from "./rows";

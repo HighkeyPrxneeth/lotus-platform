@@ -1,3 +1,5 @@
+// Tests for on-device recall matching: finding this patient's fills, when a proof can be sent, and
+// which recalls affect the patient.
 import { commitmentAt } from "@lotus/zk";
 import { describe, expect, it } from "vitest";
 import type { PublicFeed, PublicLot, PublicRecall } from "@/lib/api/types";

@@ -1,3 +1,5 @@
+// "Shipments" for manufacturers: shipments this organization sent to distributors, and the
+// "New shipment" sheet that moves available units into transit to one.
 import { Truck, Package } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router";
@@ -14,12 +16,13 @@ export default function ShipmentsSection() {
   const [creating, setCreating] = useState(false);
   const lots = workspace ? shippableLots(workspace) : [];
   const recipients = workspace ? stockRecipients(workspace, "distributor") : [];
-  const outgoing =
+  // Returns are listed on the Returns screen, so only forward shipments appear here.
+  const outgoingShipments =
     workspace?.shipments.filter(
-      (s) => s.fromOrgId === workspace.user.orgId && s.kind === "shipment",
+      (shipment) => shipment.fromOrgId === workspace.user.orgId && shipment.kind === "shipment",
     ) ?? [];
 
-  const create = (
+  const newShipmentButton = (
     <Button
       leadingIcon={<Truck aria-hidden />}
       disabled={!lots.length}
@@ -31,10 +34,14 @@ export default function ShipmentsSection() {
 
   return (
     <>
-      <PageHeader title={section?.title} description={section?.description} actions={create} />
+      <PageHeader
+        title={section?.title}
+        description={section?.description}
+        actions={newShipmentButton}
+      />
       <ShipmentList
         workspace={workspace}
-        shipments={outgoing}
+        shipments={outgoingShipments}
         loading={isPending}
         counterparty="to"
         caption="Outbound shipments"
@@ -44,7 +51,7 @@ export default function ShipmentsSection() {
               icon={<Truck aria-hidden />}
               title="No shipments yet"
               description="Send available stock to an approved distributor. It stays in transit until they accept it."
-              action={create}
+              action={newShipmentButton}
             />
           ) : (
             <EmptyState

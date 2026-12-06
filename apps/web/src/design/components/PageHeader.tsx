@@ -1,3 +1,4 @@
+// The heading block at the top of every screen.
 import type { ReactNode } from "react";
 import { cn } from "../cn";
 
@@ -21,7 +22,9 @@ export function PageHeader({ title, description, eyebrow, actions, className }: 
     >
       <div className="min-w-0">
         {eyebrow && <div className="mb-1.5 text-sm font-medium text-fg-subtle">{eyebrow}</div>}
-        <h1 className="text-2xl font-semibold tracking-tight text-fg">{title}</h1>
+        <h1 className="text-[28px] leading-[34px] font-bold tracking-[-0.025em] text-fg sm:text-3xl">
+          {title}
+        </h1>
         {description && <p className="mt-1.5 max-w-2xl text-base text-fg-muted">{description}</p>}
       </div>
       {actions && <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>}

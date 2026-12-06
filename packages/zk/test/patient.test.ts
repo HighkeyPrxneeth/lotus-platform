@@ -1,3 +1,4 @@
+// Patient secrets, commitments, nullifiers, recall matching and permit credentials.
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { keccak256 } from "ethers";
@@ -34,6 +35,14 @@ test("nullifiers are one per patient per topic", () => {
 test("random field elements stay below the field order", () => {
   for (let i = 0; i < 50; i++) assert.ok(randomFieldElement() < SNARK_SCALAR_FIELD);
   assert.equal(toHex32(255n), "0x" + "0".repeat(62) + "ff");
+});
+
+test("random field elements cover the whole field, not only values below 2^248", () => {
+  // About 98% of the field lies at or above 2^248, so 300 draws all below it would be a fluke
+  // with odds far below 1 in 10^500.
+  const draws = Array.from({ length: 300 }, () => randomFieldElement());
+  assert.ok(draws.some((value) => value >= 2n ** 248n));
+  assert.ok(draws.every((value) => value >= 0n && value < SNARK_SCALAR_FIELD));
 });
 
 test("matchRecalls finds only the patient's recalled dispenses", () => {

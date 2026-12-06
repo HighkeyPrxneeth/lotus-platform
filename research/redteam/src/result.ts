@@ -1,3 +1,5 @@
+// The shape every attack simulation returns; run.ts writes these to results.json and REPORT.md.
+
 /**
  * How an attack ended:
  * - resisted: the attack fails outright

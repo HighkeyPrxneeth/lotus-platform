@@ -1,3 +1,6 @@
+// Tests for importing recall notices from outside sources: an ambiguous notice stays unresolved,
+// a draft recall is offered only for an exact match (and nothing is issued automatically), and
+// text that isn't a list of notices is rejected before any API call.
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";

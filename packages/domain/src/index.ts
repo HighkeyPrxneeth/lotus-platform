@@ -1,3 +1,6 @@
+// Public entry point of @lotus/domain: the command engine, the read projections (snapshot and
+// public feed) and the entity types the API, the chaincode and the research tools import.
+
 export { execute } from "./execute.ts";
 export { ANONYMITY_FLOOR, COMMANDS } from "./commands/index.ts";
 export type {
@@ -26,4 +29,5 @@ export {
   type Snapshot,
 } from "./projections.ts";
 export { SEGMENT_CAPACITY } from "./segments.ts";
+export { prefixUpperBound } from "./keys.ts";
 export * from "./model.ts";

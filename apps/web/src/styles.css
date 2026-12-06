@@ -1,7 +1,13 @@
+/*
+ * The one stylesheet the app loads. It pulls in Tailwind, the self-hosted fonts and the design
+ * tokens (colors, sizes and radii), then sets a few page-wide base styles.
+ */
 @import "tailwindcss";
 @import "./design/fonts.css";
 @import "./design/tokens.css";
 
+/* Tailwind's `dark:` prefix follows the theme the app picked (data-theme on <html>), not only the
+   operating system setting, so a person can choose light or dark in Settings. */
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 @layer base {
@@ -36,8 +42,8 @@
   h2,
   h3,
   h4 {
-    letter-spacing: -0.012em;
-    font-weight: 600;
+    letter-spacing: -0.015em;
+    font-weight: 650;
   }
   code,
   kbd,
@@ -49,12 +55,14 @@
   [role="button"]:not([aria-disabled="true"]) {
     cursor: pointer;
   }
-  /* Quantities line up in tables and stats. */
-  .tabular {
-    font-variant-numeric: tabular-nums;
+  /* Larger text, set in Settings: the reading areas scale, the chrome around them stays put. */
+  [data-text="large"] #main,
+  [data-text="large"] #console-main {
+    zoom: 1.15;
   }
 }
 
+/* People who ask their system for less motion get near-instant animations and transitions. */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

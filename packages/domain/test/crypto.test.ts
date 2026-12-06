@@ -1,3 +1,4 @@
+// Canonical JSON and the topic and signal hashes that proofs and the ledger must agree on.
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { canonical, FIELD, signal, topic } from "../src/crypto.ts";

@@ -1,3 +1,5 @@
+// The pack QR code in a lot's detail sheet, with a button to print it as a label. The code links
+// to the public verification page for this product and lot.
 import { Printer, ExternalLink } from "lucide-react";
 import { createPortal } from "react-dom";
 import { Button, Callout, QRCode, buttonClasses } from "@/design";
@@ -6,6 +8,10 @@ import { formatDate } from "@/lib/format";
 import { packLink } from "@/lib/console/pack-code";
 import "./print.css";
 
+/**
+ * The printed label. Text and spacing are in millimeters and points so it prints at the same size
+ * anywhere; the QR code is sized in pixels.
+ */
 function LabelBody({ lot, link }: { lot: Lot; link: string }) {
   return (
     <div className="mx-auto w-[100mm] rounded border border-black p-[5mm] text-black">
@@ -60,6 +66,8 @@ export function PackLabel({ lot }: { lot: Lot }) {
       <Callout tone="neutral">
         The code identifies a registered lot. On its own it can’t prove a physical pack is genuine.
       </Callout>
+      {/* A print-only copy of the label, placed directly under <body> so print.css can hide
+          everything else on the page while printing. */}
       {createPortal(
         <div data-print-label className="hidden print:block">
           <LabelBody lot={lot} link={link} />

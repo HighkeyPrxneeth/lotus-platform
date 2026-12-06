@@ -1,3 +1,4 @@
+// A small key cap for showing keyboard keys, such as the Esc hint in the command palette.
 import type { HTMLAttributes } from "react";
 import { cn } from "../cn";
 

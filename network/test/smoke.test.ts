@@ -1,6 +1,13 @@
 // End-to-end checks against a running network (`npm run network:up`); skipped when it is down.
 // Business scenarios run on the lotus-smoke channel, so the operational ledger stays empty for
 // the API's first-run setup. Only read-only queries touch lotus-operations.
+//
+// Words used below: a transaction is "submitted" when it changes the ledger and "evaluated" when
+// it only reads. Fills first wait as pending records; the relay's `seal` adds them to the lot's
+// Merkle tree (a hash tree whose root summarizes every fill), and a patient proves membership in
+// that tree with a Groth16 zero-knowledge proof. The proof's nullifier, a one-time tag, lets the
+// ledger refuse the same answer twice. The anonymity floor is the fewest fills a lot's tree must
+// hold before it accepts a proof, so an answer cannot point to one of only a few patients.
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
@@ -61,8 +68,11 @@ describe("LOTUS Fabric network", { skip }, () => {
   let operator: ActorRef;
   let operatorSmoke: Contract;
 
-  /** Submits Execute; permit secrets travel as transient data exactly as apps/api sends them. */
-  async function run(contract: Contract, command: string, payload: Record<string, unknown>) {
+  /**
+   * Submits Execute. Permit secrets travel as transient data, exactly as apps/api sends them:
+   * transient data reaches the chaincode but is never written to the ledger.
+   */
+  async function execute(contract: Contract, command: string, payload: Record<string, unknown>) {
     const { permitSecret, ...publicPayload } = payload;
     const credentials = permitSecret ? { credential: permitSecret } : {};
     return decode(
@@ -73,6 +83,7 @@ describe("LOTUS Fabric network", { skip }, () => {
     );
   }
 
+  // Registers the smoke staff once per channel; later runs find them in the snapshot.
   before(async () => {
     ({ gateway: config, firefly } = readConfigs());
     operator = config.publicReader;
@@ -86,14 +97,14 @@ describe("LOTUS Fabric network", { skip }, () => {
       const identity = config.identityPool.find((i) => i.certificate.includes(`/${certificate}/`))!;
       let actor = existing.find((a) => a.id === `smoke-${role}`);
       if (!actor) {
-        const { organization } = await run(operatorSmoke, "createOrganization", {
+        const { organization } = await execute(operatorSmoke, "createOrganization", {
           name: `Smoke test ${role}`,
           type: role,
           region: 1,
           facility: "Smoke test facility",
         });
         actor = { id: `smoke-${role}`, role, orgId: organization.id };
-        await run(operatorSmoke, "registerActor", { ...actor, name: `Smoke ${role}` });
+        await execute(operatorSmoke, "registerActor", { ...actor, name: `Smoke ${role}` });
         await operatorSmoke.submitTransaction(
           "EnrollIdentity",
           identity.mspId,
@@ -149,38 +160,41 @@ describe("LOTUS Fabric network", { skip }, () => {
 
   it("runs custody, permits, dispense, recall and an anonymous proof through the Fabric Gateway", async () => {
     const { manufacturer, distributor, pharmacy, prescriber, regulator } = staff;
-    const { lot } = await run(manufacturer.contract, "registerLot", {
+    const { lot } = await execute(manufacturer.contract, "registerLot", {
       name: "Smoke test medicine",
       code: "SMOKE-1",
       lotNumber: randomUUID(),
       quantity: "100",
       expiry: now() + DAY,
     });
-    const outbound = await run(manufacturer.contract, "ship", {
+    const outbound = await execute(manufacturer.contract, "ship", {
       lotId: lot.id,
       toOrgId: distributor.actor.orgId,
       quantity: "80",
     });
-    await run(distributor.contract, "receive", {
+    await execute(distributor.contract, "receive", {
       shipmentId: outbound.shipment.id,
       action: "accept",
     });
-    const delivery = await run(distributor.contract, "ship", {
+    const delivery = await execute(distributor.contract, "ship", {
       lotId: lot.id,
       toOrgId: pharmacy.actor.orgId,
       quantity: "60",
     });
-    await run(pharmacy.contract, "receive", { shipmentId: delivery.shipment.id, action: "accept" });
+    await execute(pharmacy.contract, "receive", {
+      shipmentId: delivery.shipment.id,
+      action: "accept",
+    });
 
     const credential = newPermit();
-    const { permit } = await run(prescriber.contract, "issuePermit", {
+    const { permit } = await execute(prescriber.contract, "issuePermit", {
       code: lot.code,
       quantity: "30",
       expiry: now() + 3600,
       holderCommit: credential.holderCommit,
     });
     const patient = newPatientSecret();
-    await run(pharmacy.contract, "dispense", {
+    await execute(pharmacy.contract, "dispense", {
       lotId: lot.id,
       permitId: permit.id,
       permitSecret: credential.permitSecret,
@@ -196,20 +210,22 @@ describe("LOTUS Fabric network", { skip }, () => {
       SMOKE_CHANNEL,
       config.chaincode,
     );
+    /** Another patient's fill on the same permit, to grow the lot's tree. */
     const fillAsStranger = () =>
-      run(pharmacy.contract, "dispense", {
+      execute(pharmacy.contract, "dispense", {
         lotId: lot.id,
         permitId: permit.id,
         permitSecret: credential.permitSecret,
         quantity: "1",
         commitment: commitmentAt(newPatientSecret(), 0).toString(),
       });
+    /** Seals the lot's pending fills, as the API's sealer does, and returns its leaves in order. */
     const seal = async () => {
       const pending = decode(await operatorSmoke.evaluateTransaction("PendingFills"));
       const commitments = pending
         .filter((leaf: { lotId: string }) => leaf.lotId === lot.id)
         .map((leaf: { commitment: string }) => leaf.commitment);
-      await run(relay, "seal", { lotId: lot.id, commitments });
+      await execute(relay, "seal", { lotId: lot.id, commitments });
       const { leaves } = decode(await operatorSmoke.evaluateTransaction("PublicFeed"));
       return (leaves as { lotId: string; commitment: string; leafIndex: number }[])
         .filter((leaf) => leaf.lotId === lot.id)
@@ -217,14 +233,16 @@ describe("LOTUS Fabric network", { skip }, () => {
         .map((leaf) => leaf.commitment);
     };
 
+    // Four fills are one short of the floor of five, so a report is refused before its (empty)
+    // proof is even looked at.
     for (let fill = 0; fill < 3; fill++) await fillAsStranger();
-    const small = await seal();
-    assert.equal(small.length, 4);
+    const belowFloor = await seal();
+    assert.equal(belowFloor.length, 4);
     await assert.rejects(
-      run(relay, "report", {
+      execute(relay, "report", {
         lotId: lot.id,
         segment: 0,
-        root: new LotMerkleTree(small).root.toString(),
+        root: new LotMerkleTree(belowFloor).root.toString(),
         severity: 2,
         nullifierHash: "7",
         reportDigest: "a".repeat(64),
@@ -235,14 +253,14 @@ describe("LOTUS Fabric network", { skip }, () => {
     );
     await fillAsStranger();
 
-    const { recall } = await run(regulator.contract, "recall", {
+    const { recall } = await execute(regulator.contract, "recall", {
       lotId: lot.id,
       classification: 2,
       reason: "Smoke test",
       instructions: "Consult the pharmacy notice.",
     });
     await assert.rejects(
-      run(pharmacy.contract, "dispense", {
+      execute(pharmacy.contract, "dispense", {
         lotId: lot.id,
         permitId: permit.id,
         permitSecret: credential.permitSecret,
@@ -277,9 +295,9 @@ describe("LOTUS Fabric network", { skip }, () => {
       nullifierHash: proved.nullifierHash.toString(),
       proof: proved.proof,
     };
-    await run(relay, "acknowledge", acknowledgement);
+    await execute(relay, "acknowledge", acknowledgement);
     await assert.rejects(
-      run(relay, "acknowledge", acknowledgement),
+      execute(relay, "acknowledge", acknowledgement),
       domainError("ALREADY_SUBMITTED"),
     );
     const regulatorView = decode(await regulator.contract.evaluateTransaction("Snapshot"));

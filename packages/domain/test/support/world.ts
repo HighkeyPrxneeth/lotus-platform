@@ -1,3 +1,4 @@
+// A test ledger with ready-made organizations, lots and permits, driven only through `execute`.
 import { commitmentAt, newPatientSecret, newPermit } from "@lotus/zk";
 import { loadVerificationKey } from "@lotus/zk/artifacts";
 import {
@@ -33,7 +34,7 @@ export interface Member {
   actor: ActorIdentity;
 }
 
-export interface IssuedPermit {
+interface IssuedPermit {
   permit: Permit;
   permitSecret: string;
 }

@@ -1,3 +1,4 @@
+// Tests for reading the codes a pharmacist scans at the counter, and batch failure messages.
 import { describe, expect, it } from "vitest";
 import { CodeError, batchFailure, parsePatientCode, parsePermitCredential } from "./counter-code";
 

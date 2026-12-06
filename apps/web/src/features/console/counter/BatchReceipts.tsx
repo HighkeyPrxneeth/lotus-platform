@@ -1,8 +1,10 @@
+// Shown at the pharmacy counter after a batch commits: one signed receipt at a time, with arrows
+// to page through them so each patient scans their own, and a download of them all.
 import { ChevronLeft, ChevronRight, Download, UserRoundCheck } from "lucide-react";
 import { useState } from "react";
 import { Button, Card, CardBody, CardHeader } from "@/design";
 import type { SignedReceipt, Workspace } from "@/lib/api/types";
-import { saveBlob } from "@/lib/console/documents";
+import { saveBlob } from "@/lib/download";
 import { lotById } from "@/lib/console/supply";
 import { ReceiptView } from "./ReceiptView";
 
@@ -17,6 +19,11 @@ export function BatchReceipts({
 }) {
   const [index, setIndex] = useState(0);
   const receipt = receipts[index]!;
+  const downloadAll = () =>
+    saveBlob(
+      new Blob([JSON.stringify(receipts, null, 2)], { type: "application/json" }),
+      "lotus-batch-receipts.json",
+    );
   return (
     <Card tone="success">
       <CardHeader
@@ -27,12 +34,7 @@ export function BatchReceipts({
             size="sm"
             variant="secondary"
             leadingIcon={<Download aria-hidden />}
-            onClick={() =>
-              saveBlob(
-                new Blob([JSON.stringify(receipts, null, 2)], { type: "application/json" }),
-                "lotus-batch-receipts.json",
-              )
-            }
+            onClick={downloadAll}
           >
             Download all
           </Button>

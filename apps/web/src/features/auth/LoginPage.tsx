@@ -1,3 +1,5 @@
+// Staff sign-in. A fresh install goes to first-run setup instead, and someone already signed in
+// goes straight to the console page they asked for.
 import { useState, type FormEvent } from "react";
 import { Link, Navigate, useNavigate, useSearchParams } from "react-router";
 import { Button, Callout, Field, Input, PasswordInput, Skeleton } from "@/design";
@@ -10,26 +12,27 @@ export default function LoginPage() {
   const session = useSession();
   const login = useLogin();
   const navigate = useNavigate();
-  const [params] = useSearchParams();
+  const [searchParams] = useSearchParams();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [errors, setErrors] = useState<FieldErrors<"email" | "password">>({});
-  const next = safeNext(params.get("next"));
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors<"email" | "password">>({});
+  // Where to go after signing in: the console page that sent the person here, if any.
+  const destination = safeNext(searchParams.get("next"));
 
   if (session.data?.setupRequired) return <Navigate to="/setup" replace />;
-  if (session.data?.user) return <Navigate to={next} replace />;
+  if (session.data?.user) return <Navigate to={destination} replace />;
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    const found = {
+    const newErrors = {
       email: emailError(email),
       password: password ? undefined : "Enter your password.",
     };
-    setErrors(found);
-    if (hasErrors(found)) return;
+    setFieldErrors(newErrors);
+    if (hasErrors(newErrors)) return;
     login.mutate(
       { email: email.trim(), password },
-      { onSuccess: () => navigate(next, { replace: true }) },
+      { onSuccess: () => navigate(destination, { replace: true }) },
     );
   };
 
@@ -60,7 +63,7 @@ export default function LoginPage() {
       ) : (
         <form noValidate onSubmit={submit} className="grid gap-4">
           {login.isError && <Callout tone="danger">{errorMessage(login.error)}</Callout>}
-          <Field label="Email" error={errors.email}>
+          <Field label="Email" error={fieldErrors.email}>
             <Input
               name="email"
               type="email"
@@ -72,7 +75,7 @@ export default function LoginPage() {
               onChange={(event) => setEmail(event.target.value)}
             />
           </Field>
-          <Field label="Password" error={errors.password}>
+          <Field label="Password" error={fieldErrors.password}>
             <PasswordInput
               name="password"
               autoComplete="current-password"

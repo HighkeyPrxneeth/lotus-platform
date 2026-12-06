@@ -1,3 +1,6 @@
+// Recall notice imports for the safety authority: fetch current notices from openFDA (the
+// US Food and Drug Administration's public data service), match each to lots on the
+// ledger, and keep a record of every import.
 import { randomUUID } from "node:crypto";
 import { Router } from "express";
 import { DomainError } from "@lotus/domain";
@@ -31,6 +34,8 @@ export function importRoutes({ db, ledger }: AppContext): Router {
       if (!Array.isArray(input) || input.length > MAX_IMPORT_EVENTS)
         throw new DomainError("INVALID_IMPORT", "Import up to 100 source notices.");
       const { lots } = await ledger.snapshot(user);
+      // A notice either names lots exactly ("exact-candidates") or matches none ("unresolved").
+      // The digest records exactly which notice text the match was made from.
       const items = input.map((event) => {
         const lotIds = exactLots(lots, event).map((lot) => lot.id);
         return {

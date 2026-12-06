@@ -1,8 +1,12 @@
+// One row of a role's to-do list on the overview page, shared by the role panels.
 import { ArrowRight } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 
-/** One line of a to-do list: what is waiting, how much of it, and a link to deal with it. */
+/**
+ * One line of a to-do list in the Overview panels: what is waiting, how much of it, and a link to
+ * deal with it.
+ */
 export function TaskRow({
   to,
   title,

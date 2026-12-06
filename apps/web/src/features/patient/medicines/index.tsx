@@ -1,3 +1,6 @@
+// The Medicines tab: every medicine this patient received (found in the public feed), each with
+// its receipt status and actions, and the saved prescriptions below. The "Add" sheet opens from
+// here, also straight from a private prescription link. Text is translated.
 import { CircleAlert, FileText, Pill, Plus, QrCode, ReceiptText } from "lucide-react";
 import { useState } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
@@ -16,19 +19,24 @@ export default function MedicinesScreen() {
   const t = useT();
   const wallet = useWallet();
   const { medicines } = useRecallCheck();
-  const [params, setParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const { hash, pathname } = useLocation();
   const navigate = useNavigate();
-  const linked = hash.startsWith("#permit=") ? hash : null;
-  const [adding, setAdding] = useState(params.has("add") || linked !== null);
-  const [reporting, setReporting] = useState<Medicine | null>(null);
+  const permitLink = hash.startsWith("#permit=") ? hash : null;
+  // Opens at once for ?add=1 (links from other tabs) or a prescription link.
+  const [importOpen, setImportOpen] = useState(searchParams.has("add") || permitLink !== null);
+  const [reportingMedicine, setReportingMedicine] = useState<Medicine | null>(null);
 
-  const setOpen = (open: boolean) => {
-    setAdding(open);
+  /**
+   * Opens or closes the add-prescription sheet. Closing it also clears the link that opened it
+   * (`#permit=` or `?add=1`) from the address bar.
+   */
+  const openOrCloseImport = (open: boolean) => {
+    setImportOpen(open);
     if (open) return;
     // The fragment holds the permit secret, so it leaves the address bar and history once used.
-    if (linked) void navigate(pathname, { replace: true });
-    else if (params.has("add")) setParams({}, { replace: true });
+    if (permitLink) void navigate(pathname, { replace: true });
+    else if (searchParams.has("add")) setSearchParams({}, { replace: true });
   };
 
   return (
@@ -37,7 +45,7 @@ export default function MedicinesScreen() {
         title={t("medicinesTitle")}
         body={t("medicinesBody")}
         action={
-          <Button onClick={() => setOpen(true)} leadingIcon={<Plus aria-hidden />}>
+          <Button onClick={() => openOrCloseImport(true)} leadingIcon={<Plus aria-hidden />}>
             {t("add")}
           </Button>
         }
@@ -48,8 +56,8 @@ export default function MedicinesScreen() {
             <MedicineCard
               key={medicine.record.commitment}
               medicine={medicine}
-              onAddReceipt={() => setOpen(true)}
-              onReport={() => setReporting(medicine)}
+              onAddReceipt={() => openOrCloseImport(true)}
+              onReport={() => setReportingMedicine(medicine)}
             />
           ))}
         </section>
@@ -73,12 +81,13 @@ export default function MedicinesScreen() {
           />
         )}
       </RowGroup>
-      <ImportSheet open={adding} onOpenChange={setOpen} linked={linked} />
-      <ReportSheet medicine={reporting} onClose={() => setReporting(null)} />
+      <ImportSheet open={importOpen} onOpenChange={openOrCloseImport} linked={permitLink} />
+      <ReportSheet medicine={reportingMedicine} onClose={() => setReportingMedicine(null)} />
     </>
   );
 }
 
+/** One received medicine: name, lot, receipt status, and buttons for what can be done next. */
 function MedicineCard({
   medicine: { lot, receipt, recall, record },
   onAddReceipt,
@@ -150,6 +159,7 @@ function MedicineCard({
   );
 }
 
+/** A saved prescription; a valid one links to the Code tab to show its counter code. */
 function PermitRow({ permit }: { permit: VaultPermit }) {
   const t = useT();
   const { language } = useVault();

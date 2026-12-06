@@ -1,3 +1,4 @@
+// The lot Merkle tree: roots, paths, and lone nodes carried up unchanged.
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { poseidon2 } from "poseidon-lite";
@@ -44,4 +45,14 @@ test("inserting leaves matches building from the full list", () => {
   const incremental = new LotMerkleTree();
   for (const leaf of ["10", "20", "30", "40", "50"]) incremental.insert(leaf);
   assert.equal(incremental.root, new LotMerkleTree([10n, 20n, 30n, 40n, 50n]).root);
+});
+
+test("a path deeper than the circuit's MAX_DEPTH is refused instead of padded wrongly", () => {
+  // A 17-level tree where leaf 0 has a sibling at every level. Hashing 2^16 + 1 real leaves would
+  // take seconds, and path() reads only the layers, so they are written directly.
+  const tree = new LotMerkleTree();
+  tree.layers = Array.from({ length: MAX_DEPTH + 2 }, (_, level) =>
+    level === MAX_DEPTH + 1 ? [1n] : [1n, 2n],
+  );
+  assert.throws(() => tree.path(0), /deeper than the proof circuit supports/);
 });

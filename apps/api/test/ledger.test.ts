@@ -1,3 +1,5 @@
+// Tests for the public ledger views: status, the activity feed (its fields, order and
+// survival across a restart), the live stream, and turning Fabric events into activity.
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -11,6 +13,7 @@ import { ActivityLog, toActivityItem } from "../src/services/activity.ts";
 import { client, inOneDay, staffWorkspace, startService } from "./support/harness.ts";
 import { openStream } from "./support/sse.ts";
 
+/** The fields every activity item has (orgName is added only for some commands). */
 const ITEM_FIELDS = ["actorRole", "at", "block", "command", "status", "txId"];
 
 test("ledger status reports the local mode and journal height without secrets", async (t) => {
@@ -121,9 +124,13 @@ test("ledger stream sends status, live activity and heartbeats, and releases clo
   const stream = await openStream(`${base}/api/ledger/stream`);
   assert.equal(stream.response.headers.get("content-type"), "text/event-stream; charset=utf-8");
   assert.equal(stream.response.headers.get("cache-control"), "no-store");
-  const initial = await stream.next((e) => e.event === "status");
+  const initial = await stream.next((event) => event.event === "status");
   assert.equal(JSON.parse(initial.data!).height, height);
-  assert.ok(await stream.next((e) => e.event === "comment" && e.comment!.startsWith("heartbeat")));
+  assert.ok(
+    await stream.next(
+      (event) => event.event === "comment" && event.comment!.startsWith("heartbeat"),
+    ),
+  );
 
   await staff.Manufacturer.command("registerLot", {
     name: "Streamed medicine",
@@ -133,13 +140,13 @@ test("ledger stream sends status, live activity and heartbeats, and releases clo
     quantity: "10",
     expiry: inOneDay(),
   });
-  const activity = await stream.next((e) => e.event === "activity");
+  const activity = await stream.next((event) => event.event === "activity");
   const item = JSON.parse(activity.data!);
   assert.equal(item.command, "registerLot");
   assert.equal(item.block, height + 1);
   assert.equal(activity.id, String(height + 1));
   assert.deepEqual(Object.keys(item).sort(), [...ITEM_FIELDS, "orgName"].sort());
-  const updated = await stream.next((e) => e.event === "status");
+  const updated = await stream.next((event) => event.event === "status");
   assert.equal(JSON.parse(updated.data!).height, height + 1);
 
   assert.equal(service.stream.size, 1);
@@ -151,7 +158,7 @@ test("ledger stream sends status, live activity and heartbeats, and releases clo
     "Last-Event-ID": String(height),
   });
   t.after(() => resumed.close());
-  const replayed = await resumed.next((e) => e.event === "activity");
+  const replayed = await resumed.next((event) => event.event === "activity");
   assert.equal(JSON.parse(replayed.data!).block, height + 1);
 });
 

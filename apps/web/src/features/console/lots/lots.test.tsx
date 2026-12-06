@@ -1,8 +1,10 @@
+// Tests for registering a lot: inline validation, duplicate detection, storing and checking the
+// certificate before the lot is registered, and keeping the form open when the ledger refuses.
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import type { User, Workspace } from "@/lib/api/types";
-import { sha256Hex } from "@/lib/console/documents";
+import { sha256Hex } from "@/lib/encoding";
 import { lotFixture, session, stockFixture, workspaceFor } from "@/test/fixtures";
 import { renderWithApp, stubFetch } from "@/test/render";
 import LotsSection from "./index";

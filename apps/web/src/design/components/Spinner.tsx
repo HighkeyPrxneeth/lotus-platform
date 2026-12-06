@@ -1,3 +1,4 @@
+// A small spinning circle for buttons and actions that are working.
 import { cn } from "../cn";
 
 /** Inline progress for buttons and actions. Content areas use <Skeleton> instead. */

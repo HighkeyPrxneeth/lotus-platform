@@ -24,8 +24,8 @@ OUT = ROOT / "data" / "out"
 FIG = REPO / "docs" / "figures"
 REDTEAM = REPO / "test-results" / "redteam" / "results.json"
 
-# One colour per method in every figure; categorical slots 1-3 are distinguishable all-pairs,
-# including under colour-vision deficiency. Text never takes a series colour.
+# One color per method in every figure; categorical slots 1-3 are distinguishable all-pairs,
+# including under color-vision deficiency. Text never takes a series color.
 SURFACE, INK, INK_MUTED, GRID = "#fcfcfb", "#0b0b0b", "#52514e", "#e4e3df"
 METHODS = {
     "lotus": ("LOTUS", "#2a78d6"),
@@ -75,12 +75,13 @@ plt.rcParams.update({
 
 
 def read_csv(name: str) -> list[dict]:
+    """Rows of a CSV in data/out/, as dicts of strings."""
     with open(OUT / name) as f:
         return list(csv.DictReader(f))
 
 
 def spread(positions: list[float], gap: float) -> list[float]:
-    """Nudges label positions apart so neighbouring labels never overlap, preserving order."""
+    """Nudges label positions apart so neighboring labels never overlap, preserving order."""
     order = sorted(range(len(positions)), key=lambda i: positions[i])
     placed = list(positions)
     for previous, current in zip(order, order[1:]):
@@ -105,6 +106,7 @@ def end_labels(ax, ends: dict[str, tuple[float, float]], gap: float) -> None:
 
 
 def fig_accuracy() -> Path:
+    """Precision and sensitivity against the share of lost phones, at 1% misrecorded lots."""
     rows = [r for r in read_csv("eval.csv") if float(r["misrecord"]) == 0.01]
     fig, axes = plt.subplots(1, 2, figsize=(11, 4.6))
     # Sensitivity differences are a few points near the top, so that panel zooms in; precision
@@ -152,6 +154,7 @@ def fig_accuracy() -> Path:
 
 
 def fig_timing() -> Path:
+    """Bars of red-team A2: share of dispenses pinned down, by pharmacy traffic and batching."""
     results = json.loads(REDTEAM.read_text())
     rows = next(r for r in results if r["id"] == "A2")["metrics"]["rows"]
     batches = sorted({r["batchSeconds"] for r in rows})

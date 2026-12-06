@@ -1,3 +1,5 @@
+// The "Start here" cards on the landing page: one link each to the staff console, the patient app
+// and the public pack check.
 import { ArrowUpRight, Building2, ScanLine, Smartphone } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link } from "react-router";

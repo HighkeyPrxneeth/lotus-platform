@@ -1,8 +1,30 @@
+// Pop-up notifications in the corner of the screen, built on the Sonner library.
 import { CircleAlert, CircleCheck, Info, TriangleAlert } from "lucide-react";
-import { Toaster as Sonner, toast } from "sonner";
+import { Toaster as Sonner, toast as sonner } from "sonner";
+import { haptic } from "../haptics";
 import { useTheme } from "../theme";
 
-export { toast };
+type Toast = typeof sonner;
+
+/**
+ * Sonner's toast, with the matching haptic on success, warning and error. Object.assign starts from
+ * a plain function that calls sonner, copies all of sonner's helpers onto it (info, promise,
+ * dismiss and the rest), then replaces success, warning and error with versions that vibrate first.
+ */
+export const toast: Toast = Object.assign((...args: Parameters<Toast>) => sonner(...args), sonner, {
+  success: ((...args) => {
+    haptic("success");
+    return sonner.success(...args);
+  }) as Toast["success"],
+  warning: ((...args) => {
+    haptic("warning");
+    return sonner.warning(...args);
+  }) as Toast["warning"],
+  error: ((...args) => {
+    haptic("error");
+    return sonner.error(...args);
+  }) as Toast["error"],
+});
 
 /**
  * Transient confirmations and failures. Report success only after the ledger has committed;
@@ -25,7 +47,7 @@ export function Toaster() {
         unstyled: true,
         classNames: {
           toast:
-            "flex w-[calc(100vw-32px)] sm:w-[356px] items-start gap-2.5 rounded-lg border border-border bg-surface p-3 text-base text-fg shadow-popover font-sans",
+            "flex w-[calc(100vw-32px)] sm:w-[356px] items-start gap-2.5 rounded-xl border border-border bg-surface p-3.5 text-base text-fg shadow-popover font-sans",
           title: "font-medium",
           description: "mt-0.5 text-sm text-fg-muted",
           icon: "mt-0.5",

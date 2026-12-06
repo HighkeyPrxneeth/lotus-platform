@@ -1,3 +1,5 @@
+// The frame around every /guardian screen. A guardian is someone a patient trusts to keep one piece
+// of their recovery key; this small app stores that piece on the guardian's own device.
 import { KeyRound, ScanLine } from "lucide-react";
 import { Link, Outlet } from "react-router";
 import { Logo, ThemeToggle } from "@/design";

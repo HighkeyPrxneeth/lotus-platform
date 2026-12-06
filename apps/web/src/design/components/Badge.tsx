@@ -1,3 +1,5 @@
+// Small rounded labels, and the Tone type (neutral, accent, success, warning, danger, info) that
+// the other colored components share.
 import type { HTMLAttributes, ReactNode } from "react";
 import { cn } from "../cn";
 
@@ -9,6 +11,7 @@ export interface BadgeProps extends HTMLAttributes<HTMLSpanElement> {
   icon?: ReactNode;
 }
 
+/** Tinted fill, for most labels. */
 const soft: Record<Tone, string> = {
   neutral: "bg-surface-2 text-fg-muted border-border",
   accent: "bg-accent-soft text-accent-text border-transparent",
@@ -18,6 +21,7 @@ const soft: Record<Tone, string> = {
   info: "bg-info-soft text-info-text border-transparent",
 };
 
+/** Colored border on no fill, for quieter labels. */
 const outline: Record<Tone, string> = {
   neutral: "text-fg-muted border-border-strong",
   accent: "text-accent-text border-accent/40",
@@ -39,7 +43,7 @@ export function Badge({
   return (
     <span
       className={cn(
-        "inline-flex h-5 max-w-full shrink-0 items-center gap-1 whitespace-nowrap rounded-[5px] border px-1.5 text-xs font-medium",
+        "inline-flex h-5 max-w-full shrink-0 items-center gap-1 whitespace-nowrap rounded-full border px-2 text-xs font-medium",
         "[&_svg]:size-3 [&_svg]:shrink-0",
         variant === "soft" ? soft[tone] : outline[tone],
         className,

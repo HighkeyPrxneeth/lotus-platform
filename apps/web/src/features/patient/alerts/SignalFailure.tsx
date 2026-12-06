@@ -1,3 +1,5 @@
+// The error box shown when a recall response or side-effect report could not be sent, with a
+// retry button when sending the same request again is safe.
 import { Button, Callout } from "@/design";
 import { useT, useErrorText } from "../vault-context";
 import type { SignalState } from "./use-signal";

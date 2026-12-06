@@ -1,9 +1,12 @@
+// The last step before a recall is committed: a summary of exactly what will be recalled, because
+// a recall can't be edited or withdrawn once it is on the ledger.
 import type { ReactNode } from "react";
 import { Button, Callout, Dialog, DialogContent } from "@/design";
 import type { Lot, RecallClass } from "@/lib/api/types";
 import { formatQuantity } from "@/lib/format";
 import { recallClassNames } from "@/lib/roles";
 
+/** One label and value line of the summary. */
 function Line({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="flex justify-between gap-4 py-1.5">
@@ -33,6 +36,7 @@ export function ConfirmRecallDialog({
   onConfirm: () => void;
 }) {
   return (
+    // While the recall is being committed the dialog can't be dismissed.
     <Dialog open={open} onOpenChange={(next) => !pending && onOpenChange(next)}>
       <DialogContent
         title="Issue this recall?"

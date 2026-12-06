@@ -1,3 +1,6 @@
+// End-to-end tests of the anonymous relay with real zero-knowledge proofs: the anonymity
+// floor, encrypted side-effect reports, the safety signal, recall acknowledgements, and that
+// the public activity feed never carries patient data.
 import assert from "node:assert/strict";
 import {
   constants,
@@ -15,6 +18,7 @@ import { artifacts } from "@lotus/zk/artifacts";
 import type { LocalLedger } from "../src/ledger/local.ts";
 import { client, staffWorkspace, startService, stockedLot } from "./support/harness.ts";
 
+/** The only fields a public activity item may have. */
 const ACTIVITY_FIELDS = new Set([
   "txId",
   "block",
@@ -26,6 +30,8 @@ const ACTIVITY_FIELDS = new Set([
 ]);
 
 test("a real proof is refused below the anonymity floor and accepted at it", async (t) => {
+  // snarkjs keeps worker threads for its elliptic curve (bn128) alive; stop them so the test
+  // process can exit.
   t.after(() =>
     (globalThis as { curve_bn128?: { terminate(): Promise<void> } }).curve_bn128?.terminate(),
   );
@@ -52,10 +58,12 @@ test("a real proof is refused below the anonymity floor and accepted at it", asy
       quantity: "1",
       commitment: commitment.toString(),
     });
+  // Two fills, one short of the floor of three; a third fill is added before the second try.
   const secret = newPatientSecret();
   await fill(commitmentAt(secret, 0));
   await fill(commitmentAt(newPatientSecret(), 0));
 
+  /** Seals waiting fills, then proves membership of the patient's fill and sends a report. */
   async function report() {
     await service.sealer.flush();
     const feed = await anonymous.call("/public/feed");
@@ -102,13 +110,15 @@ test("a real proof is refused below the anonymity floor and accepted at it", asy
 });
 
 test("anonymous proofs: encrypted reports, safety signal, recall and acknowledgement", async (t) => {
+  // snarkjs keeps worker threads for its elliptic curve (bn128) alive; stop them so the test
+  // process can exit.
   t.after(() =>
     (globalThis as { curve_bn128?: { terminate(): Promise<void> } }).curve_bn128?.terminate(),
   );
   const { base, service } = await startService(t);
   const workspace = await staffWorkspace(base);
   const { staff } = workspace;
-  const pharm = staff["Pharmacy A"];
+  const pharmacy = staff["Pharmacy A"];
   const regulator = staff.Authority;
   const anonymous = client(base);
   const lot = await stockedLot(workspace);
@@ -124,7 +134,7 @@ test("anonymous proofs: encrypted reports, safety signal, recall and acknowledge
   ).result.permit;
   const secret = newPatientSecret();
   const dispense = (patient: bigint, index: number, quantity = "1") =>
-    pharm.command("dispense", {
+    pharmacy.command("dispense", {
       lotId: lot.id,
       permitId: permit.id,
       permitSecret: credential.permitSecret,
@@ -134,8 +144,10 @@ test("anonymous proofs: encrypted reports, safety signal, recall and acknowledge
   assert.equal((await dispense(secret, 0, "30")).status, 200);
   let recall: { id: string } | undefined;
   let reportObject: { id: string; digest: string };
+  // Every value that could identify the patient; the last subtest checks none is public.
   const patientValues: string[] = [permit.id, credential.permitSecret, credential.holderCommit];
 
+  /** Builds the request body of an anonymous report or acknowledgement with a real proof. */
   async function proof(
     kind: "report" | "ack",
     value: number,
@@ -145,8 +157,8 @@ test("anonymous proofs: encrypted reports, safety signal, recall and acknowledge
     await service.sealer.flush();
     const feed = await anonymous.call("/public/feed");
     const leaves = feed.leaves
-      .filter((l: { lotId: string }) => l.lotId === lot.id)
-      .map((l: { commitment: string }) => l.commitment);
+      .filter((leaf: { lotId: string }) => leaf.lotId === lot.id)
+      .map((leaf: { commitment: string }) => leaf.commitment);
     const leafIndex = leaves.indexOf(commitmentAt(proofSecret, 0).toString());
     const proved = await proveMembership({
       snarkjs,
@@ -175,6 +187,8 @@ test("anonymous proofs: encrypted reports, safety signal, recall and acknowledge
   await t.test(
     "real anonymous encrypted side-effect report and protected narrative retrieval",
     async () => {
+      // Encrypt the report the way the browser does: AES-GCM text, tag appended, and the AES
+      // key encrypted with RSA-OAEP to the safety authority's public key.
       const { jwk } = await anonymous.call("/public/safety-key");
       const key = randomBytes(32);
       const iv = randomBytes(12);
@@ -236,7 +250,7 @@ test("anonymous proofs: encrypted reports, safety signal, recall and acknowledge
         const report = await anonymous.call("/anonymous/report", payload);
         assert.equal(report.status, 200);
         assert.equal(
-          report.result.events.some((e: { type: string }) => e.type === "SafetySignal"),
+          report.result.events.some((event: { type: string }) => event.type === "SafetySignal"),
           round === 2,
         );
       }

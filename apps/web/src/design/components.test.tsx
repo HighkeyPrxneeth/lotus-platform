@@ -1,3 +1,5 @@
+// Tests for the shared components: loading buttons, field labels and errors, copying hashes,
+// table sorting and keyboard use, and the theme toggle.
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";

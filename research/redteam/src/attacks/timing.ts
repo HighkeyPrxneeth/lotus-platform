@@ -1,3 +1,4 @@
+// A2: can someone who saw a patient at the counter match the visit to a dispense on the ledger?
 import type { AttackResult } from "../result.ts";
 import { poisson, prng, round } from "../stats.ts";
 
@@ -10,7 +11,7 @@ const OPENING_HOURS = 8;
 const MATCH_WINDOW_SECONDS = 30;
 const TRIALS = 400;
 
-export interface TimingRow {
+interface TimingRow {
   dispensesPerHour: number;
   batchSeconds: number;
   medianAnonymitySet: number;
@@ -32,12 +33,15 @@ export function timing({ seed = 3 } = {}): AttackResult {
   const rows: TimingRow[] = [];
   for (const dispensesPerHour of [4, 20, 60]) {
     for (const batchSeconds of [0, 900, 3600]) {
+      /** When a dispense served at `servedAt` shows up on the ledger, with or without batching. */
       const committedAt = (servedAt: number) =>
         batchSeconds
           ? Math.ceil(servedAt / batchSeconds) * batchSeconds + COMMIT_DELAY_SECONDS
           : servedAt + COMMIT_DELAY_SECONDS;
       const anonymitySets: number[] = [];
       for (let trial = 0; trial < TRIALS; trial++) {
+        // One simulated opening day: a Poisson number of other patients each minute, at random
+        // seconds, plus the victim the observer watched.
         const servedTimes: number[] = [];
         for (let minuteStart = 0; minuteStart < OPENING_HOURS * 3600; minuteStart += 60)
           for (let k = poisson(random, dispensesPerHour / 60); k > 0; k--)

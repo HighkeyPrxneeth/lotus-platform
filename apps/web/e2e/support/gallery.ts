@@ -1,8 +1,17 @@
+// The supply journey's screenshot gallery: every supply section for each role, at desktop (1440)
+// and phone (390) widths in light and dark, plus key dialogs and counter states. It also fails the
+// run on horizontal scrolling, at those widths and at 360px.
 import { writeFileSync } from "node:fs";
 import type { Browser, Page } from "playwright";
-import { issuePrescription, stockLot, type Client, type StaffKey } from "./api.ts";
+import {
+  issuePrescription,
+  stockLot,
+  type Client,
+  type PatientFixture,
+  type StaffKey,
+} from "./api.ts";
 import type { Stack } from "./stack.ts";
-import { collectProblems, goTo, log, openContext, pasteInto, signIn } from "./ui.ts";
+import { collectProblems, goTo, log, openContext, pasteCode, signIn } from "./ui.ts";
 
 const ROLE_SECTIONS: Partial<Record<StaffKey, string[]>> = {
   manufacturer: ["overview", "lots", "shipments", "inventory", "returns", "losses", "documents"],
@@ -20,7 +29,7 @@ const ROLE_SECTIONS: Partial<Record<StaffKey, string[]>> = {
   auditor: ["inventory"],
 };
 
-export interface GalleryOptions {
+interface GalleryOptions {
   browser: Browser;
   stack: Stack;
   staff: Record<StaffKey, Client>;
@@ -31,6 +40,26 @@ export interface GalleryOptions {
   lot: { id: string; code: string; lotNumber: string };
 }
 
+/** A signed-in page for one role, width and theme, with its naming and screenshot helpers. */
+interface RolePage {
+  page: Page;
+  /** The file name stem for a screen, such as `pharmacy-counter-390-dark`. */
+  label: (name: string) => string;
+  /** Takes a full-page screenshot and lists it in the gallery's index. */
+  shot: (name: string) => Promise<void>;
+}
+
+/** Prescriptions for the counter screens, and the next unused patient code number. */
+interface CounterCodes {
+  refills: PatientFixture;
+  shortA: PatientFixture;
+  shortB: PatientFixture;
+  nextIndex: number;
+}
+
+const roleSectionEntries = () => Object.entries(ROLE_SECTIONS) as [StaffKey, string[]][];
+
+/** The text on a pack's barcode, as the pharmacy scans it at the counter. */
 const packCode = (lotNumber: string, code: string) =>
   JSON.stringify({ code, lotNumber, namespace: "NDC" });
 
@@ -83,14 +112,17 @@ export async function captureGallery(options: GalleryOptions) {
   const { browser, stack, staff, network, outDir, problems, lot } = options;
   await dressLedger(options);
   const manifest: string[] = [];
-  let commitment = 100;
-  const refills = await issuePrescription(staff.clinic, lot.code, "400", network);
-  const shortA = await issuePrescription(staff.clinic, lot.code, "50", network);
-  const shortB = await issuePrescription(staff.clinic, lot.code, "5", network);
+  const codes: CounterCodes = {
+    refills: await issuePrescription(staff.clinic, lot.code, "400", network),
+    shortA: await issuePrescription(staff.clinic, lot.code, "50", network),
+    shortB: await issuePrescription(staff.clinic, lot.code, "5", network),
+    // A patient code is good for one fill, so every capture takes the next number.
+    nextIndex: 100,
+  };
 
   for (const width of [1440, 390])
     for (const theme of ["light", "dark"] as const)
-      for (const [role, sections] of Object.entries(ROLE_SECTIONS) as [StaffKey, string[]][]) {
+      for (const [role, sections] of roleSectionEntries()) {
         const context = await openContext(browser, stack.web, { width, theme });
         const page = await signIn(context, role);
         const label = (name: string) => `${role}-${name}-${width}-${theme}`;
@@ -101,70 +133,101 @@ export async function captureGallery(options: GalleryOptions) {
           await page.screenshot({ path: `${outDir}/${file}`, fullPage: true });
           manifest.push(file);
         };
-        for (const section of sections) {
-          await goTo(page, section);
-          await page.getByRole("heading", { level: 1 }).waitFor();
-          await page.waitForTimeout(350);
-          await checkOverflow(page, label(section), problems);
-          await shot(section);
-        }
-
-        if (role === "manufacturer") {
-          await goTo(page, "lots");
-          await page.getByRole("button", { name: "Register lot" }).first().click();
-          await shot("register-lot");
-          await page.keyboard.press("Escape");
-          await page.getByText("Amoxicillin 500 mg").locator("visible=true").first().click();
-          await page.getByRole("dialog").waitFor();
-          await page.locator('[role="dialog"] h2').first().waitFor();
-          await page.screenshot({ path: `${outDir}/${label("lot-detail")}.png` });
-          await page.keyboard.press("Escape");
-          await goTo(page, "shipments");
-          await page.getByRole("button", { name: "New shipment" }).first().click();
-          await shot("new-shipment");
-        }
-        if (role === "pharmacy") {
-          await goTo(page, "counter");
-          await pasteInto(page, "Paste the patient code", refills.code(commitment++));
-          await pasteInto(page, "Paste the pack code", packCode(lot.lotNumber, lot.code));
-          await page.getByLabel("Quantity in base units").fill("2");
-          await shot("counter-confirm");
-          await page.getByRole("button", { name: "Dispense" }).click();
-          await page.getByRole("img", { name: "Signed dispense receipt" }).waitFor();
-          await checkOverflow(page, label("counter-receipt"), problems);
-          await shot("counter-receipt");
-          await page.getByRole("button", { name: "Next patient" }).click();
-
-          await pasteInto(page, "Paste the patient code", refills.code(commitment++));
-          await pasteInto(page, "Paste the pack code", packCode("LSN-8802", "0172-3759"));
-          await page.getByText("Recalled lot. Do not dispense.").first().waitFor();
-          await shot("counter-recalled");
-          await page.reload();
-
-          await page.getByRole("tab", { name: "Batch" }).click();
-          const items = page.getByRole("list", { name: "Queued fills" }).getByRole("listitem");
-          const queue = async (code: string, units: string, position: number) => {
-            await pasteInto(page, "Paste the patient code", code);
-            await pasteInto(page, "Paste the pack code", packCode(lot.lotNumber, lot.code));
-            await page.getByLabel("Quantity in base units").fill(units);
-            await page.getByRole("button", { name: "Add to batch" }).click();
-            await items.nth(position - 1).waitFor();
-          };
-          await queue(shortA.code(commitment++), "3", 1);
-          await queue(shortB.code(commitment++), "9", 2);
-          await page.getByRole("button", { name: "Submit 2 as one batch" }).click();
-          await page.getByText("Item 2 stopped the batch").first().waitFor();
-          await checkOverflow(page, label("counter-batch-failed"), problems);
-          await shot("counter-batch-failed");
-          await page.getByRole("button", { name: "Clear", exact: true }).click();
-        }
+        const rolePage: RolePage = { page, label, shot };
+        await captureSections(rolePage, sections, problems);
+        if (role === "manufacturer") await captureManufacturerDialogs(rolePage, outDir);
+        if (role === "pharmacy") await captureCounterStates(rolePage, codes, lot, problems);
         await context.close();
       }
   writeFileSync(`${outDir}/index.txt`, manifest.join("\n"));
   log(`${manifest.length} screens captured`);
 
+  await checkNarrowWidth(browser, stack, problems);
+}
+
+/** Each of the role's sections, once its heading shows and it has settled. */
+async function captureSections(
+  { page, label, shot }: RolePage,
+  sections: string[],
+  problems: string[],
+) {
+  for (const section of sections) {
+    await goTo(page, section);
+    await page.getByRole("heading", { level: 1 }).waitFor();
+    await page.waitForTimeout(350);
+    await checkOverflow(page, label(section), problems);
+    await shot(section);
+  }
+}
+
+/** The register-lot dialog, a lot's detail sheet, and the new-shipment dialog. */
+async function captureManufacturerDialogs({ page, label, shot }: RolePage, outDir: string) {
+  await goTo(page, "lots");
+  await page.getByRole("button", { name: "Register lot" }).first().click();
+  await shot("register-lot");
+  await page.keyboard.press("Escape");
+  await page.getByText("Amoxicillin 500 mg").locator("visible=true").first().click();
+  await page.getByRole("dialog").waitFor();
+  await page.locator('[role="dialog"] h2').first().waitFor();
+  // Viewport only, and not listed in the index.
+  await page.screenshot({ path: `${outDir}/${label("lot-detail")}.png` });
+  await page.keyboard.press("Escape");
+  await goTo(page, "shipments");
+  await page.getByRole("button", { name: "New shipment" }).first().click();
+  await shot("new-shipment");
+}
+
+/** The counter: a fill and its receipt, a recalled lot, and a batch that fails on item 2. */
+async function captureCounterStates(
+  { page, label, shot }: RolePage,
+  codes: CounterCodes,
+  lot: GalleryOptions["lot"],
+  problems: string[],
+) {
+  await goTo(page, "counter");
+  await pasteCode(page, "Paste the patient code", codes.refills.code(codes.nextIndex++));
+  await pasteCode(page, "Paste the pack code", packCode(lot.lotNumber, lot.code));
+  await page.getByLabel("Quantity in base units").fill("2");
+  await shot("counter-confirm");
+  await page.getByRole("button", { name: "Dispense" }).click();
+  await page.getByRole("img", { name: "Signed dispense receipt" }).waitFor();
+  await checkOverflow(page, label("counter-receipt"), problems);
+  await shot("counter-receipt");
+  await page.getByRole("button", { name: "Next patient" }).click();
+
+  // LSN-8802 is the lot the main journey recalled.
+  await pasteCode(page, "Paste the patient code", codes.refills.code(codes.nextIndex++));
+  await pasteCode(page, "Paste the pack code", packCode("LSN-8802", "0172-3759"));
+  await page.getByText("Recalled lot. Do not dispense.").first().waitFor();
+  await shot("counter-recalled");
+  await page.reload();
+
+  await page.getByRole("tab", { name: "Batch" }).click();
+  const items = page.getByRole("list", { name: "Queued fills" }).getByRole("listitem");
+  const queue = async (code: string, units: string, position: number) => {
+    await pasteCode(page, "Paste the patient code", code);
+    await pasteCode(page, "Paste the pack code", packCode(lot.lotNumber, lot.code));
+    await page.getByLabel("Quantity in base units").fill(units);
+    await page.getByRole("button", { name: "Add to batch" }).click();
+    await items.nth(position - 1).waitFor();
+  };
+  // shortB holds 5 units, so asking for 9 makes item 2 fail the whole batch.
+  await queue(codes.shortA.code(codes.nextIndex++), "3", 1);
+  await queue(codes.shortB.code(codes.nextIndex++), "9", 2);
+  await page.getByRole("button", { name: "Submit 2 as one batch" }).click();
+  await page.getByText("Item 2 stopped the batch").first().waitFor();
+  await checkOverflow(page, label("counter-batch-failed"), problems);
+  await shot("counter-batch-failed");
+  await page.getByRole("button", { name: "Clear", exact: true }).click();
+}
+
+/**
+ * Every section at 360px, the narrowest supported width, in one context: each role signs in,
+ * is checked, and signs out again through the API (a logout needs the session's CSRF token).
+ */
+async function checkNarrowWidth(browser: Browser, stack: Stack, problems: string[]) {
   const narrow = await openContext(browser, stack.web, { width: 360 });
-  for (const [role, sections] of Object.entries(ROLE_SECTIONS) as [StaffKey, string[]][]) {
+  for (const [role, sections] of roleSectionEntries()) {
     const page = await signIn(narrow, role);
     collectProblems(page, `${role}-360`, problems);
     for (const section of sections) {

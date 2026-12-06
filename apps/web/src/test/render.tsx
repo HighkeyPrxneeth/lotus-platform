@@ -1,3 +1,5 @@
+// Test helpers for rendering screens: renderWithApp mounts a component with the real app
+// providers, and stubFetch replaces the network with canned API answers and records each call.
 import { QueryClient } from "@tanstack/react-query";
 import { render } from "@testing-library/react";
 import type { ReactElement } from "react";

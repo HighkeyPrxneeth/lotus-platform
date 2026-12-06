@@ -1,43 +1,57 @@
+// Selectors and rules shared by the manufacturer, distributor and pharmacy screens: lot states,
+// stock lookups, return rules, quantity checks and what accepting a shipment would change.
+// Quantities are whole units kept as bigint, because the ledger stores them as decimal strings
+// that can be larger than a JavaScript number holds exactly.
 import type { Lot, Organization, Shipment, Stock, Workspace } from "@/lib/api/types";
 import { custodySteps } from "./custody";
 import { formatQuantity, isExpired, nowSeconds } from "@/lib/format";
 
-/** Selectors and rules shared by the manufacturer, distributor and pharmacy screens. */
+type LotState = "active" | "recalled" | "expired";
 
-export type LotState = "active" | "recalled" | "expired";
+/** A recall outranks expiry: a recalled lot shows as recalled even after it expires. */
+export const lotState = (lot: Pick<Lot, "recallId" | "expiry">, now = nowSeconds()): LotState => {
+  if (lot.recallId) return "recalled";
+  if (isExpired(lot.expiry, now)) return "expired";
+  return "active";
+};
 
-export const lotState = (lot: Pick<Lot, "recallId" | "expiry">, now = nowSeconds()): LotState =>
-  lot.recallId ? "recalled" : isExpired(lot.expiry, now) ? "expired" : "active";
-
+/** A ledger quantity as bigint. A missing or empty value counts as zero. */
 export const toUnits = (value: string | undefined | null) => BigInt(value || "0");
 
+/** The total of several quantities. */
 export const sumUnits = (values: (string | bigint)[]) =>
   values.reduce<bigint>((total, value) => total + BigInt(value), 0n);
 
 const DAY = 86_400;
 
+/** Whole days left until expiry, rounded up (negative once expired). */
 export const daysUntil = (expiry: number, now = nowSeconds()) => Math.ceil((expiry - now) / DAY);
 
 /** Lots this close to expiry are flagged, but can still move and be dispensed. */
-export const EXPIRING_SOON_DAYS = 90;
+const EXPIRING_SOON_DAYS = 90;
 
 export const expiresSoon = (lot: Pick<Lot, "expiry">, now = nowSeconds()) => {
   const days = daysUntil(lot.expiry, now);
   return days > 0 && days <= EXPIRING_SOON_DAYS;
 };
 
+// Lookups: find lots, organizations and stock in the workspace the API sent.
+
 export const lotById = (workspace: Workspace, id: string) =>
   workspace.lots.find((lot) => lot.id === id);
 
-export const organizationById = (workspace: Workspace, id: string) =>
+const organizationById = (workspace: Workspace, id: string) =>
   workspace.organizations.find((org) => org.id === id);
 
+/** An organization's name, with a placeholder for one the viewer cannot see. */
 export const orgName = (workspace: Workspace, id: string) =>
   organizationById(workspace, id)?.name ?? "Unknown organization";
 
+/** One organization's stock record for a lot (the viewer's own by default). */
 export const stockOf = (workspace: Workspace, lotId: string, orgId = workspace.user.orgId) =>
   workspace.stocks.find((stock) => stock.lotId === lotId && stock.orgId === orgId);
 
+/** Every stock record of the viewer's organization. */
 export const ownStocks = (workspace: Workspace) =>
   workspace.stocks.filter((stock) => stock.orgId === workspace.user.orgId);
 
@@ -82,6 +96,7 @@ export const returnLimit = (stock: Stock) => {
 export const returnSource = (stock: Stock, units: bigint): "quarantine" | "available" =>
   toUnits(stock.quarantine) >= units ? "quarantine" : "available";
 
+/** Organizations of the given types that stock can be sent to: everyone but the viewer's own. */
 export const stockRecipients = (workspace: Workspace, ...types: Organization["type"][]) =>
   workspace.organizations.filter(
     (org) => types.includes(org.type) && org.id !== workspace.user.orgId,
@@ -89,32 +104,39 @@ export const stockRecipients = (workspace: Workspace, ...types: Organization["ty
 
 /** The organization that most recently delivered this lot to the viewer, for return defaults. */
 export function supplierOf(workspace: Workspace, lotId: string): string | undefined {
-  return [...workspace.shipments]
-    .filter(
-      (s) =>
-        s.lotId === lotId &&
-        s.kind === "shipment" &&
-        s.status === "accepted" &&
-        s.toOrgId === workspace.user.orgId,
-    )
-    .sort((a, b) => b.createdAt - a.createdAt)[0]?.fromOrgId;
+  const deliveries = workspace.shipments.filter(
+    (shipment) =>
+      shipment.lotId === lotId &&
+      shipment.kind === "shipment" &&
+      shipment.status === "accepted" &&
+      shipment.toOrgId === workspace.user.orgId,
+  );
+  const newestFirst = deliveries.sort((a, b) => b.createdAt - a.createdAt);
+  return newestFirst[0]?.fromOrgId;
 }
 
+/** The custody trail for a lot, from the shipments the viewer can see (returns left out). */
 export function lotCustody(workspace: Workspace, lot: Lot) {
   const roleOf = (id: string) => organizationById(workspace, id)?.type;
   const movements = workspace.shipments
-    .filter((s) => s.lotId === lot.id && s.kind !== "return")
-    .map((s) => ({ fromRole: roleOf(s.fromOrgId), toRole: roleOf(s.toOrgId), status: s.status }));
+    .filter((shipment) => shipment.lotId === lot.id && shipment.kind !== "return")
+    .map((shipment) => ({
+      fromRole: roleOf(shipment.fromOrgId),
+      toRole: roleOf(shipment.toOrgId),
+      status: shipment.status,
+    }));
   return custodySteps(movements, { dispensed: lot.dispenseRecords });
 }
 
-export const MAX_QUANTITY_DIGITS = 18;
+/** The ledger's limit on how many digits a quantity may have. */
+const MAX_QUANTITY_DIGITS = 18;
 
 /** The same rule the ledger applies, reported inline before anything is submitted. */
 export function quantityError(raw: string, max?: bigint): string | undefined {
   const value = raw.trim();
   if (!value) return "Enter a quantity.";
   if (!/^[0-9]+$/.test(value)) return "Use whole base units, digits only.";
+  // Digits only and no leading zero: this rules out 0 as well as "007".
   if (!/^[1-9]/.test(value)) return "Enter at least 1 unit.";
   if (value.length > MAX_QUANTITY_DIGITS) return "That quantity is too large.";
   if (max !== undefined && BigInt(value) > max)
@@ -128,13 +150,23 @@ export interface StockChange {
   after: bigint;
 }
 
-export interface DecisionImpact {
+interface DecisionImpact {
   /** Rows for the viewer's own stock. */
   changes: StockChange[];
   /** What happens at the other end, in a sentence. */
   sender: string;
   /** Set when a recall or expiry diverts accepted stock into quarantine. */
   diverted?: "return" | "recalled" | "expired";
+}
+
+/**
+ * Why accepted units would go to quarantine instead of available stock: the shipment is a return,
+ * or the lot is recalled or expired. Undefined when they go to available stock.
+ */
+function divertedBecause(shipment: Shipment, state: LotState): DecisionImpact["diverted"] {
+  if (shipment.kind === "return") return "return";
+  if (state === "active") return undefined;
+  return state;
 }
 
 /** What accepting or rejecting a shipment does to stock, mirroring the ledger's `receive`. */
@@ -150,7 +182,7 @@ export function decisionImpact(
   const available = toUnits(stock?.available);
   const quarantine = toUnits(stock?.quarantine);
   const state = lot ? lotState(lot) : "active";
-  const diverted = shipment.kind === "return" ? "return" : state === "active" ? undefined : state;
+  const diverted = divertedBecause(shipment, state);
 
   if (action === "reject")
     return {
@@ -178,9 +210,11 @@ export function decisionImpact(
   };
 }
 
+/** The stock buckets a lot's units can sit in at one organization. */
 export type BucketKey =
   "available" | "inTransit" | "quarantine" | "dispensed" | "returned" | "shrinkage";
 
+/** Display order, label and legend color of each bucket. */
 export const BUCKETS: { key: BucketKey; label: string; swatch: string }[] = [
   { key: "available", label: "Available", swatch: "bg-accent" },
   { key: "inTransit", label: "In transit", swatch: "bg-info" },

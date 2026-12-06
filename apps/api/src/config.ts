@@ -1,3 +1,5 @@
+// Runtime configuration. A launch profile (dev, local, sandbox or fabric) supplies the
+// defaults, environment variables override them, and resolveConfig fills in the rest.
 import { existsSync } from "node:fs";
 import { isAbsolute, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -18,17 +20,27 @@ export interface Config {
   ipfsApi: string | null;
   webDist: string | null;
   secureCookies: boolean;
-  /** SSE comment interval; keeps proxies and browsers from dropping idle streams. */
+  /**
+   * How often an empty comment is written to each live ledger stream (server-sent events),
+   * so proxies and browsers do not drop the connection as idle.
+   */
   heartbeatMs: number;
-  /** How often pending fills are sealed into their lots' trees; 0 leaves them to `sealer.flush`. */
+  /**
+   * How often pending fills (dispenses not yet added to their lot's Merkle tree) are sealed
+   * into the trees; 0 leaves them to `sealer.flush`.
+   */
   sealIntervalMs: number;
-  /** Fewest records a local lot needs before it accepts a proof. Fabric sets its own at bootstrap. */
+  /**
+   * Fewest records a local lot needs before it accepts a proof, so a patient always hides
+   * among at least this many others. Fabric sets its own at bootstrap.
+   */
   anonymityFloor: number;
 }
 
 /** Thrown when the process cannot start; main prints the message as a single line. */
 export class StartupError extends Error {}
 
+/** The repository root: three folders up from apps/api/src/config.ts. Relative paths start here. */
 export const repoRoot = fileURLToPath(new URL("../../../", import.meta.url));
 const fromRoot = (path: string) => (isAbsolute(path) ? path : resolve(repoRoot, path));
 
@@ -36,6 +48,7 @@ export const DEFAULT_FABRIC_CONFIG = "network/.state/gateway.json";
 export const DEFAULT_FIREFLY_CONFIG = "network/.state/firefly.json";
 export const DEFAULT_IPFS_API = "http://127.0.0.1:15001";
 
+/** What each launch profile starts. Each has its own data folder, so their data never mixes. */
 const PROFILE_DEFAULTS: Record<
   Profile,
   { mode: LedgerMode; sandbox: boolean; dataDir: string; port: number }
@@ -59,6 +72,7 @@ export function resolveConfig(input: Partial<Config> = {}): Config {
   if (mode !== "local" && mode !== "fabric")
     throw new StartupError(`Ledger mode must be "local" or "fabric", not "${String(mode)}".`);
   const dataDir = fromRoot(input.dataDir ?? ".lotus-data");
+  // null means "serve no web app"; only a missing value falls back to the default build folder.
   const webDist = input.webDist === undefined ? fromRoot("apps/web/dist") : input.webDist;
   return {
     mode,
@@ -70,6 +84,7 @@ export function resolveConfig(input: Partial<Config> = {}): Config {
     fabricConfigPath: input.fabricConfigPath ? fromRoot(input.fabricConfigPath) : null,
     fireflyConfigPath: input.fireflyConfigPath ? fromRoot(input.fireflyConfigPath) : null,
     ipfsApi: input.ipfsApi ?? null,
+    // A folder without a built index.html is treated as no web app at all.
     webDist: webDist && existsSync(resolve(webDist, "index.html")) ? webDist : null,
     secureCookies: input.secureCookies ?? false,
     heartbeatMs: input.heartbeatMs ?? 15_000,
@@ -89,12 +104,14 @@ export function loadConfig(
   { requireWeb = false } = {},
 ): Config {
   const defaults = PROFILE_DEFAULTS[profile];
+  // Not checked here: resolveConfig rejects anything other than "local" or "fabric".
   const mode = (env.LOTUS_LEDGER ?? defaults.mode) as LedgerMode;
   const port = Number(env.PORT ?? defaults.port);
   if (!Number.isInteger(port) || port < 0 || port > 65535)
     throw new StartupError(`PORT must be a TCP port number, not "${env.PORT}".`);
   const partial: Partial<Config> = {
     mode,
+    // A non-empty LOTUS_SANDBOX decides alone: "1" turns the sandbox on, any other value off.
     sandbox: env.LOTUS_SANDBOX ? env.LOTUS_SANDBOX === "1" : defaults.sandbox,
     dataDir: env.LOTUS_DATA_DIR ?? defaults.dataDir,
     host: env.HOST ?? "127.0.0.1",
@@ -112,6 +129,8 @@ export function loadConfig(
         `Fabric connection file not found at ${fabric}: run \`npm run network:up\` or set LOTUS_FABRIC_CONFIG.`,
       );
     partial.fabricConfigPath = fabric;
+    // FireFly is optional: a missing default file means "use the Fabric Gateway", but a
+    // file named explicitly in LOTUS_FIREFLY_CONFIG must exist.
     const firefly = fromRoot(env.LOTUS_FIREFLY_CONFIG ?? DEFAULT_FIREFLY_CONFIG);
     if (existsSync(firefly)) partial.fireflyConfigPath = firefly;
     else if (env.LOTUS_FIREFLY_CONFIG)

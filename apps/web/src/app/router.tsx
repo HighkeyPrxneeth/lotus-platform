@@ -1,3 +1,6 @@
+// Every URL the web app answers, and which screen it shows. The four areas (public pages, the staff
+// console, the patient app and the guardian app) each have a shell that draws the frame around
+// their child routes.
 import type { ComponentType } from "react";
 import {
   Navigate,
@@ -9,11 +12,16 @@ import {
 import { sections } from "./console/sections";
 import { PageFallback, RouteError } from "./RouteStates";
 
-/** Lazy route module: each screen is its own chunk, loaded on first visit. */
+/**
+ * Lazy route module: each screen is its own chunk (a separate script file), loaded on first visit.
+ * React Router calls the returned function when the route is first needed and renders the
+ * module's default export.
+ */
 const page = (load: () => Promise<{ default: ComponentType }>) => async () => ({
   Component: (await load()).default,
 });
 
+/** The top of every page: restores the scroll position on back and forward, then the route. */
 function Root() {
   return (
     <>
@@ -23,6 +31,7 @@ function Root() {
   );
 }
 
+// One route per console section, generated from the list in console/sections.tsx.
 const consoleRoutes: RouteObject[] = [
   { index: true, element: <Navigate to="overview" replace /> },
   ...sections.map((section) => ({ path: section.id, lazy: page(section.load) })),

@@ -1,4 +1,7 @@
+// The frame around every /patient screen. It opens the patient's private vault (the encrypted
+// wallet kept on this device) and shows the unlock screen until the patient enters a passphrase.
 import { Bell, Home, Lock, Pill, QrCode, Settings } from "lucide-react";
+import type { ReactNode } from "react";
 import { Link, Outlet, useLocation } from "react-router";
 import { Button, Logo, Skeleton, ThemeToggle } from "@/design";
 import { VaultGate } from "@/features/patient/gate";
@@ -15,6 +18,7 @@ export default function PatientShell() {
   );
 }
 
+/** Picks what the patient sees: the app once unlocked, otherwise a tab-less frame. */
 function PatientStage() {
   const { status } = useVault();
   const { pathname } = useLocation();
@@ -25,6 +29,23 @@ function PatientStage() {
         <UnlockedFrame />
       </RecallProvider>
     );
+
+  let screen: ReactNode;
+  if (status === "loading") {
+    screen = (
+      <div className="grid gap-4" aria-busy="true">
+        <Skeleton className="h-44 rounded-xl" />
+        <Skeleton className="h-16" />
+        <Skeleton className="h-16" />
+      </div>
+    );
+  } else if (pathname.startsWith("/patient/recovery")) {
+    // Recovery is how a patient who lost their passphrase or phone gets back in, so it must work
+    // without unlocking.
+    screen = <Outlet />;
+  } else {
+    screen = <VaultGate />;
+  }
   return (
     <PhoneFrame
       tabsLabel={t("navLabel")}
@@ -35,21 +56,12 @@ function PatientStage() {
         </>
       }
     >
-      {status === "loading" ? (
-        <div className="grid gap-4" aria-busy="true">
-          <Skeleton className="h-44 rounded-xl" />
-          <Skeleton className="h-16" />
-          <Skeleton className="h-16" />
-        </div>
-      ) : pathname.startsWith("/patient/recovery") ? (
-        <Outlet />
-      ) : (
-        <VaultGate />
-      )}
+      {screen}
     </PhoneFrame>
   );
 }
 
+/** The full patient app with its five tabs. The Alerts tab counts recalls not yet answered. */
 function UnlockedFrame() {
   const t = useT();
   const { lock } = useVault();

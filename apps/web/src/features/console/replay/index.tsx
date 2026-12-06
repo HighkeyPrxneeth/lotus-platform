@@ -1,3 +1,6 @@
+// "Replay lab" for the safety authority, available only in the isolated sandbox: replay a recorded
+// recall notice against staged lots, recalling only the exact lots it names, and compare that
+// with what recalling the whole product would have touched.
 import { FlaskConical, Play } from "lucide-react";
 import { useState } from "react";
 import {
@@ -21,35 +24,26 @@ import type { FdaEvent, ReplayResult } from "@/lib/api/types";
 import sourceSamples from "@/data/fda-replay.json";
 import { ReplayComparison } from "./ReplayComparison";
 
-const events: FdaEvent[] = sourceSamples.events;
+/** The recorded notices bundled with the app (openFDA records, or illustrative samples). */
+const recordedNotices: FdaEvent[] = sourceSamples.events;
 
 export default function ReplaySection() {
   const workspace = useWorkspace();
   const replay = useReplayRecall();
-  const [index, setIndex] = useState(0);
+  const [noticeIndex, setNoticeIndex] = useState(0);
   const [instructions, setInstructions] = useState("");
   const [result, setResult] = useState<ReplayResult | null>(null);
-  const event = events[index];
+  const notice = recordedNotices[noticeIndex];
 
   if (workspace.isPending) return <Skeleton className="h-40" />;
 
-  if (!workspace.data?.sandbox)
-    return (
-      <>
-        <PageHeader title="Replay lab" />
-        <EmptyState
-          bordered
-          icon={<FlaskConical aria-hidden />}
-          title="Replay runs only in the isolated sandbox"
-          description="This workspace is connected to live inventory, where a replayed notice would issue a real recall. Start the sandbox profile, register the staged lots and sign in as its safety authority."
-        />
-      </>
-    );
+  // On a live network a replayed notice would issue a real recall, so the lab is sandbox only.
+  if (!workspace.data?.sandbox) return <SandboxOnly />;
 
   const run = () => {
-    if (!event) return;
+    if (!notice) return;
     replay.mutate(
-      { event, ...(instructions.trim() ? { instructions: instructions.trim() } : {}) },
+      { event: notice, ...(instructions.trim() ? { instructions: instructions.trim() } : {}) },
       {
         onSuccess: (outcome) => {
           setResult(outcome);
@@ -81,34 +75,20 @@ export default function ReplaySection() {
           <CardBody className="grid gap-4">
             <Field label="Source notice">
               <Select
-                value={String(index)}
+                value={String(noticeIndex)}
                 onValueChange={(value) => {
-                  setIndex(Number(value));
+                  // A different notice clears the last result and any error.
+                  setNoticeIndex(Number(value));
                   setResult(null);
                   replay.reset();
                 }}
-                options={events.map((e, i) => ({
+                options={recordedNotices.map((option, i) => ({
                   value: String(i),
-                  label: `${e.recall_number} · ${e.classification}`,
+                  label: `${option.recall_number} · ${option.classification}`,
                 }))}
               />
             </Field>
-            {event && (
-              <dl className="grid gap-2 rounded-md bg-surface-2 p-3">
-                <div>
-                  <dt className="text-sm text-fg-muted">Product</dt>
-                  <dd className="text-fg">{event.product_description}</dd>
-                </div>
-                <div>
-                  <dt className="text-sm text-fg-muted">Reason</dt>
-                  <dd className="text-fg">{event.reason_for_recall}</dd>
-                </div>
-                <div>
-                  <dt className="text-sm text-fg-muted">Lot scope in the notice</dt>
-                  <dd className="text-fg">{event.code_info}</dd>
-                </div>
-              </dl>
-            )}
+            {notice && <NoticeDetails notice={notice} />}
             <Field
               label="Patient instructions"
               hint="Optional. A neutral default is used if empty."
@@ -117,7 +97,7 @@ export default function ReplaySection() {
                 rows={2}
                 maxLength={2000}
                 value={instructions}
-                onChange={(e) => setInstructions(e.target.value)}
+                onChange={(event) => setInstructions(event.target.value)}
               />
             </Field>
             {replay.isError && (
@@ -135,5 +115,39 @@ export default function ReplaySection() {
         <ReplayComparison result={result} />
       </div>
     </>
+  );
+}
+
+function SandboxOnly() {
+  return (
+    <>
+      <PageHeader title="Replay lab" />
+      <EmptyState
+        bordered
+        icon={<FlaskConical aria-hidden />}
+        title="Replay runs only in the isolated sandbox"
+        description="This workspace is connected to live inventory, where a replayed notice would issue a real recall. Start the sandbox profile, register the staged lots and sign in as its safety authority."
+      />
+    </>
+  );
+}
+
+/** The chosen notice's product, reason and lot scope, as written in the source record. */
+function NoticeDetails({ notice }: { notice: FdaEvent }) {
+  return (
+    <dl className="grid gap-2 rounded-md bg-surface-2 p-3">
+      <div>
+        <dt className="text-sm text-fg-muted">Product</dt>
+        <dd className="text-fg">{notice.product_description}</dd>
+      </div>
+      <div>
+        <dt className="text-sm text-fg-muted">Reason</dt>
+        <dd className="text-fg">{notice.reason_for_recall}</dd>
+      </div>
+      <div>
+        <dt className="text-sm text-fg-muted">Lot scope in the notice</dt>
+        <dd className="text-fg">{notice.code_info}</dd>
+      </div>
+    </dl>
   );
 }

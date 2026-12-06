@@ -1,3 +1,5 @@
+// Moving stock between organizations: shipping, accepting, rejecting, returns, shrinkage and
+// the rule that no stock bucket goes negative.
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Stock } from "../src/index.ts";

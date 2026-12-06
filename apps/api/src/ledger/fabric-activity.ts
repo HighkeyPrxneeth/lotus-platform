@@ -1,3 +1,6 @@
+// Feeds the public activity log on Fabric. After each successful command the chaincode emits
+// a LotusCommitted event; this file reads those events, from FireFly's event index or
+// straight from a peer, and turns each into an activity item.
 import { setTimeout as delay } from "node:timers/promises";
 import type { ActivityItem, ActivityLog } from "../services/activity.ts";
 import { toActivityItem } from "../services/activity.ts";
@@ -18,6 +21,7 @@ interface CommittedPayload {
   actorRole?: unknown;
 }
 
+/** One committed command as an activity item, or null when the event is not a command commit. */
 export async function activityFromCommit(
   commit: { txId: string; block: number; payload: CommittedPayload; at?: number },
   attribute: CommitAttribution,
@@ -35,6 +39,7 @@ export async function activityFromCommit(
   });
 }
 
+/** The same for an event as FireFly indexed it; anything but a LotusCommitted event gives null. */
 export function activityFromFireFly(event: FireFlyBlockchainEvent, attribute: CommitAttribution) {
   const block = Number(event.info?.blockNumber);
   const txId = event.info?.transactionId;
@@ -47,8 +52,15 @@ export function activityFromFireFly(event: FireFlyBlockchainEvent, attribute: Co
   );
 }
 
+/** Wait before reconnecting after the event source fails. */
 const RETRY_MS = 5_000;
+/** How often FireFly's event index is polled. */
 const POLL_MS = 2_000;
+/**
+ * On each (re)connect to a peer, events from this many recent blocks are read again, so the
+ * feed has history after a restart. The log keeps one item per transaction, so a repeat is
+ * never listed twice.
+ */
 const REPLAY_BLOCKS = 500;
 
 /**
@@ -77,6 +89,7 @@ export class FabricActivitySource {
     this.attribute = options.attribute;
   }
 
+  /** Starts the background loop once; later calls do nothing. */
   start() {
     this.running ??= this.loop();
   }
@@ -108,13 +121,18 @@ export class FabricActivitySource {
         const items = await Promise.all(
           events.map((event) => activityFromFireFly(event, this.attribute)),
         );
-        for (const item of items.filter((i) => i !== null).sort((a, b) => a.block - b.block))
-          this.log.record(item);
+        // FireFly returns newest first; record oldest first so the log stays in block order.
+        const commits = items.filter((item) => item !== null);
+        for (const item of commits.sort((a, b) => a.block - b.block)) this.log.record(item);
       }
       await delay(POLL_MS, undefined, { signal: this.controller.signal }).catch(() => {});
     }
   }
 
+  /**
+   * Follows chaincode events straight from a peer through the Gateway. The event iterator
+   * waits for new blocks, so this runs until the connection breaks or the source closes.
+   */
   private async followGateway() {
     const height = await this.connection.height();
     const network = await this.connection.network(this.connection.config.publicReader);
@@ -138,6 +156,7 @@ export class FabricActivitySource {
     }
   }
 
+  /** Stops the loop and the open event stream, and waits for the loop to finish. */
   async close() {
     this.controller.abort();
     this.closeStream?.();

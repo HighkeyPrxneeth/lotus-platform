@@ -1,3 +1,5 @@
+// Step 2 at the pharmacy counter: scan the shelf pack's code, or pick the lot from the pharmacy's
+// own stock when the pack has no readable code.
 import { useState } from "react";
 import { Link } from "react-router";
 import { Callout, Field, QrScanner, Select } from "@/design";
@@ -18,6 +20,7 @@ function findLot(workspace: Workspace, text: string): Lot | null {
   return matches.find((lot) => stockOf(workspace, lot.id)) ?? matches[0] ?? null;
 }
 
+/** Shown in the lot picker instead of the available count when a lot can't be dispensed. */
 const stateNote = { recalled: "Recalled", expired: "Expired", active: "" };
 
 export function PackStep({
@@ -28,12 +31,14 @@ export function PackStep({
   onPack: (lot: Lot) => void;
 }) {
   const [error, setError] = useState<string | null>(null);
-  const held = heldLots(
+  // The "choose from your stock" list includes quarantined stock too, so a recalled or expired lot
+  // can still be picked there, and is then blocked. (A scanned pack is looked up among all lots.)
+  const heldStock = heldLots(
     workspace,
     ({ stock }) => toUnits(stock.available) > 0n || toUnits(stock.quarantine) > 0n,
   );
 
-  const read = (text: string) => {
+  const readPack = (text: string) => {
     try {
       const lot = findLot(workspace, text);
       if (!lot) return setError("This pack isn’t registered on LOTUS. Don’t dispense it.");
@@ -47,17 +52,17 @@ export function PackStep({
   return (
     <div className="grid gap-3">
       <QrScanner
-        onResult={read}
+        onResult={readPack}
         scanLabel="Scan shelf pack"
         pasteLabel="Paste the pack code"
         pastePlaceholder="Paste a pack link or code"
       />
       {error && <Callout tone="danger">{error}</Callout>}
-      {held.length > 0 ? (
+      {heldStock.length > 0 ? (
         <Field label="No pack code? Choose the lot from your stock">
           <Select
             placeholder="Choose a held lot"
-            options={held.map(({ lot, stock }) => {
+            options={heldStock.map(({ lot, stock }) => {
               const state = lotState(lot);
               return {
                 value: lot.id,

@@ -1,3 +1,5 @@
+// The patient app's text in Telugu. Typed against the English catalog, so a missing key is a
+// type error.
 import type { MessageKey } from "./en";
 
 export const te: Record<MessageKey, string> = {
@@ -121,7 +123,6 @@ export const te: Record<MessageKey, string> = {
   statusRecorded: "నమోదైంది",
   statusVerified: "రసీదు ధృవీకరించబడింది",
   statusExpired: "గడువు ముగిసింది",
-  statusActive: "చెల్లుబాటులో ఉంది",
   addReceipt: "రసీదు జోడించండి",
   showCode: "కోడ్ చూపించండి",
   reportSideEffect: "దుష్ప్రభావాన్ని నివేదించండి",
@@ -216,7 +217,6 @@ export const te: Record<MessageKey, string> = {
   stageNote: "దీనికి కొంత సమయం పట్టవచ్చు. ఈ తెరను తెరిచే ఉంచండి.",
   stageElapsed: "{seconds} సె",
   reportTitle: "దుష్ప్రభావాన్ని నివేదించండి",
-  reportBody: "అధీకృత భద్రతా సిబ్బంది మాత్రమే చదవగలిగేలా ఎన్‌క్రిప్ట్ చేయబడింది.",
   reportWarning:
     "మీరు రాసేది మిమ్మల్ని గుర్తించేలా చేయవచ్చు. పేర్లు, ఫోన్ నంబర్లు, స్థలాలు, ఖచ్చితమైన తేదీలు రాయవద్దు.",
   severityLabel: "అది ఎంత తీవ్రంగా ఉంది?",
@@ -235,7 +235,6 @@ export const te: Record<MessageKey, string> = {
   reportDuplicateBody: "ఈ వాల్ట్ ఈ లాట్‌పై ఇప్పటికే నివేదించింది. ఒక్కో లాట్‌కు ఒకే నివేదిక.",
   reportEmergency:
     "ఇది అత్యవసర పరిస్థితి అయితే, వెంటనే డాక్టర్‌ను లేదా అత్యవసర సేవలను సంప్రదించండి.",
-  reportSectionBody: "మీకు అందిన ఏ మందైనా, రీకాల్ అయినా కాకపోయినా.",
 
   // Settings
   settingsTitle: "సెట్టింగ్‌లు",
@@ -245,6 +244,13 @@ export const te: Record<MessageKey, string> = {
   notificationsBody: "యాప్ తెరిచి అన్‌లాక్ అయి ఉన్నప్పుడు సాదా “LOTUS తెరవండి” సందేశం.",
   notificationsBlocked: "మీ బ్రౌజర్ సెట్టింగ్‌లలో నోటిఫికేషన్‌లు నిరోధించబడ్డాయి.",
   notificationsUnsupported: "ఈ బ్రౌజర్ నోటిఫికేషన్‌లకు మద్దతు ఇవ్వదు.",
+  settingsContrast: "అధిక కాంట్రాస్ట్",
+  settingsContrastBody: "తెలుపుపై నలుపు, స్పష్టమైన అంచులతో.",
+  settingsTextSize: "అక్షరాల పరిమాణం",
+  textSizeDefault: "సాధారణం",
+  textSizeLarge: "పెద్దది",
+  settingsHaptics: "కంపనం",
+  hapticsBody: "తేలికపాటి కంపనాలు చర్యలను నిర్ధారిస్తాయి, సమస్యల గురించి హెచ్చరిస్తాయి.",
   notificationTitle: "LOTUS",
   notificationBody: "కొత్త సమాచారం చూడటానికి LOTUS తెరవండి.",
   settingsRecovery: "పునరుద్ధరణ",
@@ -260,7 +266,6 @@ export const te: Record<MessageKey, string> = {
   lockNowBody: "5 నిమిషాలు కార్యకలాపం లేకపోతే తనంతట తానే లాక్ అవుతుంది.",
   settingsAbout: "మీ గోప్యత ఎలా పనిచేస్తుంది",
   settingsRecover: "వాల్ట్ తిరిగి పొందండి",
-  version: "LOTUS రోగి యాప్",
 
   // Guardians
   guardiansTitle: "సంరక్షకులు",

@@ -29,6 +29,11 @@ ROOT = Path(__file__).resolve().parent
 REPORTS = ROOT.parent / "real-world-reports"
 FINDINGS = REPORTS / "findings"
 
+# Patterns for FDA's free-text `code_info` field. ALL_LOTS spots wording that covers every lot
+# ("all lots", "entire", "none" or an empty field). NDC, EXPIRY and DATE match product codes, expiry
+# dates and other dates, which are removed before looking for lot numbers. LOT_TOKEN is a word of
+# 3+ letters, digits or dashes that contains a digit; NOT_A_LOT drops doses, counts and short
+# numbers; LOT_LABEL spots a "Lot:" or "Batch #" label.
 ALL_LOTS = re.compile(
     r"\ball\b[^.;:]{0,40}\b(lots?|batch(es)?|products?|units?|codes?|expir\w*)\b|\bentire\b|\bno (lot|batch)|\bnone\b|^\s*(n/?a|unknown)?\s*$",
     re.I)
@@ -47,6 +52,7 @@ LOT_LABEL = re.compile(r"\b(lots?|batch(es)?)\b\s*(numbers?|no\.?|#)?\s*:?\s*\S"
 PATIENT_PACKS = {"bottles", "bottle", "cartons", "carton", "tubes", "tube", "boxes", "box", "packets",
                  "blisters", "blister", "packs", "pack", "inhalers", "inhaler", "pens", "pen", "jars", "jar"}
 
+# The level a recall reaches, such as "pharmacy level" or "wholesaler and patient level".
 DEPTH = re.compile(
     r"\b((?:patient|pharmacy|pharmacies|wholesal\w*|retail\w*|hospital)"
     r"(?:[ ,/&-]+(?:and )?(?:the )?(?:patient|pharmacy|pharmacies|wholesal\w*|retail\w*|hospital))*)[ -]+levels?\b", re.I)
@@ -82,7 +88,7 @@ def lot_tokens(code: str) -> set[str]:
     """Distinct lot numbers named in a free-text `code_info` field."""
     cleaned = DATE.sub(" ", EXPIRY.sub(" ", NDC.sub(" ", code)))
     tokens = {t.upper() for t in LOT_TOKEN.findall(cleaned) if not NOT_A_LOT.match(t)}
-    # A labelled lot whose number is itself date-like, such as "Lot #: 2024/10/11".
+    # A labeled lot whose number is itself date-like, such as "Lot #: 2024/10/11".
     return tokens or ({"LABELLED"} if LOT_LABEL.search(code) else set())
 
 
@@ -95,15 +101,18 @@ def pack_quantity(text: str) -> int | None:
 
 
 def quantile(values: list[float], q: float) -> float:
+    """The value at fraction `q` of the way through the sorted values."""
     ordered = sorted(values)
     return ordered[min(len(ordered) - 1, int(q * len(ordered)))]
 
 
 def share(flags: list[bool]) -> float:
+    """Fraction of flags that are true, to four places."""
     return round(sum(flags) / len(flags), 4)
 
 
 def recall_depth() -> dict:
+    """How many MHRA notices that state a depth say the recall goes down to patients."""
     path = max((REPORTS / "mhra-uk-medicine-recalls").glob("*.jsonl"))
     notices = [json.loads(line) for line in open(path)]
     patient = []
@@ -207,6 +216,7 @@ def unique_probability(rate: float, batch_minutes: int) -> float:
 
 
 def timing(rates: list[float], months: int) -> dict:
+    """How identifiable a dispense is by its timing at real pharmacy volumes, with and without batching."""
     total = sum(rates)
     weighted = {str(b): round(sum(r * unique_probability(r, b) for r in rates) / total, 4) for b in BATCH_MINUTES}
     points = {name: quantile(rates, q) for name, q in (("quiet_p10", 0.1), ("median", 0.5), ("busy_p90", 0.9))}
@@ -289,6 +299,7 @@ def pct(value: float) -> str:
 
 
 def write_metrics(f: dict) -> None:
+    """Writes METRICS.md, a table of every finding with what it rests on."""
     d, s, a, t = f["recall_depth"], f["recall_structure"], f["anonymity"], f["timing"]
     table = a["share_below_floor"]
     lines = [

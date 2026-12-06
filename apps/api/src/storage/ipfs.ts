@@ -1,15 +1,20 @@
-import { createHash } from "node:crypto";
+// Stores encrypted documents in IPFS, a content-addressed file store: each file's address
+// (its CID) is derived from its bytes, so the same address always means the same bytes.
 import { HttpError } from "../http/errors.ts";
+import { sha256 } from "../http/validation.ts";
 
+/** A version 1 CID in its usual text form: "b" (base32) followed by lowercase base32 characters. */
 const CID = /^b[a-z2-7]{20,120}$/;
-const sha256 = (bytes: Uint8Array) => createHash("sha256").update(bytes).digest("hex");
 
-export interface IpfsLocation {
+interface IpfsLocation {
   cid: string;
   ciphertextDigest: string;
 }
 
-/** Kubo RPC client. Only ciphertext is ever sent, so IPFS never sees document plaintext. */
+/**
+ * Client for the RPC API of Kubo (the standard IPFS server). Only ciphertext is ever sent, so
+ * IPFS never sees document plaintext.
+ */
 export class IpfsStore {
   readonly baseUrl: string;
 
@@ -17,6 +22,7 @@ export class IpfsStore {
     this.baseUrl = baseUrl.replace(/\/$/, "");
   }
 
+  /** Kubo's RPC API takes every call as a POST. */
   private async request(path: string, init: RequestInit = {}, timeoutMs = 15_000) {
     let response: Response;
     try {
@@ -37,6 +43,10 @@ export class IpfsStore {
     return response;
   }
 
+  /**
+   * Adds and pins (keeps permanently) the bytes. Kubo answers one JSON line per item added;
+   * the last line is the file itself.
+   */
   async put(ciphertext: Uint8Array): Promise<IpfsLocation> {
     const form = new FormData();
     form.append("file", new Blob([ciphertext]), "encrypted-document.bin");
@@ -49,6 +59,7 @@ export class IpfsStore {
     return { cid: result.Hash, ciphertextDigest: sha256(ciphertext) };
   }
 
+  /** Fetches the bytes at a CID and checks them against the digest recorded on the ledger. */
   async get(cid: string, expectedDigest: string): Promise<Buffer> {
     if (!CID.test(cid)) throw new Error("Invalid document CID.");
     const response = await this.request(`cat?arg=${encodeURIComponent(cid)}`);

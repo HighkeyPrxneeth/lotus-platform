@@ -1,8 +1,6 @@
-/**
- * Shapes of the LOTUS HTTP API (apps/api/src/server.js and the domain projections in
- * packages/domain). Quantities are decimal strings because the ledger stores them as bigints;
- * times from the ledger are Unix seconds, times from the API process are milliseconds.
- */
+// Shapes of the LOTUS HTTP API (the routes in apps/api/src/routes and the domain projections in
+// packages/domain). Quantities are decimal strings because the ledger stores them as bigints;
+// times from the ledger are Unix seconds, times from the API process are milliseconds.
 
 export const ROLES = [
   "manufacturer",
@@ -140,7 +138,14 @@ export interface Permit {
   quantity: string;
   expiry: number;
   prescriberId: string;
+  /**
+   * keccak256 hash of the permit secret: the patient proves they hold the permit by showing the
+   * secret.
+   */
   holderCommit: string;
+  /**
+   * The pharmacy that may fill the permit (set by its first fill or a transfer), or null before.
+   */
   boundOrgId: string | null;
   createdAt: number;
 }
@@ -152,6 +157,7 @@ export interface Receipt {
   pharmacy: string;
   region: number;
   quantity: string;
+  /** The one-time number recorded for this fill in place of the patient's identity. */
   commitment: string;
   at: number;
 }
@@ -176,6 +182,9 @@ export interface Recall {
   documentId: string | null;
   regulatorId: string;
   issuedAt: number;
+  /**
+   * How many dispense records the lot had when the recall was issued (they are the ones affected).
+   */
   cutoffRecords: number;
   acks: number;
   /** Acknowledgement counts keyed by action 1 | 2 | 3. */
@@ -224,6 +233,7 @@ export interface Workspace {
   ledger: LedgerMode;
   transport: string;
   network: string;
+  /** When the server answered, in milliseconds since 1970 (ledger record times are in seconds). */
   checkedAt: number;
   sandbox: boolean;
 }
@@ -263,6 +273,7 @@ export interface AuditResponse {
 }
 
 export interface IntegrationsResponse {
+  /** When the server answered, in milliseconds since 1970 (ledger record times are in seconds). */
   checkedAt: number;
   ledger: LedgerMode;
   transport: string;
@@ -301,7 +312,11 @@ export interface PublicRecall {
   issuedAt: number;
 }
 
-export interface PublicLeaf {
+/**
+ * A fill's commitment as a leaf of its lot's Merkle tree (a tree of hashes whose single top hash,
+ * the root, stands for every leaf). Patients recompute the tree to prove a fill is theirs.
+ */
+interface PublicLeaf {
   lotId: string;
   commitment: string;
   leafIndex: number;
@@ -321,7 +336,9 @@ export interface PublicFeed {
   pending: PendingLeaf[];
   roots: { key: string }[];
   network: string;
+  /** When the server answered, in milliseconds since 1970 (ledger record times are in seconds). */
   checkedAt: number;
+  /** The fewest fills a lot's tree must hold before a proof against it is accepted. */
   anonymityFloor: number;
   receiptKey: JsonWebKey;
 }
@@ -339,6 +356,7 @@ export interface VerifyResult {
   matches: PublicLot[];
   custody: PublicCustody[];
   recalls: PublicRecall[];
+  /** When the server answered, in milliseconds since 1970 (ledger record times are in seconds). */
   checkedAt: number;
 }
 
@@ -385,7 +403,7 @@ export interface AnonymousUpload {
 
 /* Ledger observability (GET /api/ledger/status, /activity, /stream). */
 
-export interface LedgerPeer {
+interface LedgerPeer {
   name: string;
   org: string;
   status: "up" | "down";
@@ -401,6 +419,7 @@ export interface LedgerStatus {
   peers: LedgerPeer[];
   firefly?: { status: string; namespaces: string[] };
   ipfs?: { status: string; peerId?: string };
+  /** When the server answered, in milliseconds since 1970 (ledger record times are in seconds). */
   checkedAt: number;
 }
 

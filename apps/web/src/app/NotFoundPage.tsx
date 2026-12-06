@@ -1,3 +1,4 @@
+// The page for any address outside the console, patient and guardian areas that matches no route.
 import { ArrowLeft } from "lucide-react";
 import { Link } from "react-router";
 import { Button } from "@/design";

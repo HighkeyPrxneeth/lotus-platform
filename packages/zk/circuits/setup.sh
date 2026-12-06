@@ -8,9 +8,11 @@
 # Needs circomlib (`npm install --no-save circomlib` at the repository root); circom2 and snarkjs
 # run through npx.
 #
-# Powers of Tau: the public Hermez file is downloaded automatically (or place it at
-# circuits/build/powersOfTau28_hez_final_14.ptau yourself); its official blake2b hash is checked.
-# If it can't be fetched, a local ceremony is generated, which is fine for demos only.
+# Powers of Tau is the shared random setup ("ceremony") that Groth16 keys are built on; its keys
+# are safe as long as one participant threw their randomness away. The public Hermez file is
+# downloaded automatically (or place it at circuits/build/powersOfTau28_hez_final_14.ptau
+# yourself); its official blake2b hash is checked. If it can't be fetched, a local ceremony is
+# generated, which is fine for demos only.
 set -euo pipefail
 ZK_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 REPO_ROOT="$(cd "$ZK_DIR/../.." && pwd)"
@@ -25,6 +27,7 @@ if [ ! -d "$REPO_ROOT/node_modules/circomlib" ]; then
   exit 1
 fi
 
+# Compile the circuit into its constraints (r1cs) and a witness generator (wasm).
 npx circom2 "$ZK_DIR/circuits/lotus_membership.circom" --r1cs --wasm --sym \
   -l "$REPO_ROOT/node_modules" -o "$BUILD"
 
@@ -54,6 +57,7 @@ if [ ! -f "$BUILD/pot14_final.ptau" ]; then
   rm -f "$BUILD/pot14_0.ptau" "$BUILD/pot14_1.ptau"
 fi
 
+# The circuit-specific keys, with one more random contribution of our own.
 $SNARKJS groth16 setup "$BUILD/lotus_membership.r1cs" "$BUILD/pot14_final.ptau" "$BUILD/lotus_0000.zkey"
 $SNARKJS zkey contribute "$BUILD/lotus_0000.zkey" "$BUILD/lotus_final.zkey" --name="LOTUS team" -e="$(head -c 64 /dev/urandom | base64)"
 rm -f "$BUILD/lotus_0000.zkey"
@@ -61,7 +65,13 @@ rm -f "$BUILD/lotus_0000.zkey"
 cp "$BUILD/lotus_membership_js/lotus_membership.wasm" "$BUILD/lotus_final.zkey" "$ARTIFACTS/"
 $SNARKJS zkey export verificationkey "$ARTIFACTS/lotus_final.zkey" "$ARTIFACTS/verification_key.json"
 
-# The patient PWA serves the prover files itself so proofs work offline.
-mkdir -p "$WEB_ZK"
-cp "$ARTIFACTS/lotus_membership.wasm" "$ARTIFACTS/lotus_final.zkey" "$ARTIFACTS/verification_key.json" "$WEB_ZK/"
-echo "Done. Artifacts: $ARTIFACTS (copied to $WEB_ZK)"
+# The patient PWA serves the prover files itself so proofs work offline. In the repository
+# apps/web/public/zk is a symlink to the artifacts folder, so the files are already there; copying
+# them onto themselves would fail. They are copied only when the web folder is a separate one.
+if [ "$(cd "$WEB_ZK" 2>/dev/null && pwd -P)" = "$(cd "$ARTIFACTS" && pwd -P)" ]; then
+  echo "Done. Artifacts: $ARTIFACTS (the web app links to them)"
+else
+  mkdir -p "$WEB_ZK"
+  cp "$ARTIFACTS/lotus_membership.wasm" "$ARTIFACTS/lotus_final.zkey" "$ARTIFACTS/verification_key.json" "$WEB_ZK/"
+  echo "Done. Artifacts: $ARTIFACTS (copied to $WEB_ZK)"
+fi

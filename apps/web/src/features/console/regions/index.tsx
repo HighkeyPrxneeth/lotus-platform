@@ -1,3 +1,6 @@
+// "Regional view" for the safety authority: where recalled lots were dispensed, by region, as a
+// privacy-controlled release (small counts are hidden before they reach the browser). Every
+// number is a dispense record, not a person and not a unit.
 import { Grid3x3, Info } from "lucide-react";
 import { useMemo } from "react";
 import { Link } from "react-router";
@@ -17,15 +20,16 @@ import { HeatGrid } from "./HeatGrid";
 import { HeatLegend } from "./HeatLegend";
 
 export default function RegionsSection() {
-  const workspace = useWorkspace();
-  const data = workspace.data;
+  const workspaceQuery = useWorkspace();
+  const workspace = workspaceQuery.data;
+  // A release with no cells means the recalled lot has no dispense records to map.
   const releases = useMemo(
-    () => (data?.regions ?? []).filter((release) => release.cells.length > 0),
-    [data],
+    () => (workspace?.regions ?? []).filter((release) => release.cells.length > 0),
+    [workspace],
   );
   const regions = useMemo(() => regionsIn(releases), [releases]);
   const largest = useMemo(() => largestReleased(releases), [releases]);
-  const withoutRecords = (data?.regions.length ?? 0) - releases.length;
+  const releasesWithoutRecords = (workspace?.regions.length ?? 0) - releases.length;
 
   return (
     <>
@@ -43,7 +47,7 @@ export default function RegionsSection() {
           description="Each row is a recalled lot and each column a region. Darker cells hold more records."
         />
         <CardBody>
-          {workspace.isPending ? (
+          {workspaceQuery.isPending ? (
             <div className="grid gap-2" aria-busy="true">
               <Skeleton className="h-14" />
               <Skeleton className="h-14" />
@@ -54,28 +58,15 @@ export default function RegionsSection() {
                 releases={releases}
                 regions={regions}
                 largest={largest}
-                recalls={data?.recalls ?? []}
-                lots={data?.lots ?? []}
+                recalls={workspace?.recalls ?? []}
+                lots={workspace?.lots ?? []}
               />
               <div className="mt-4 border-t border-border pt-4">
                 <HeatLegend largest={largest} />
               </div>
             </>
           ) : (
-            <EmptyState
-              icon={<Grid3x3 aria-hidden />}
-              title="No regional release yet"
-              description={
-                withoutRecords
-                  ? "The recalled lots have no dispense records, so there is nothing to map."
-                  : "A release is produced for each recall once its lot has dispense records."
-              }
-              action={
-                <Button asChild variant="secondary">
-                  <Link to="/console/recalls">Open recalls</Link>
-                </Button>
-              }
-            />
+            <NoReleaseYet anyWithoutRecords={releasesWithoutRecords > 0} />
           )}
         </CardBody>
       </Card>
@@ -87,5 +78,25 @@ export default function RegionsSection() {
         </p>
       )}
     </>
+  );
+}
+
+/** The empty state, which says whether recalls exist but have nothing to map. */
+function NoReleaseYet({ anyWithoutRecords }: { anyWithoutRecords: boolean }) {
+  return (
+    <EmptyState
+      icon={<Grid3x3 aria-hidden />}
+      title="No regional release yet"
+      description={
+        anyWithoutRecords
+          ? "The recalled lots have no dispense records, so there is nothing to map."
+          : "A release is produced for each recall once its lot has dispense records."
+      }
+      action={
+        <Button asChild variant="secondary">
+          <Link to="/console/recalls">Open recalls</Link>
+        </Button>
+      }
+    />
   );
 }

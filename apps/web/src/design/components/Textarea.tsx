@@ -1,3 +1,5 @@
+// A multi-line text box with the same look as Input; inside a Field it picks up the label and
+// error.
 import type { Ref, TextareaHTMLAttributes } from "react";
 import { cn } from "../cn";
 import { controlClasses, readOnlyClasses } from "./control";
@@ -8,6 +10,7 @@ export interface TextareaProps extends TextareaHTMLAttributes<HTMLTextAreaElemen
   ref?: Ref<HTMLTextAreaElement>;
 }
 
+/** Multi-line text input. Defaults to four rows and can be resized vertically. */
 export function Textarea({ invalid, className, id, rows = 4, ref, ...props }: TextareaProps) {
   const field = useFieldControl();
   return (

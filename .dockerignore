@@ -10,4 +10,3 @@
 !packages/zk/src
 !packages/zk/artifacts/verification_key.json
 packages/domain/test
-packages/zk/src/**/*.test.*

@@ -1,3 +1,5 @@
+// Tests for the API client (error mapping, network failures, the CSRF token) and for runCommand
+// keeping its request id across retries.
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ApiError, getCsrfToken, request, setCsrfToken } from "./client";
 import { runCommand } from "./endpoints";

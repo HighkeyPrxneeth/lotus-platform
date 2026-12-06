@@ -1,5 +1,7 @@
 // Seals pending fills during a run, the way the API's sealer does, so fills and seals really
 // compete. It counts its own failures, because a seal should never conflict with a fill.
+// A dispense records its fill as pending; a seal, submitted by the anonymous relay identity, adds
+// a lot's pending fills to the lot's Merkle tree so patients can prove membership.
 import { randomBytes } from "node:crypto";
 import type { GatewayConfig } from "../network/lib/identities.ts";
 import { RELAY_ID, SMOKE_CHANNEL } from "../network/lib/settings.ts";
@@ -8,7 +10,7 @@ import { decode, Gateways } from "../network/test/support.ts";
 const INTERVAL_MS = 2_000;
 const SEAL_BATCH = 200;
 
-export interface SealStats {
+interface SealStats {
   seals: number;
   fillsSealed: number;
   failedSeals: number;
@@ -18,6 +20,7 @@ export interface SealStats {
   sealMsMax: number;
 }
 
+/** Seals every two seconds until `stop`, which runs one last pass and returns the statistics. */
 export function startSealer(config: GatewayConfig) {
   const gateways = new Gateways();
   const reader = gateways.contract(
@@ -31,14 +34,15 @@ export function startSealer(config: GatewayConfig) {
   let failedSeals = 0;
   let stopping = false;
 
-  const pending = async () =>
+  const readPendingFills = async () =>
     decode<{ lotId: string; commitment: string }[]>(
       await reader.evaluateTransaction("PendingFills"),
     );
 
-  async function pass() {
+  /** Seals every pending fill, lot by lot, at most `SEAL_BATCH` fills per transaction. */
+  async function sealPendingFills() {
     const byLot = new Map<string, string[]>();
-    for (const { lotId, commitment } of await pending())
+    for (const { lotId, commitment } of await readPendingFills())
       byLot.set(lotId, [...(byLot.get(lotId) ?? []), commitment]);
     for (const [lotId, commitments] of byLot)
       for (let start = 0; start < commitments.length; start += SEAL_BATCH) {
@@ -58,7 +62,7 @@ export function startSealer(config: GatewayConfig) {
 
   const loop = (async () => {
     while (!stopping) {
-      await pass();
+      await sealPendingFills();
       await new Promise((done) => setTimeout(done, INTERVAL_MS));
     }
   })();
@@ -67,8 +71,8 @@ export function startSealer(config: GatewayConfig) {
     async stop(): Promise<SealStats> {
       stopping = true;
       await loop;
-      await pass();
-      const leftPending = (await pending()).length;
+      await sealPendingFills();
+      const leftPending = (await readPendingFills()).length;
       gateways.close();
       const sorted = durations.sort((a, b) => a - b);
       return {

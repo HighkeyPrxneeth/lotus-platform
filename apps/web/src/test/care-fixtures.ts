@@ -1,3 +1,5 @@
+// Sample data for the tests of the prescriber, regulator and operator screens: a staff user for any
+// role, a lot, a recall, and a workspace for that role. Builds on fixtures.ts.
 import type { Lot, Recall, Role, User, Workspace } from "@/lib/api/types";
 import { workspaceFor } from "./fixtures";
 

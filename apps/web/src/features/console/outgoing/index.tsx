@@ -1,3 +1,5 @@
+// "Outgoing stock" for distributors: shipments this organization sent to pharmacies, and the
+// "Forward stock" sheet that puts accepted units in transit to one.
 import { ArrowDownToLine, ArrowUpFromLine, Send } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router";
@@ -14,12 +16,13 @@ export default function OutgoingSection() {
   const [creating, setCreating] = useState(false);
   const lots = workspace ? shippableLots(workspace) : [];
   const recipients = workspace ? stockRecipients(workspace, "pharmacy") : [];
-  const outgoing =
+  // Returns are listed on the Returns screen, so only forward shipments appear here.
+  const outgoingShipments =
     workspace?.shipments.filter(
-      (s) => s.fromOrgId === workspace.user.orgId && s.kind === "shipment",
+      (shipment) => shipment.fromOrgId === workspace.user.orgId && shipment.kind === "shipment",
     ) ?? [];
 
-  const forward = (
+  const forwardButton = (
     <Button
       leadingIcon={<Send aria-hidden />}
       disabled={!lots.length}
@@ -31,10 +34,14 @@ export default function OutgoingSection() {
 
   return (
     <>
-      <PageHeader title={section?.title} description={section?.description} actions={forward} />
+      <PageHeader
+        title={section?.title}
+        description={section?.description}
+        actions={forwardButton}
+      />
       <ShipmentList
         workspace={workspace}
-        shipments={outgoing}
+        shipments={outgoingShipments}
         loading={isPending}
         counterparty="to"
         caption="Outgoing shipments"
@@ -44,7 +51,7 @@ export default function OutgoingSection() {
               icon={<ArrowUpFromLine aria-hidden />}
               title="No outgoing stock yet"
               description="Forward accepted stock to an approved pharmacy. It stays in transit until the pharmacy accepts it."
-              action={forward}
+              action={forwardButton}
             />
           ) : (
             <EmptyState

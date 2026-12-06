@@ -1,8 +1,10 @@
+// Tests for the Documents screen: stored documents are listed with their digest and IPFS CID, and
+// a download is saved only when its bytes match the digest recorded for it.
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import type { User } from "@/lib/api/types";
-import { sha256Hex } from "@/lib/console/documents";
+import { sha256Hex } from "@/lib/encoding";
 import { lotFixture, session, workspaceFor } from "@/test/fixtures";
 import { renderWithApp, stubFetch } from "@/test/render";
 import DocumentsSection from "./index";

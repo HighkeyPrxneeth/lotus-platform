@@ -1,5 +1,14 @@
+// The design system's public entry: every shared component, hook and helper is imported from
+// "@/design" through this file, so screens never reach into the component files directly.
 export { cn } from "./cn";
-export { ThemeProvider, useTheme, type ThemeChoice, type ResolvedTheme } from "./theme";
+export {
+  ThemeProvider,
+  useTheme,
+  type ThemeChoice,
+  type ResolvedTheme,
+  type TextSize,
+} from "./theme";
+export { haptic, hapticsEnabled, setHapticsEnabled, type HapticKind } from "./haptics";
 
 export { Badge, type BadgeProps, type Tone } from "./components/Badge";
 export { Button, buttonClasses, type ButtonProps } from "./components/Button";
@@ -17,7 +26,6 @@ export { Dialog, DialogClose, DialogContent, DialogTrigger } from "./components/
 export {
   DropdownMenu,
   DropdownMenuContent,
-  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,

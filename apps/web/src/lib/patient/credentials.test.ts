@@ -1,3 +1,5 @@
+// Tests for what the patient and guardian apps accept: prescription permits, signed receipts and
+// guardian share handovers.
 import { canonical } from "@lotus/domain/crypto";
 import { keccak256 } from "ethers";
 import { beforeAll, describe, expect, it } from "vitest";

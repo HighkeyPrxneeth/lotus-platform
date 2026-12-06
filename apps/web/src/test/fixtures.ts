@@ -1,3 +1,6 @@
+// Ready-made sample data for unit tests: a session, a signed-in pharmacist, an empty workspace,
+// and one lot, stock row and shipment. Each builder takes overrides, so a test changes only the
+// fields it cares about.
 import type { Lot, Session, Shipment, Stock, User, Workspace } from "@/lib/api/types";
 
 export const session = (user: User | null, extra: Partial<Session> = {}): Session => ({

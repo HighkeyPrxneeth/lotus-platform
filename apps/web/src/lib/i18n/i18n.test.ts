@@ -1,3 +1,4 @@
+// Tests that every language defines every message, and that placeholders are filled.
 import { describe, expect, it } from "vitest";
 import { catalogs, LANGUAGES, t, type Language } from ".";
 import { en } from "./messages/en";

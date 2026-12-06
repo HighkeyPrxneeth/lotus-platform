@@ -1,3 +1,5 @@
+// The screen right after a successful recovery: the backup's date, how many prescriptions and
+// receipts came back, and what to do next. Text is translated.
 import { CircleCheck } from "lucide-react";
 import { Navigate, useLocation, useNavigate } from "react-router";
 import { Card } from "@/design";
@@ -11,6 +13,8 @@ export default function RecoveredScreen() {
   const navigate = useNavigate();
   const wallet = useWallet();
   const { language } = useVault();
+  // Recovery passes the backup's time in the navigation state; opening this address any other way
+  // has no state, so it goes home.
   const backupAt = (useLocation().state as { backupAt?: number } | null)?.backupAt;
   if (!backupAt) return <Navigate to="/patient" replace />;
   return (

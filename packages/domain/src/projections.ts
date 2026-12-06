@@ -1,12 +1,11 @@
-/**
- * Read models over ledger state.
- *
- * Each projection is written once against a prefix reader and has two entry points:
- * - `snapshot(repo, actor)` / `publicFeed(repo, …)` list only the key prefixes they need;
- * - `projectSnapshot(entities, actor)` / `projectPublicFeed(entities, …)` take an already-loaded
- *   map of entities.
- * Both entry points return identical results for the same state.
- */
+// Read models over ledger state: the staff workspace snapshot and the public feed.
+//
+// Each projection is written once against a prefix reader (a function that returns every entry
+// under one key prefix) and has two entry points:
+// - `snapshot(repo, actor)` / `publicFeed(repo, …)` list only the key prefixes they need;
+// - `projectSnapshot(entities, actor)` / `projectPublicFeed(entities, …)` take an already-loaded
+//   map of entities.
+// Both entry points return identical results for the same state.
 import type {
   Actor,
   ActorIdentity,
@@ -28,15 +27,21 @@ import type { Repository } from "./state.ts";
 
 /** Loaded entities keyed by full ledger key. */
 export type Entities = Readonly<Record<string, unknown>>;
+/** One ledger entry: its full key and its stored value. */
 type Entry = readonly [key: string, value: unknown];
 type PrefixReader = (prefix: KeyPrefix) => Entry[];
 
 export interface PublicFeedOptions {
   network: string;
+  /** When the server answered, in milliseconds since 1970 (ledger record times are in seconds). */
   checkedAt: number;
   anonymityFloor: number;
 }
 
+/** Regions with fewer dispense records than this are hidden in the regional release. */
+const SMALL_CELL_LIMIT = 5;
+
+// The only fields of each entity the public feed may release.
 const LOT_PUBLIC_FIELDS = [
   "id",
   "name",
@@ -81,6 +86,7 @@ export interface PublicFeed {
   pending: PendingLeaf[];
   roots: { key: string }[];
   network: string;
+  /** When the server answered, in milliseconds since 1970 (ledger record times are in seconds). */
   checkedAt: number;
   anonymityFloor: number;
 }
@@ -112,6 +118,7 @@ export interface Snapshot {
   documents: LedgerDocument[];
 }
 
+/** A copy of `record` holding only the listed fields it actually has. */
 function publicFields<F extends string>(
   record: object,
   fields: readonly F[],
@@ -184,19 +191,17 @@ export function snapshotPrefixes(actor: ActorIdentity): KeyPrefix[] {
   return prefixes;
 }
 
-/** Workspace view for one staff actor, scoped to what that role and organization may see. */
+/**
+ * Workspace view for one staff actor, scoped to what that role and organization may see.
+ * Operators and auditors have oversight: they see every organization's stock and movements.
+ * A prefix is read only for roles that may see it (see `snapshotPrefixes`).
+ */
 function buildSnapshot(read: PrefixReader, actor: ActorIdentity): Snapshot {
-  const organizations = valuesOf<Organization>(read("org:")).filter((o) => o.active);
+  const organizations = valuesOf<Organization>(read("org:")).filter(
+    (organization) => organization.active,
+  );
   const allStocks = valuesOf<Stock>(read("stock:"));
-  const lots = valuesOf<Lot>(read("lot:")).map((lot) => {
-    const held = allStocks.filter((stock) => stock.lotId === lot.id);
-    return {
-      ...lot,
-      manufacturer: manufacturerName(lot, organizations),
-      dispensedUnits: held.reduce((sum, stock) => sum + BigInt(stock.dispensed), 0n).toString(),
-      dispenseRecords: held.reduce((sum, stock) => sum + stock.fills, 0),
-    };
-  });
+  const lots = valuesOf<Lot>(read("lot:")).map((lot) => lotView(lot, organizations, allStocks));
   // Dispensing stops at a recall, so the lot's total is what the recall covers.
   const recalls = valuesOf<Recall>(read("recall:")).map((recall) => ({
     ...recall,
@@ -208,15 +213,12 @@ function buildSnapshot(read: PrefixReader, actor: ActorIdentity): Snapshot {
     (shipment) =>
       oversight || shipment.fromOrgId === actor.orgId || shipment.toOrgId === actor.orgId,
   );
-  const permits =
-    actor.role === "prescriber"
-      ? valuesOf<Permit>(read("permit:")).filter((permit) => permit.prescriberId === actor.orgId)
-      : actor.role === "pharmacy"
-        ? valuesOf<Permit>(read("permit:")).filter((permit) => permit.boundOrgId === actor.orgId)
-        : [];
+  const permits = visiblePermits(read, actor);
   const receipts =
     actor.role === "pharmacy"
-      ? valuesOf<DispenseReceipt>(read("receipt:")).filter((r) => r.orgId === actor.orgId)
+      ? valuesOf<DispenseReceipt>(read("receipt:")).filter(
+          (receipt) => receipt.orgId === actor.orgId,
+        )
       : [];
   const isRegulator = actor.role === "regulator";
   return {
@@ -231,9 +233,10 @@ function buildSnapshot(read: PrefixReader, actor: ActorIdentity): Snapshot {
     regions: isRegulator
       ? regionalRelease(valuesOf<DispenseReceipt>(read("receipt:")), recalls)
       : [],
+    // The relay is a system actor, not staff, so the operator's list leaves it out.
     actors:
       actor.role === "operator"
-        ? valuesOf<Actor>(read("actor:")).filter((a) => a.role !== "relay")
+        ? valuesOf<Actor>(read("actor:")).filter((listed) => listed.role !== "relay")
         : [],
     adjustments: valuesOf<StockAdjustment>(read("adjustment:")).filter(
       (adjustment) => oversight || adjustment.orgId === actor.orgId,
@@ -248,34 +251,90 @@ function buildSnapshot(read: PrefixReader, actor: ActorIdentity): Snapshot {
 }
 
 /**
- * Per-region dispense counts for each recall, with small-cell suppression: any region with fewer
- * than 5 records is hidden, and if exactly one region is hidden the next smallest is hidden too,
- * so the hidden count can't be recovered by subtraction from the total.
+ * A lot with its manufacturer's name and the totals of every organization's stock record for it
+ * (only pharmacies dispense, so the dispensed totals are the pharmacies').
+ */
+function lotView(lot: Lot, organizations: readonly Organization[], allStocks: Stock[]): LotView {
+  const held = allStocks.filter((stock) => stock.lotId === lot.id);
+  let dispensedUnits = 0n;
+  let dispenseRecords = 0;
+  for (const stock of held) {
+    dispensedUnits += BigInt(stock.dispensed);
+    dispenseRecords += stock.fills;
+  }
+  return {
+    ...lot,
+    manufacturer: manufacturerName(lot, organizations),
+    dispensedUnits: dispensedUnits.toString(),
+    dispenseRecords,
+  };
+}
+
+/** Prescribers see the permits they wrote, pharmacies the permits bound to them, others none. */
+function visiblePermits(read: PrefixReader, actor: ActorIdentity): Permit[] {
+  if (actor.role === "prescriber")
+    return valuesOf<Permit>(read("permit:")).filter(
+      (permit) => permit.prescriberId === actor.orgId,
+    );
+  if (actor.role === "pharmacy")
+    return valuesOf<Permit>(read("permit:")).filter((permit) => permit.boundOrgId === actor.orgId);
+  return [];
+}
+
+/**
+ * Per-region dispense counts for each recall, with small-cell suppression: a privacy rule for
+ * published statistics that hides any count small enough to point at a few people. Any region
+ * with fewer than 5 records is hidden, and if exactly one region is hidden the next smallest is
+ * hidden too, so the hidden count can't be recovered by subtraction from the total.
  */
 export function regionalRelease(
   receipts: readonly Pick<DispenseReceipt, "lotId" | "region">[],
   recalls: readonly Pick<Recall, "id" | "lotId">[],
 ): RegionalRelease[] {
   return recalls.map((recall) => {
-    const counts = new Map<number, number>();
-    for (const receipt of receipts.filter((r) => r.lotId === recall.lotId))
-      counts.set(receipt.region, (counts.get(receipt.region) || 0) + 1);
-    const entries = [...counts].sort((a, b) => a[0] - b[0]);
-    const small = entries.filter(([, records]) => records < 5);
-    const hide = new Set(small.map(([region]) => region));
-    if (small.length === 1 && entries.length > 1)
-      hide.add(entries.filter(([region]) => !hide.has(region)).sort((a, b) => a[1] - b[1])[0]![0]);
+    const counts = countRecordsByRegion(receipts, recall.lotId);
+    const hidden = regionsToHide(counts);
     return {
       recallId: recall.id,
-      cells: entries.map(([region, records]) => ({
+      cells: counts.map(([region, records]) => ({
         region,
-        records: hide.has(region) ? null : records,
-        suppressed: hide.has(region),
+        records: hidden.has(region) ? null : records,
+        suppressed: hidden.has(region),
       })),
     };
   });
 }
 
+type RegionCount = [region: number, records: number];
+
+/** How many of one lot's receipts fall in each region, in region order. */
+function countRecordsByRegion(
+  receipts: readonly Pick<DispenseReceipt, "lotId" | "region">[],
+  lotId: string,
+): RegionCount[] {
+  const counts = new Map<number, number>();
+  for (const receipt of receipts) {
+    if (receipt.lotId !== lotId) continue;
+    counts.set(receipt.region, (counts.get(receipt.region) || 0) + 1);
+  }
+  return [...counts].sort((a, b) => a[0] - b[0]);
+}
+
+/** The regions whose counts must not be published (see `regionalRelease`). */
+function regionsToHide(counts: RegionCount[]): Set<number> {
+  const hidden = new Set<number>();
+  for (const [region, records] of counts) if (records < SMALL_CELL_LIMIT) hidden.add(region);
+  // A single hidden cell equals the total minus the visible cells, so one more must go: the
+  // smallest visible one (the lowest region number wins a tie).
+  if (hidden.size === 1 && counts.length > 1) {
+    const visible = counts.filter(([region]) => !hidden.has(region));
+    const smallestVisible = visible.sort((a, b) => a[1] - b[1])[0]!;
+    hidden.add(smallestVisible[0]);
+  }
+  return hidden;
+}
+
+/** Reader over a map keyed by full ledger key. */
 function entityMapReader(entities: Entities): PrefixReader {
   return (prefix) => Object.entries(entities).filter(([key]) => key.startsWith(prefix));
 }
@@ -294,7 +353,10 @@ function keyedValuesReader(entities: Entities): PrefixReader {
       });
 }
 
-/** Lists each prefix once, in key order, and serves the projection from memory. */
+/**
+ * Lists each prefix once, in key order, and serves the projection from memory. Reading a prefix
+ * that wasn't listed throws, which keeps `snapshotPrefixes` honest about what a role loads.
+ */
 async function preload(repo: Repository, prefixes: readonly KeyPrefix[]): Promise<PrefixReader> {
   const loaded = new Map<string, Entry[]>();
   await Promise.all(

@@ -1,7 +1,10 @@
+// Running commands for the network CLI: plain processes, `docker compose` on network/compose.yaml,
+// Fabric tools inside the tools container, and a retry helper for slow starters.
 import { spawn } from "node:child_process";
 import { setTimeout as delay } from "node:timers/promises";
 import { COMPOSE_FILE } from "./settings.ts";
 
+/** A command that exited with an error; `output` holds everything it printed, for matching on. */
 export class CommandError extends Error {
   readonly output: string;
 
@@ -12,12 +15,13 @@ export class CommandError extends Error {
 }
 
 let verbose = false;
+/** With `--verbose`, every command's output is also streamed to this terminal as it runs. */
 export const setVerbose = (value: boolean) => {
   verbose = value;
 };
 
 /** Runs a command and resolves with its stdout; rejects with stdout+stderr on a non-zero exit. */
-export function run(command: string, args: string[]): Promise<string> {
+export function runCommand(command: string, args: string[]): Promise<string> {
   return new Promise((resolve, reject) => {
     const child = spawn(command, args, {
       env: {
@@ -29,6 +33,7 @@ export function run(command: string, args: string[]): Promise<string> {
       stdio: ["ignore", "pipe", "pipe"],
     });
     let stdout = "";
+    // stdout and stderr interleaved, for the error message.
     let output = "";
     child.stdout.on("data", (chunk: Buffer) => {
       stdout += chunk;
@@ -39,31 +44,30 @@ export function run(command: string, args: string[]): Promise<string> {
       output += chunk;
       if (verbose) process.stderr.write(chunk);
     });
-    child.on("error", (error) =>
-      reject(
-        (error as NodeJS.ErrnoException).code === "ENOENT"
-          ? new Error(`${command} is not installed or not on PATH.`)
-          : error,
-      ),
-    );
-    child.on("close", (code) =>
-      code === 0
-        ? resolve(stdout)
-        : reject(new CommandError(`${command} ${args.join(" ")}`, output)),
-    );
+    child.on("error", (error) => {
+      const notInstalled = (error as NodeJS.ErrnoException).code === "ENOENT";
+      reject(notInstalled ? new Error(`${command} is not installed or not on PATH.`) : error);
+    });
+    child.on("close", (code) => {
+      if (code === 0) resolve(stdout);
+      else reject(new CommandError(`${command} ${args.join(" ")}`, output));
+    });
   });
 }
 
 export const compose = (...args: string[]) =>
-  run("docker", ["compose", "-f", COMPOSE_FILE, ...args]);
+  runCommand("docker", ["compose", "-f", COMPOSE_FILE, ...args]);
 
-/** Runs a Fabric CLI command in the long-lived tools container. */
+/** Runs a Fabric CLI command in the long-lived tools container, with extra environment. */
 export function tools(args: string[], env: Record<string, string> = {}) {
-  const flags = Object.entries(env).flatMap(([key, value]) => ["-e", `${key}=${value}`]);
-  return compose("exec", "-T", ...flags, "tools", ...args);
+  const envFlags = Object.entries(env).flatMap(([key, value]) => ["-e", `${key}=${value}`]);
+  return compose("exec", "-T", ...envFlags, "tools", ...args);
 }
 
-/** Retries `attempt` until it resolves or `seconds` elapse, then rethrows the last error. */
+/**
+ * Retries `attempt` each second until it resolves. After `seconds` it gives up with a timeout
+ * error that carries the last failure as its `cause`.
+ */
 export async function waitFor<T>(
   what: string,
   seconds: number,
@@ -81,14 +85,16 @@ export async function waitFor<T>(
   }
 }
 
-export interface ContainerState {
+interface ContainerState {
   service: string;
   state: string;
   health: string;
 }
 
+/** Every container of the compose project, running or not, with its health check result. */
 export async function containerStates(): Promise<ContainerState[]> {
   const output = await compose("ps", "--all", "--format", "json");
+  // Depending on the Docker Compose version, the output is one JSON array or one object per line.
   return output
     .split("\n")
     .filter((line) => line.trim())
@@ -96,9 +102,9 @@ export async function containerStates(): Promise<ContainerState[]> {
       const parsed = JSON.parse(line);
       return Array.isArray(parsed) ? parsed : [parsed];
     })
-    .map((c: { Service: string; State: string; Health: string }) => ({
-      service: c.Service,
-      state: c.State,
-      health: c.Health,
+    .map((container: { Service: string; State: string; Health: string }) => ({
+      service: container.Service,
+      state: container.State,
+      health: container.Health,
     }));
 }

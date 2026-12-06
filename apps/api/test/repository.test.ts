@@ -1,12 +1,16 @@
+// Tests for the local ledger's SQLite key-value store, especially listing keys by prefix.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { prefixUpperBound, SqliteRepository } from "../src/ledger/repository.ts";
+import { prefixUpperBound } from "@lotus/domain";
+import { SqliteRepository } from "../src/ledger/repository.ts";
 import { openDatabase } from "../src/storage/database.ts";
 
 test("list(prefix) returns exactly the keys with that prefix", async (t) => {
   const db = openDatabase(":memory:");
   t.after(() => db.close());
   const repo = new SqliteRepository(db);
+  // Near misses on purpose: "lot;" is the range's upper bound itself, "lots:x" and "lo" share
+  // letters, and the last two use characters outside plain ASCII.
   for (const key of [
     "lot:a",
     "lot:b",

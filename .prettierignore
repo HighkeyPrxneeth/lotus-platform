@@ -3,3 +3,5 @@ bench/package-lock.json
 apps/web/dist/
 packages/zk/artifacts/
 research/evaluation/data/
+# Written in the design canvas's own file format, which Prettier would reflow.
+mobile/design/

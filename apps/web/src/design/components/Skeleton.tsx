@@ -1,3 +1,4 @@
+// A gray shimmering block that stands in for content while it loads.
 import type { HTMLAttributes } from "react";
 import { cn } from "../cn";
 

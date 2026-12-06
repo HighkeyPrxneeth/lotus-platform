@@ -1,3 +1,5 @@
+// Tests for the public pages outside the patient app: staff sign-in, the guide, joining from an
+// invitation, and the pack check. The API is replaced by stubbed fetch answers.
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Route, Routes } from "react-router";

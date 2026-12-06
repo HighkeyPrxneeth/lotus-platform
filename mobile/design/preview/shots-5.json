@@ -1,0 +1,9 @@
+[
+ {"name":"m1-home","file":"Manufacturer.dc.html","group":"supply","label":"Manufacturer: today"},
+ {"name":"m2-lots","file":"Manufacturer.dc.html","state":{"tab":"lots"},"group":"supply","label":"Lots"},
+ {"name":"m3-reg","file":"Manufacturer.dc.html","state":{"tab":"lots","reg":"done","registered":true},"group":"supply","label":"Lot registered + pack label"},
+ {"name":"m4-ship","file":"Manufacturer.dc.html","state":{"tab":"ship"},"group":"supply","label":"Ship to distributor"},
+ {"name":"d1-in","file":"Distributor.dc.html","state":{"done":{"SH-0195":"ok"}},"group":"supply","label":"Distributor: incoming"},
+ {"name":"d2-out","file":"Distributor.dc.html","state":{"tab":"out"},"group":"supply","label":"Outgoing: recalled lot blocked"},
+ {"name":"d3-stock","file":"Distributor.dc.html","state":{"tab":"stock"},"group":"supply","label":"Where the recalled lot went"}
+]

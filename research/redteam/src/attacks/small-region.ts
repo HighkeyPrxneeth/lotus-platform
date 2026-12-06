@@ -1,3 +1,4 @@
+// A3: can per-region recall counts expose a patient where a rare drug reached only one or two?
 import { regionalRelease } from "@lotus/domain";
 import type { AttackResult } from "../result.ts";
 import { prng } from "../stats.ts";
@@ -32,6 +33,7 @@ export function smallRegion({ seed = 5 } = {}): AttackResult {
     for (let region = 1; region <= REGIONS; region++) {
       const population = 500 + Math.floor(random() * 5000);
       let units = 0;
+      // Each resident has a rarity/6 chance of having received the recalled lot.
       for (let person = 0; person < population; person++) if (random() < rarity / 6) units++;
       if (units === 0) continue;
       nonEmptyCells++;

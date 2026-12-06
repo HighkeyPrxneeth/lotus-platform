@@ -1,3 +1,4 @@
+// The table of every command the engine can run, plus the context types handlers share.
 import type { CommandHandler } from "./context.ts";
 import { quarantine, receive, ship, shrinkage } from "./custody.ts";
 import { dispense, dispenseBatch } from "./dispense.ts";

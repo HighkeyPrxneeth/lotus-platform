@@ -1,3 +1,4 @@
+// Shows a QR code, with an optional button that enlarges it to fill the screen.
 import { Maximize2 } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import type { ReactNode } from "react";
@@ -35,6 +36,7 @@ export function QRCode({
         <QRCodeSVG
           value={value}
           size={size}
+          // Error correction level M: the code still scans with about 15% of it damaged or glared.
           level="M"
           bgColor="#ffffff"
           fgColor="#0b1018"

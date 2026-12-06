@@ -1,3 +1,5 @@
+// The health board on the Integrations screen (operator, auditor): one row per connected service
+// (ledger, gateway, document storage) with its state and key facts, and an overall verdict on top.
 import { CircleCheck, CircleDashed, CircleX } from "lucide-react";
 import { useMemo, type ReactNode } from "react";
 import { Card, Hash, Skeleton, cn } from "@/design";
@@ -21,7 +23,8 @@ const healthBadges: Record<ServiceHealth, { label: string; icon: ReactNode; clas
   off: { label: "Not in use", icon: <CircleDashed aria-hidden />, className: "text-fg-subtle" },
 };
 
-function Service({ row }: { row: ServiceRow }) {
+/** One service: its name and health, a sentence of detail, then any facts such as versions. */
+function ServiceItem({ row }: { row: ServiceRow }) {
   const badge = healthBadges[row.health];
   return (
     <li className="px-5 py-3.5">
@@ -95,7 +98,7 @@ export function StatusBoard({
       </div>
       <ul className="divide-y divide-border">
         {rows.map((row) => (
-          <Service key={row.id} row={row} />
+          <ServiceItem key={row.id} row={row} />
         ))}
       </ul>
     </Card>

@@ -1,6 +1,8 @@
-import type { ImportBatch, Lot, Recall, Report } from "@/lib/api/types";
+// Facts about a recall for the console: how much stock it affects, where it came from (its
+// provenance) and the average severity of patient reports.
+import type { ImportBatch, ImportItem, Lot, Recall } from "@/lib/api/types";
 
-export interface AffectedStock {
+interface AffectedStock {
   registered: bigint;
   dispensed: bigint;
   /** Registered units with no dispense record: anywhere in the chain, returned or lost. */
@@ -9,6 +11,7 @@ export interface AffectedStock {
   records: number;
 }
 
+/** The recalled lot's stock, split into units already dispensed and units still in the chain. */
 export function affectedStock(lot: Lot, recall: Recall): AffectedStock {
   const registered = BigInt(lot.quantity);
   const dispensed = BigInt(lot.dispensedUnits);
@@ -30,8 +33,19 @@ export interface Provenance {
   notice?: string;
 }
 
+/** The imported source record whose digest equals the attached document's, if there is one. */
+function matchingImport(
+  documentDigest: string | undefined,
+  batches: readonly ImportBatch[],
+): ImportItem | undefined {
+  if (!documentDigest) return undefined;
+  return batches
+    .flatMap((batch) => batch.items)
+    .find((item) => item.sourceDigest === documentDigest);
+}
+
 /**
- * Where a recall came from. An imported notice is recognised by comparing the attached document's
+ * Where a recall came from. An imported notice is recognized by comparing the attached document's
  * digest with the digests of imported source records, so it can't be claimed by a label alone.
  */
 export function recallProvenance(
@@ -39,9 +53,7 @@ export function recallProvenance(
   documentDigest: string | undefined,
   batches: readonly ImportBatch[],
 ): Provenance {
-  const imported =
-    documentDigest &&
-    batches.flatMap((b) => b.items).find((item) => item.sourceDigest === documentDigest);
+  const imported = matchingImport(documentDigest, batches);
   const notice = imported ? imported.source.recall_number || "Source notice" : undefined;
   if (recall.fromSignal)
     return {
@@ -54,7 +66,7 @@ export function recallProvenance(
     return {
       kind: "imported",
       label: "Imported notice",
-      detail: `Issued from official notice ${notice}. The attached copy matches the imported source digest.`,
+      detail: `Issued from official notice ${notice}. The attached document's recorded digest matches the imported source.`,
       notice,
     };
   return {

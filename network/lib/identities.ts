@@ -1,3 +1,6 @@
+// Fabric client identities for the API, the tests and the benchmark: which certificate and key to
+// sign with, and the gateway.json connection file that lists them. Identities are cryptogen
+// users: certificates made in advance from fabric/cryptogen.yaml, as no certificate authority runs.
 import { X509Certificate } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -26,12 +29,16 @@ export interface GatewayIdentity {
   tlsCertificate: string;
 }
 
+/** Contents of network/.state/gateway.json, which apps/api FabricLedger reads. */
 export interface GatewayConfig {
   network: string;
   channel: string;
   chaincode: string;
+  /** The operator actor, whose identity reads the public feed. */
   publicReader: { id: string; role: "operator"; orgId: null };
+  /** Actor ID to the identity it signs with. */
   identities: Record<string, GatewayIdentity>;
+  /** Identities not yet given to anyone; the API hands one to each staff member it enrolls. */
   identityPool: GatewayIdentity[];
   peers: {
     name: string;
@@ -44,13 +51,15 @@ export interface GatewayConfig {
   orderer: { name: string; healthUrl: string };
 }
 
+/** The one file in a folder: cryptogen writes a single certificate or key into each. */
 const onlyFile = (dir: string) => {
   const [file] = readdirSync(dir);
   if (!file) throw new Error(`No file in ${dir}; regenerate crypto with npm run network:reset.`);
   return join(dir, file);
 };
 
-const peerTlsCa = (org: PeerOrg) =>
+/** The TLS root certificate of an organization's peer, as a path on this computer. */
+const hostPeerTlsCa = (org: PeerOrg) =>
   join(CRYPTO_DIR, "peerOrganizations", org.domain, "peers", org.peer, "tls", "ca.crt");
 
 /** A cryptogen user, e.g. `Admin` or `User3`, of the given organization. */
@@ -69,20 +78,24 @@ export function userIdentity(org: PeerOrg, user: string): GatewayIdentity {
     peerHost: org.peer,
     certificate: onlyFile(join(msp, "signcerts")),
     privateKey: onlyFile(join(msp, "keystore")),
-    tlsCertificate: peerTlsCa(org),
+    tlsCertificate: hostPeerTlsCa(org),
   };
 }
 
-/** Fabric's ClientIdentity.getID() for a certificate: `x509::/C=../CN=..::/C=../CN=..`. */
+/**
+ * Fabric's ClientIdentity.getID() for a certificate: `x509::/C=../CN=..::/C=../CN=..`, the subject
+ * then the issuer. The chaincode knows actors by this string, so it must match Fabric's exactly.
+ */
 export function identityId(certificatePath: string): string {
-  const cert = new X509Certificate(readFileSync(certificatePath));
-  const dn = (name: string) =>
+  const certificate = new X509Certificate(readFileSync(certificatePath));
+  // Node gives a name as `C=US\nST=...\nCN=...`; Fabric writes each part with a leading slash.
+  const slashJoined = (name: string) =>
     name
       .split("\n")
       .filter(Boolean)
       .map((part) => `/${part}`)
       .join("");
-  return `x509::${dn(cert.subject)}::${dn(cert.issuer)}`;
+  return `x509::${slashJoined(certificate.subject)}::${slashJoined(certificate.issuer)}`;
 }
 
 export function readGatewayConfig(): GatewayConfig | null {
@@ -98,8 +111,10 @@ export function writeGatewayConfig(operatorId: string): GatewayConfig {
   const [org1, org2] = ORGS as [PeerOrg, PeerOrg];
   const identityPool: GatewayIdentity[] = [];
   // Org1 User1 is reserved for the anonymous relay.
-  for (let n = 2; n <= USERS_PER_ORG; n++) identityPool.push(userIdentity(org1, `User${n}`));
-  for (let n = 1; n <= USERS_PER_ORG; n++) identityPool.push(userIdentity(org2, `User${n}`));
+  for (let user = 2; user <= USERS_PER_ORG; user++)
+    identityPool.push(userIdentity(org1, `User${user}`));
+  for (let user = 1; user <= USERS_PER_ORG; user++)
+    identityPool.push(userIdentity(org2, `User${user}`));
   const config: GatewayConfig = {
     network: NETWORK_NAME,
     channel: CHANNEL,
@@ -116,7 +131,7 @@ export function writeGatewayConfig(operatorId: string): GatewayConfig {
       mspId: org.mspId,
       endpoint: `localhost:${org.port}`,
       peerHost: org.peer,
-      tlsCertificate: peerTlsCa(org),
+      tlsCertificate: hostPeerTlsCa(org),
       healthUrl: `http://127.0.0.1:${org.operationsPort}/healthz`,
     })),
     orderer: {

@@ -1,3 +1,6 @@
+// The unlock screen for a returning patient: enter the passphrase to open the vault. It also links
+// to recovery and offers "start over", and shows the newest public recall notices, which need no
+// unlock because they say nothing about this patient. Text is translated.
 import { Lock } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { Link } from "react-router";
@@ -23,23 +26,25 @@ export function UnlockVault() {
   const { unlock, idleLocked } = useVault();
   const [passphrase, setPassphrase] = useState("");
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [replacing, setReplacing] = useState(false);
+  const [failureText, setFailureText] = useState<string | null>(null);
+  // "Start over" swaps this screen for CreateVault. The old vault is only overwritten once a new
+  // one is actually created, so backing out of the create screen loses nothing.
+  const [startingOver, setStartingOver] = useState(false);
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     if (!passphrase) return;
     setBusy(true);
-    setError(null);
+    setFailureText(null);
     try {
       await unlock(passphrase);
     } catch (failure) {
-      setError(errorText(failure));
+      setFailureText(errorText(failure));
       setBusy(false);
     }
   };
 
-  if (replacing) return <CreateVault onBack={() => setReplacing(false)} />;
+  if (startingOver) return <CreateVault onBack={() => setStartingOver(false)} />;
 
   return (
     <div className="flex min-h-[calc(100dvh-180px)] flex-col justify-center md:min-h-full">
@@ -59,7 +64,7 @@ export function UnlockVault() {
             className="h-12 text-lg"
           />
         </Field>
-        {error && <Callout tone="danger">{error}</Callout>}
+        {failureText && <Callout tone="danger">{failureText}</Callout>}
         <BigButton type="submit" loading={busy} disabled={!passphrase}>
           {busy ? t("unlocking") : t("unlockAction")}
         </BigButton>
@@ -68,28 +73,35 @@ export function UnlockVault() {
         <Button variant="ghost" asChild>
           <Link to="/patient/recovery">{t("recoverLink")}</Link>
         </Button>
-        <Dialog>
-          <DialogTrigger asChild>
-            <Button variant="ghost">{t("startOver")}</Button>
-          </DialogTrigger>
-          <DialogContent
-            size="sm"
-            title={t("startOverTitle")}
-            description={t("startOverBody")}
-            footer={
-              <>
-                <DialogClose asChild>
-                  <Button variant="secondary">{t("cancel")}</Button>
-                </DialogClose>
-                <Button variant="danger" onClick={() => setReplacing(true)}>
-                  {t("startOverConfirm")}
-                </Button>
-              </>
-            }
-          />
-        </Dialog>
+        <StartOverDialog onConfirm={() => setStartingOver(true)} />
       </div>
       <LockedNotices />
     </div>
+  );
+}
+
+function StartOverDialog({ onConfirm }: { onConfirm: () => void }) {
+  const t = useT();
+  return (
+    <Dialog>
+      <DialogTrigger asChild>
+        <Button variant="ghost">{t("startOver")}</Button>
+      </DialogTrigger>
+      <DialogContent
+        size="sm"
+        title={t("startOverTitle")}
+        description={t("startOverBody")}
+        footer={
+          <>
+            <DialogClose asChild>
+              <Button variant="secondary">{t("cancel")}</Button>
+            </DialogClose>
+            <Button variant="danger" onClick={onConfirm}>
+              {t("startOverConfirm")}
+            </Button>
+          </>
+        }
+      />
+    </Dialog>
   );
 }

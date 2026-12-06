@@ -1,3 +1,4 @@
+// Anonymous recall acknowledgements and adverse-event reports, checked with real proofs.
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 import * as snarkjs from "snarkjs";
@@ -94,6 +95,15 @@ test("an anonymous report is accepted once per patient per lot", async () => {
     code: "ALREADY_SUBMITTED",
   });
   assert.equal(world.repo.dump(), before, "a reused nullifier changes nothing");
+});
+
+test("a nullifier with a leading zero is refused, so it can't count a signal twice", async () => {
+  const submission = { ...(await prove("report", 3, patient, REPORT_DIGEST)), severity: 3 };
+  const padded = { ...submission, nullifierHash: `0${submission.nullifierHash}` };
+  await assert.rejects(
+    world.run(RELAY, "report", { ...padded, reportDigest: REPORT_DIGEST, documentId: "again" }),
+    { code: "INVALID_PROOF", message: "Invalid nullifier." },
+  );
 });
 
 test("a proof is bound to its signal and root", async () => {

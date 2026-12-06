@@ -1,3 +1,4 @@
+// Shown inside the console frame for a /console/<something> address that matches no section.
 import { Compass } from "lucide-react";
 import { Link } from "react-router";
 import { Button, EmptyState } from "@/design";

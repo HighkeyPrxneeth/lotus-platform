@@ -1,3 +1,8 @@
+// The Fabric ledger: commits LOTUS commands to the Lotus chaincode (the smart contract on a
+// Hyperledger Fabric channel) and reads state back from it. Commands travel through FireFly
+// or the Fabric Gateway; this file also retries commands that lost a write conflict, turns
+// chaincode failures into HTTP errors, caches the reads every patient repeats, and gives
+// newly invited staff their Fabric identities.
 import { createHash } from "node:crypto";
 import type { DatabaseSync } from "node:sqlite";
 import { setTimeout as delay } from "node:timers/promises";
@@ -18,16 +23,60 @@ import { appendJournal } from "../storage/database.ts";
 import { FabricActivitySource, type CommitAttribution } from "./fabric-activity.ts";
 import { FabricConnection, fabricIdentityString } from "./fabric-connection.ts";
 import { FireFlyClient } from "./firefly.ts";
+import { RELAY_ACTOR } from "./local.ts";
 import { loadVerificationKey } from "@lotus/zk/artifacts";
 import type { FireFlyHealth, Ledger, LedgerStatus } from "./types.ts";
 
+/** How long one status read is reused. */
 const STATUS_TTL_MS = 5_000;
+/** How long one public feed read is reused. */
 const FEED_TTL_MS = 5_000;
+/** Fabric's validation code for MVCC_READ_CONFLICT (see isReadConflict). */
 const MVCC_READ_CONFLICT = 11;
 const MAX_COMMIT_ATTEMPTS = 6;
+/** Before attempt n + 1, wait a random time up to n times this many milliseconds. */
 const RETRY_SPREAD_MS = 1_200;
 
-/** Moves permit secrets out of the public payload; they travel only as transient data. */
+/**
+ * A rule failure from the chaincode, which reports it as "CODE(status): message", for
+ * example "LOT_RECALLED(409): ..." (see Execute in chaincode/src/contract.ts). The groups
+ * are 1 the code (capitals and underscores, at least four characters), 2 the three-digit
+ * HTTP status, and 3 the message up to the end of the line.
+ */
+const CHAINCODE_ERROR = /\b([A-Z][A-Z_]{3,})\((\d{3})\): ([^\n]+)/;
+
+type LedgerHealth = Omit<LedgerStatus, "ipfs" | "checkedAt">;
+
+/** What the chaincode's CommandResult answers: the stored result, if the request committed. */
+type StoredCommand = { found: false } | { found: true; result: CommandResult };
+
+/** The part of FireFly's operation record that says whether an invoke succeeded. */
+interface FireFlyOperation {
+  status: string;
+  error?: unknown;
+}
+
+/** One command, ready to submit, with its permit secrets already separated out. */
+interface PreparedCommand {
+  actor: Actor;
+  command: string;
+  requestId: string;
+  /** The payload as the client sent it. */
+  payload: Record<string, unknown>;
+  /** The payload without permit secrets: what is written to the ledger. */
+  publicPayload: Record<string, unknown>;
+  /** Permit secrets, sent only as transient data. Empty when the command carries none. */
+  credentials: Record<string, string>;
+}
+
+/**
+ * Moves permit secrets out of the public payload; they travel only as transient data
+ * (arguments the peers see while running the transaction but never write to a block).
+ * A permit secret is what a patient shows at the pharmacy counter to prove they hold the
+ * prescription. It is keyed "credential" when the payload carries one (dispense,
+ * transferPermit), or by item index for a batch.
+ * structuredClone makes a deep copy, so the caller's payload is left as it was.
+ */
 function splitCredentials(payload: Record<string, unknown>) {
   const publicPayload = structuredClone(payload) as Record<string, any>;
   const credentials: Record<string, string> = {};
@@ -47,19 +96,50 @@ function splitCredentials(payload: Record<string, unknown>) {
   return { publicPayload, credentials };
 }
 
-/** Turns a chaincode or gateway failure into a client-safe error. */
+/**
+ * All the error text a failure carries. A Gateway error lists one detail per peer that
+ * refused the transaction, and the chaincode's own message is inside those details.
+ */
 const failureText = (error: any): string =>
   Array.isArray(error?.details)
-    ? error.details.map((d: { message: string }) => d.message).join(" ")
+    ? error.details.map((detail: { message: string }) => detail.message).join(" ")
     : String(error?.message ?? "");
 
 /**
- * Two commands touched the same key in one block, so Fabric invalidated the later one and wrote
- * nothing. Gateway reports validation code 11, FireFly reports the code's name.
+ * An MVCC conflict (multi-version concurrency control): two commands touched the same key in
+ * one block, so Fabric invalidated the later one and wrote nothing. Gateway reports
+ * validation code 11, FireFly reports the code's name.
  */
 const isReadConflict = (error: any) =>
   error?.code === MVCC_READ_CONFLICT || /MVCC_READ_CONFLICT/.test(failureText(error));
 
+/**
+ * Refusals of the caller's own identity (its certificate is not enrolled, or its actor is
+ * revoked), as opposed to refusals of what it asked for.
+ */
+const IDENTITY_REFUSALS = new Set(["UNKNOWN_IDENTITY", "ACTOR_REVOKED"]);
+
+const isIdentityRefusal = (error: unknown) =>
+  error instanceof HttpError && IDENTITY_REFUSALS.has(error.code);
+
+/**
+ * A chaincode rule failure or refusal ("CODE(status): message", found in the error's text or
+ * details) as an HttpError with that status and code. Any other failure is returned unchanged:
+ * the caller decides what it means. Used for reads, and inside translateFailure.
+ */
+export function translateChaincodeError(error: unknown): unknown {
+  const refusal = failureText(error).match(CHAINCODE_ERROR);
+  if (!refusal) return error;
+  const [, code, status, message] = refusal;
+  return new HttpError(Number(status), code!, message!);
+}
+
+/**
+ * Turns a failure into an error that is safe to show the client: a lost conflict becomes
+ * LEDGER_BUSY, a chaincode rule failure keeps its own code and status, FireFly being
+ * unreachable passes through, and anything else becomes COMMIT_UNKNOWN (the command may or
+ * may not have committed, and retrying the same request finds out safely).
+ */
 function translateFailure(error: any): Error {
   if (isReadConflict(error))
     return new HttpError(
@@ -67,9 +147,8 @@ function translateFailure(error: any): Error {
       "LEDGER_BUSY",
       "This lot is busy with other fills and nothing was recorded. Try again in a moment.",
     );
-  const messages = failureText(error);
-  const found = messages.match(/\b([A-Z][A-Z_]{3,})\((\d{3})\): ([^\n]+)/);
-  if (found) return new HttpError(Number(found[2]), found[1]!, found[3]!);
+  const ruleFailure = translateChaincodeError(error);
+  if (ruleFailure instanceof HttpError) return ruleFailure;
   if (error?.code === "FIREFLY_UNAVAILABLE") return error;
   return new HttpError(
     503,
@@ -94,6 +173,22 @@ async function retryReadConflicts<T>(submit: (attempt: number) => Promise<T>): P
 }
 
 /**
+ * SHA-256 of who sent a command and what it contains. The chaincode stores the same digest
+ * with each command's result, and CommandResult returns a stored result only when they match.
+ */
+function commandDigest(actor: Actor, command: string, payload: Record<string, unknown>): string {
+  return createHash("sha256")
+    .update(
+      canonical({
+        actor: { id: actor.id, orgId: actor.orgId, role: actor.role },
+        command,
+        payload,
+      }),
+    )
+    .digest("hex");
+}
+
+/**
  * The Fabric ledger. Commands go through FireFly when it is configured, except those
  * carrying permit secrets, which go through the Fabric Gateway as transient data so
  * no secret is stored in FireFly's operation history. A Fabric failure is reported to
@@ -108,13 +203,14 @@ export class FabricLedger implements Ledger {
   readonly firefly: FireFlyClient | null;
   private readonly db: DatabaseSync;
   private readonly source: FabricActivitySource;
+  /** Organization names already looked up, by organization id. */
   private readonly orgNames = new Map<string, string>();
+  /** The end of the enrollment queue (see enrollIdentity). */
   private enrollmentQueue: Promise<unknown> = Promise.resolve();
+  /** Pool certificates the ledger reported as already assigned; they are never offered again. */
+  private readonly takenCertificates = new Set<string>();
   private cachedFeed: { at: number; value: Promise<PublicFeed> } | null = null;
-  private cachedStatus: {
-    at: number;
-    value: Promise<Omit<LedgerStatus, "ipfs" | "checkedAt">>;
-  } | null = null;
+  private cachedStatus: { at: number; value: Promise<LedgerHealth> } | null = null;
 
   constructor(db: DatabaseSync, gatewayConfigPath: string, fireflyConfigPath: string | null) {
     this.db = db;
@@ -140,23 +236,13 @@ export class FabricLedger implements Ledger {
     return this.connection.config;
   }
 
+  /** Commits one command, resubmitting it after write conflicts, and journals the result. */
   async run(actor: Actor, command: string, payload: Record<string, unknown>, requestId: string) {
     const { publicPayload, credentials } = splitCredentials(payload);
-    const { firefly } = this;
+    const prepared = { actor, command, requestId, payload, publicPayload, credentials };
     try {
-      const result = await retryReadConflicts((attempt) =>
-        firefly && Object.keys(credentials).length === 0
-          ? this.runThroughFireFly(
-              firefly,
-              actor,
-              command,
-              payload,
-              publicPayload,
-              requestId,
-              attempt,
-            )
-          : this.runThroughGateway(actor, command, publicPayload, credentials, requestId),
-      );
+      const result = await retryReadConflicts((attempt) => this.submit(prepared, attempt));
+      // The commit may change what the public feed shows, so the next read fetches it fresh.
       this.cachedFeed = null;
       appendJournal(this.db, {
         requestId,
@@ -167,43 +253,53 @@ export class FabricLedger implements Ledger {
       });
       return result;
     } catch (error) {
-      throw translateFailure(error);
+      const translated = translateFailure(error);
+      // The relay is the API's own identity: a refusal of the relay itself (not enrolled,
+      // revoked) means the server is misconfigured, so it stays a server fault, which is logged.
+      if (actor.id === RELAY_ACTOR.id && isIdentityRefusal(translated)) throw error;
+      throw translated;
     }
   }
 
+  /**
+   * Picks the route for one attempt. A command carrying permit secrets goes through the
+   * Gateway, which can send them as transient data; FireFly would keep them in its
+   * operation history. Everything else goes through FireFly when it is configured.
+   */
+  private submit(prepared: PreparedCommand, attempt: number): Promise<CommandResult> {
+    const hasSecrets = Object.keys(prepared.credentials).length > 0;
+    if (this.firefly && !hasSecrets) return this.runThroughFireFly(this.firefly, prepared, attempt);
+    return this.runThroughGateway(prepared);
+  }
+
+  /**
+   * Commits through FireFly in a way that is safe to repeat. It first asks the chaincode
+   * whether this request already committed; only if not does it submit Execute, and then it
+   * reads the stored result back.
+   */
   private async runThroughFireFly(
     firefly: FireFlyClient,
-    actor: Actor,
-    command: string,
-    payload: Record<string, unknown>,
-    publicPayload: Record<string, unknown>,
-    requestId: string,
+    { actor, command, requestId, payload, publicPayload }: PreparedCommand,
     attempt: number,
   ): Promise<CommandResult> {
-    const expectedDigest = createHash("sha256")
-      .update(
-        canonical({
-          actor: { id: actor.id, orgId: actor.orgId, role: actor.role },
-          command,
-          payload,
-        }),
-      )
-      .digest("hex");
+    const expectedDigest = commandDigest(actor, command, payload);
     // The lookup binds the request id to its content digest and its actor, so a retry
     // never returns another request's result for changed arguments.
-    const lookup = () => firefly.call(actor, "CommandResult", { requestId, expectedDigest });
+    const lookup = () =>
+      firefly.query<StoredCommand>(actor, "CommandResult", { requestId, expectedDigest });
     let committed = await lookup();
     if (!committed.found) {
-      const operation = await firefly.call(
+      // FireFly keeps idempotency keys forever, so a resubmission needs its own. The request id
+      // inside the command is what stops a double commit on the ledger.
+      const idempotencyKey = `${requestId}-${expectedDigest.slice(0, 20)}-${attempt}`;
+      const operation = await firefly.invoke<FireFlyOperation>(
         actor,
         "Execute",
         { requestId, command, publicJson: JSON.stringify(publicPayload) },
-        true,
-        // FireFly keeps idempotency keys forever, so a resubmission needs its own. The request id
-        // inside the command is what stops a double commit on the ledger.
-        `${requestId}-${expectedDigest.slice(0, 20)}-${attempt}`,
+        { idempotencyKey },
       );
       if (operation.status !== "Succeeded") {
+        // Thrown as a plain conflict so retryReadConflicts submits the command again.
         if (/MVCC_READ_CONFLICT/.test(String(operation.error)))
           throw new Error("MVCC_READ_CONFLICT");
         throw new HttpError(503, "COMMIT_UNKNOWN", "FireFly has not confirmed the Fabric commit.");
@@ -215,13 +311,19 @@ export class FabricLedger implements Ledger {
     return committed.result;
   }
 
-  private async runThroughGateway(
-    actor: Actor,
-    command: string,
-    publicPayload: Record<string, unknown>,
-    credentials: Record<string, string>,
-    requestId: string,
-  ): Promise<CommandResult> {
+  /**
+   * Commits through the Fabric Gateway: peers endorse Execute (run it and sign the result),
+   * the transaction is ordered into a block, and the Gateway's contract.submit() waits until
+   * that block commits.
+   * Permit secrets ride along as transient data.
+   */
+  private async runThroughGateway({
+    actor,
+    command,
+    requestId,
+    publicPayload,
+    credentials,
+  }: PreparedCommand): Promise<CommandResult> {
     const contract = await this.connection.contract(actor);
     const result = await contract.submit("Execute", {
       arguments: [requestId, command, JSON.stringify(publicPayload)],
@@ -230,16 +332,28 @@ export class FabricLedger implements Ledger {
     return JSON.parse(Buffer.from(result).toString());
   }
 
+  /**
+   * Runs a read-only chaincode function and parses its JSON answer: through FireFly's query
+   * when it is configured, else the Gateway's evaluate. Neither writes to the ledger.
+   */
   private async evaluate<T>(
     actor: Actor,
     method: string,
     args: Record<string, string> = {},
   ): Promise<T> {
-    if (this.firefly) return this.firefly.call<T>(actor, method, args);
-    const bytes = await (
-      await this.connection.contract(actor)
-    ).evaluateTransaction(method, ...Object.values(args));
-    return JSON.parse(Buffer.from(bytes).toString());
+    try {
+      if (this.firefly) return await this.firefly.query<T>(actor, method, args);
+      const contract = await this.connection.contract(actor);
+      const bytes = await contract.evaluateTransaction(method, ...Object.values(args));
+      return JSON.parse(Buffer.from(bytes).toString());
+    } catch (error) {
+      // A refusal (for example a restricted document) keeps its status, as on the local ledger.
+      // Only a refusal of the API's own public reader itself (not enrolled, revoked) means the
+      // server is misconfigured; that stays a server fault, which is logged.
+      const translated = translateChaincodeError(error);
+      if (actor.id === this.config.publicReader.id && isIdentityRefusal(translated)) throw error;
+      throw translated;
+    }
   }
 
   snapshot(actor: Actor) {
@@ -253,10 +367,11 @@ export class FabricLedger implements Ledger {
   publicFeed() {
     if (!this.cachedFeed || Date.now() - this.cachedFeed.at > FEED_TTL_MS) {
       const value = this.evaluate<PublicFeed>(this.config.publicReader, "PublicFeed");
-      const entry = { at: Date.now(), value };
-      this.cachedFeed = entry;
+      const cacheEntry = { at: Date.now(), value };
+      this.cachedFeed = cacheEntry;
+      // A failed read is not kept, so the next request tries again at once.
       value.catch(() => {
-        if (this.cachedFeed === entry) this.cachedFeed = null;
+        if (this.cachedFeed === cacheEntry) this.cachedFeed = null;
       });
     }
     return this.cachedFeed.value;
@@ -274,6 +389,10 @@ export class FabricLedger implements Ledger {
     return this.config.publicReader;
   }
 
+  /**
+   * First-run setup on Fabric reuses the operator identity enrolled when the network was
+   * created (the public reader), and only on a channel with no business records yet.
+   */
   async prepareOperatorSetup(): Promise<string> {
     const reader = this.config.publicReader;
     if (reader.role !== "operator" || reader.orgId !== null)
@@ -297,32 +416,64 @@ export class FabricLedger implements Ledger {
     return reader.id;
   }
 
-  /** Enrolls an unused certificate from the pool for the actor, one enrollment at a time. */
+  /**
+   * Gives a newly invited staff member a Fabric identity: an unused certificate from the pool,
+   * registered on the channel through the chaincode's EnrollIdentity and saved to
+   * gateway.json. Enrollments run one at a time through a promise queue, so two joins never
+   * pick the same certificate; the queue swallows a failure so the next enrollment still runs,
+   * while the caller sees it through `task`.
+   */
   enrollIdentity(operator: Actor, actor: Actor): Promise<void> {
     const task = this.enrollmentQueue.then(async () => {
       if (this.config.identities[actor.id]) return;
-      const used = new Set(Object.values(this.config.identities).map((i) => i.certificate));
-      const msp = ["manufacturer", "distributor"].includes(actor.role) ? "Org2MSP" : "Org1MSP";
-      const identity = this.config.identityPool?.find(
-        (i) => i.mspId === msp && !used.has(i.certificate),
-      );
-      if (!identity)
-        throw new HttpError(
-          503,
-          "ENROLLMENT_REQUIRED",
-          "No unused local enrollment certificate remains. Configure a separately enrolled identity for this actor.",
-        );
       const contract = await this.connection.contract(operator);
-      await contract.submitTransaction(
-        "EnrollIdentity",
-        identity.mspId,
-        fabricIdentityString(identity.certificate),
-        actor.id,
-      );
-      this.connection.saveIdentity(actor.id, identity);
+      // A certificate gateway.json lists as spare may already be assigned on the ledger (after
+      // gateway.json was restored from a backup, say). The chaincode then refuses it, and the next
+      // spare certificate is tried. Any other refusal (operator authority, an unknown actor) is
+      // the server's own fault, not the invitee's, so it is left as a server fault and logged.
+      while (true) {
+        const identity = this.unusedPoolIdentity(actor);
+        try {
+          await contract.submitTransaction(
+            "EnrollIdentity",
+            identity.mspId,
+            fabricIdentityString(identity.certificate),
+            actor.id,
+          );
+        } catch (error) {
+          if (!/Certificate is already assigned/.test(failureText(error))) throw error;
+          this.takenCertificates.add(identity.certificate);
+          continue;
+        }
+        this.connection.saveIdentity(actor.id, identity);
+        return;
+      }
     });
     this.enrollmentQueue = task.catch(() => {});
     return task;
+  }
+
+  /**
+   * A pool certificate nobody uses yet, from the organization the role belongs to. Each
+   * certificate's MSP (membership service provider) is the organization that issued it:
+   * manufacturers and distributors are Org2MSP, everyone else Org1MSP.
+   */
+  private unusedPoolIdentity(actor: Actor) {
+    const used = new Set([
+      ...Object.values(this.config.identities).map((identity) => identity.certificate),
+      ...this.takenCertificates,
+    ]);
+    const mspId = ["manufacturer", "distributor"].includes(actor.role) ? "Org2MSP" : "Org1MSP";
+    const identity = this.config.identityPool?.find(
+      (candidate) => candidate.mspId === mspId && !used.has(candidate.certificate),
+    );
+    if (!identity)
+      throw new HttpError(
+        503,
+        "ENROLLMENT_REQUIRED",
+        "No unused local enrollment certificate remains. Configure a separately enrolled identity for this actor.",
+      );
+    return identity;
   }
 
   /** The operator's actor is created on the channel when the network is bootstrapped. */
@@ -332,13 +483,17 @@ export class FabricLedger implements Ledger {
     return this.connection.height();
   }
 
+  /**
+   * The live indicator and every open stream re-read status after each commit, and probing
+   * peers can take seconds, so one read is shared for a few seconds.
+   */
   status() {
     if (!this.cachedStatus || Date.now() - this.cachedStatus.at > STATUS_TTL_MS)
       this.cachedStatus = { at: Date.now(), value: this.readStatus() };
     return this.cachedStatus.value;
   }
 
-  private async readStatus() {
+  private async readStatus(): Promise<LedgerHealth> {
     const [height, peers, firefly] = await Promise.all([
       this.height().catch(() => 0),
       this.connection.peerStatus(),
@@ -355,10 +510,13 @@ export class FabricLedger implements Ledger {
     };
   }
 
+  /** FireFly is "up" only when every namespace it serves answers. */
   private async fireflyStatus(firefly: FireFlyClient) {
     const namespaces = firefly.namespaces();
-    const up = await Promise.all(namespaces.map((namespace) => firefly.namespaceUp(namespace)));
-    return { status: up.every(Boolean) ? ("up" as const) : ("down" as const), namespaces };
+    const answered = await Promise.all(
+      namespaces.map((namespace) => firefly.namespaceUp(namespace)),
+    );
+    return { status: answered.every(Boolean) ? ("up" as const) : ("down" as const), namespaces };
   }
 
   async fireflyHealth(): Promise<FireFlyHealth> {
@@ -385,11 +543,13 @@ export class FabricLedger implements Ledger {
       .get(requestId) as
       { actorId: string; at: number; role: string | null; orgId: string | null } | undefined;
     if (!row) return {};
+    // The relay is not a staff user, so it has no users row to take a role from.
     const actorRole = row.actorId === "anonymous-relay" ? "relay" : (row.role ?? undefined);
     const orgName = row.orgId ? await this.organizationName(row.orgId) : undefined;
     return { actorRole, orgName, at: row.at * 1000 };
   };
 
+  /** An organization's name, fetched once and then remembered. */
   private async organizationName(orgId: string): Promise<string | undefined> {
     if (!this.orgNames.has(orgId)) {
       const org = await this.get<Organization>(`org:${orgId}`).catch(() => null);
@@ -398,6 +558,7 @@ export class FabricLedger implements Ledger {
     return this.orgNames.get(orgId);
   }
 
+  /** Stops the event feed, lets a running enrollment finish, then closes connections. */
   async close() {
     await this.source.close();
     await this.enrollmentQueue;

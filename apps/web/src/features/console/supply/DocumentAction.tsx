@@ -1,15 +1,19 @@
+// The "Verify & download" button used wherever a stored document is offered. It checks the
+// downloaded bytes against the document's SHA-256 digest (its fingerprint) before saving them.
 import { Download, ShieldAlert, ShieldCheck } from "lucide-react";
 import { useState } from "react";
 import { Button, Callout, Hash, StatusPill, toast } from "@/design";
 import { errorMessage } from "@/lib/api/client";
-import { fetchVerified, saveBlob } from "@/lib/console/documents";
+import { fetchVerified } from "@/lib/console/documents";
+import { saveBlob } from "@/lib/download";
 
-type State =
+/** Where the check is: not started, running, passed, failed the digest check, or errored. */
+type CheckState =
   | { status: "idle" | "checking" }
   | { status: "verified" | "mismatch"; digest: string }
   | { status: "failed"; message: string };
 
-export interface DocumentActionProps {
+interface DocumentActionProps {
   id: string;
   /** The digest recorded at upload time, when this user uploaded the document. */
   digest?: string;
@@ -23,21 +27,27 @@ export interface DocumentActionProps {
  * not match its recorded digest is never saved.
  */
 export function DocumentAction({ id, digest, compact, onVerified }: DocumentActionProps) {
-  const [state, setState] = useState<State>({ status: "idle" });
+  const [state, setState] = useState<CheckState>({ status: "idle" });
 
-  const run = async () => {
+  const verifyAndDownload = async () => {
     setState({ status: "checking" });
     try {
-      const file = await fetchVerified(id, digest);
-      if (!file.verified) return setState({ status: "mismatch", digest: file.digest });
-      saveBlob(file.blob, file.name);
-      setState({ status: "verified", digest: file.digest });
-      onVerified?.(file.digest);
+      const fetched = await fetchVerified(id, digest);
+      if (!fetched.verified) {
+        setState({ status: "mismatch", digest: fetched.digest });
+        return;
+      }
+      saveBlob(fetched.blob, fetched.name);
+      setState({ status: "verified", digest: fetched.digest });
+      onVerified?.(fetched.digest);
     } catch (error) {
+      // A compact row has no room for an error box, so it shows a toast instead.
       if (compact) {
         toast.error("Couldn’t open this document", { description: errorMessage(error) });
         setState({ status: "idle" });
-      } else setState({ status: "failed", message: errorMessage(error) });
+      } else {
+        setState({ status: "failed", message: errorMessage(error) });
+      }
     }
   };
 
@@ -59,7 +69,7 @@ export function DocumentAction({ id, digest, compact, onVerified }: DocumentActi
           variant="secondary"
           loading={state.status === "checking"}
           leadingIcon={<Download aria-hidden />}
-          onClick={run}
+          onClick={verifyAndDownload}
         >
           {state.status === "verified" ? "Download again" : "Verify & download"}
         </Button>

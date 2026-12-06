@@ -1,3 +1,4 @@
+// Reading lot numbers, recall classes and product codes out of openFDA enforcement records.
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { CLASSIFICATION, eventNdc, parseLotNumbers } from "@lotus/domain/fda";

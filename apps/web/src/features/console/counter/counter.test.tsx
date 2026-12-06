@@ -1,3 +1,6 @@
+// Tests for the pharmacy's dispensing counter: handover is released only after the ledger
+// commits, recalled or expired lots and codes from another network are blocked, and a failed batch
+// names the failing item and keeps the queue.
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it } from "vitest";
@@ -218,5 +221,14 @@ describe("Dispensing counter", () => {
     expect(sent.payload.items[0]).not.toHaveProperty("key");
     expect(screen.getAllByRole("listitem").length).toBeGreaterThanOrEqual(2);
     expect(calls.filter((call) => call.method === "PUT")).toHaveLength(0);
+  });
+});
+
+describe("counter page description", () => {
+  it("names the steps in the order the screen asks for them: patient code, then pack", async () => {
+    const { sections } = await import("@/app/console/sections");
+    const description = sections.find((section) => section.id === "counter")!.description;
+    expect(description.indexOf("patient’s code")).toBeGreaterThanOrEqual(0);
+    expect(description.indexOf("patient’s code")).toBeLessThan(description.indexOf("pack"));
   });
 });

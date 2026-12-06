@@ -1,3 +1,4 @@
+// Registering a medicine lot: its stock, its id, input checks and its certificate document.
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { test } from "node:test";
@@ -102,4 +103,20 @@ test("a certificate must be a document of the registering manufacturer", async (
     { code: "INVALID_DIGEST" },
   );
   assert.equal((await world.entity<Lot>(`lot:${lot.id}`))?.documentId, "maker-coa");
+});
+
+test("a document id is registered once, so nobody can take over another organization's document", async () => {
+  const world = await World.create();
+  const { maker, distributor } = await supplyChain(world);
+  const original = { id: "maker-coa", name: "Certificate of analysis.pdf", digest: "a".repeat(64) };
+  await world.run(maker.actor, "registerDocument", original);
+  const before = world.repo.dump();
+  // The same id with another digest, made public: by another organization, and by the owner.
+  const takeover = { ...original, digest: "b".repeat(64), public: true };
+  for (const member of [distributor, maker])
+    await assert.rejects(world.run(member.actor, "registerDocument", takeover), {
+      code: "DOCUMENT_EXISTS",
+      status: 409,
+    });
+  assert.equal(world.repo.dump(), before, "the original record is unchanged");
 });

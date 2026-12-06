@@ -1,3 +1,5 @@
+// The two whole-page states the router shows outside any screen: a loading placeholder while a
+// screen's code downloads, and the error page when a route fails.
 import { RotateCcw } from "lucide-react";
 import { isRouteErrorResponse, useRouteError } from "react-router";
 import { Button, LogoMark, Skeleton } from "@/design";
@@ -27,6 +29,8 @@ export function PageFallback() {
 /** Route-level error boundary: failed chunk loads (common after a deploy) and unexpected errors. */
 export function RouteError() {
   const error = useRouteError();
+  // Browsers word a failed lazy import differently (Chrome and Firefox, then Safari). It usually
+  // means a new release replaced the file names this open page still points at.
   const chunkFailed =
     error instanceof Error &&
     /dynamically imported module|Importing a module script failed/i.test(error.message);

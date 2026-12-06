@@ -1,3 +1,5 @@
+// Tests for the regional heat grid: cells hidden for privacy never show a count, regions with no
+// records are told apart from hidden ones, and the screen explains itself before any release.
 import { screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { careWorkspace, lotFixture, recallFixture, staffUser } from "@/test/care-fixtures";

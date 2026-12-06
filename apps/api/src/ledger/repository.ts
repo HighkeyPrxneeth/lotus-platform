@@ -1,20 +1,13 @@
+// The local ledger's world state: one JSON document per key in SQLite's `entities` table.
+// It offers the synchronous calls the local ledger uses and the async Repository interface
+// the domain rules expect.
 import type { DatabaseSync } from "node:sqlite";
+import { prefixUpperBound } from "@lotus/domain";
 import type { Repository } from "../types.ts";
 
-/**
- * Smallest string greater than every string starting with `prefix`, or null when none
- * exists. SQLite compares TEXT bytewise in UTF-8, which matches code point order.
- */
-export function prefixUpperBound(prefix: string): string | null {
-  const points = [...prefix];
-  while (points.length) {
-    const last = points.pop()!.codePointAt(0)!;
-    if (last < 0x10ffff) {
-      const next = last === 0xd7ff ? 0xe000 : last + 1;
-      return points.join("") + String.fromCodePoint(next);
-    }
-  }
-  return null;
+interface EntityRow {
+  key: string;
+  value: string;
 }
 
 /** World state of the local ledger: one JSON document per key in the `entities` table. */
@@ -55,15 +48,18 @@ export class SqliteRepository implements Repository {
     this.remove(key);
   }
 
+  /** Every entity whose key starts with `prefix`, read as one key range so the index is used. */
   async list<T>(prefix: string): Promise<Record<string, T>> {
     const upper = prefixUpperBound(prefix);
-    const rows = (
-      upper === null
-        ? this.db.prepare("SELECT key,value FROM entities WHERE key >= ? ORDER BY key").all(prefix)
-        : this.db
-            .prepare("SELECT key,value FROM entities WHERE key >= ? AND key < ? ORDER BY key")
-            .all(prefix, upper)
-    ) as { key: string; value: string }[];
+    let rows: EntityRow[];
+    if (upper === null)
+      rows = this.db
+        .prepare("SELECT key,value FROM entities WHERE key >= ? ORDER BY key")
+        .all(prefix) as unknown as EntityRow[];
+    else
+      rows = this.db
+        .prepare("SELECT key,value FROM entities WHERE key >= ? AND key < ? ORDER BY key")
+        .all(prefix, upper) as unknown as EntityRow[];
     return Object.fromEntries(rows.map((row) => [row.key, JSON.parse(row.value) as T]));
   }
 }

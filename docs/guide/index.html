@@ -41,8 +41,6 @@
         box-sizing: border-box;
         min-width: 0;
       }
-      @media (prefers-reduced-motion: reduce) {
-      }
       .lotus-guide {
         background: var(--bg);
         color: var(--ink);
@@ -52,15 +50,13 @@
       .lotus-guide a {
         color: inherit;
       }
-      .lotus-guide b,
-      .lotus-guide strong {
+      .lotus-guide b {
         font-weight: 700;
       }
       .lotus-guide p {
         margin: 8px 0;
       }
-      .lotus-guide code,
-      .lotus-guide .mono {
+      .lotus-guide code {
         font-family: var(--f-mono);
         font-size: 0.86em;
       }
@@ -139,65 +135,9 @@
         margin-left: auto;
         align-items: center;
       }
-      .lotus-guide .pill {
-        font-weight: 800;
-        font-size: 13px;
-        padding: 6px 10px;
-        border: 2px solid var(--line);
-        background: var(--card);
-        box-shadow: 2px 2px 0 var(--sh);
-        white-space: nowrap;
-      }
-      .lotus-guide .pill.ok {
-        background: var(--g);
-      }
-      .lotus-guide .pill.mono {
-        font-family: var(--f-mono);
-        font-weight: 700;
-      }
       .lotus-guide .wrap {
         display: grid;
         grid-template-columns: minmax(0, 1fr);
-      }
-      .lotus-guide .side {
-        display: none;
-      }
-      @media (min-width: 1180px) {
-        .lotus-guide .side {
-          display: block;
-          position: sticky;
-          top: 64px;
-          align-self: start;
-          max-height: calc(100vh - 64px);
-          overflow: auto;
-          padding: 18px 12px 40px max(18px, env(safe-area-inset-left, 0px));
-          border-right: 3px solid var(--line);
-        }
-      }
-      .lotus-guide .side .tu {
-        margin-bottom: 14px;
-      }
-      .lotus-guide .side a {
-        display: block;
-        text-decoration: none;
-        font-size: 14px;
-        padding: 3px 6px;
-        border-left: 3px solid transparent;
-      }
-      .lotus-guide .side a:hover {
-        border-left-color: var(--acc);
-        background: var(--card);
-      }
-      .lotus-guide .side .tuh {
-        font: 400 14px var(--f-head);
-        margin-bottom: 4px;
-        border: 2px solid var(--line);
-        background: var(--y);
-        padding: 4px 8px;
-      }
-      .lotus-guide .side .tuh:hover {
-        background: var(--y);
-        border-left-color: var(--line);
       }
       .lotus-guide main {
         padding-left: max(16px, 2vw, env(safe-area-inset-left, 0px));
@@ -539,50 +479,6 @@
         padding: 2px 6px;
         margin-right: 6px;
       }
-      .lotus-guide .health {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
-        gap: 16px;
-        margin-top: 18px;
-      }
-      .lotus-guide .hc {
-        border: 3px solid var(--line);
-        background: var(--card);
-        box-shadow: 5px 5px 0 var(--sh);
-      }
-      .lotus-guide .hc .st {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        padding: 6px 12px;
-        border-bottom: 3px solid var(--line);
-        font: 700 12px var(--f-mono);
-        text-transform: uppercase;
-        letter-spacing: 0.08em;
-      }
-      .lotus-guide .hc.pass .st {
-        background: var(--g);
-      }
-      .lotus-guide .hc.warn .st {
-        background: var(--y);
-      }
-      .lotus-guide .hc.skip .st {
-        background: var(--o);
-      }
-      .lotus-guide .hc.todo .st {
-        background: var(--p);
-      }
-      .lotus-guide .hc .bd {
-        padding: 10px 12px 12px;
-      }
-      .lotus-guide .hc .big {
-        font: 400 28px/1.1 var(--f-head);
-        font-variant-numeric: tabular-nums;
-      }
-      .lotus-guide .hc p {
-        font-size: 14px;
-        margin: 6px 0 0;
-      }
       .lotus-guide .tblw {
         overflow-x: auto;
       }
@@ -767,9 +663,7 @@
         stroke-width: 2;
         fill: none;
       }
-      .lotus-guide .dg rect.k,
-      .lotus-guide .dg circle.k,
-      .lotus-guide .dg polygon.k {
+      .lotus-guide .dg rect.k {
         stroke: var(--line);
         stroke-width: 2;
       }
@@ -2282,7 +2176,7 @@ commitment_i = Poseidon(secret, nonce_i)</pre>
                       </tr>
                       <tr>
                         <td>Store nullifier, count response</td>
-                        <td>&mdash;</td>
+                        <td>runs once every check passes</td>
                       </tr>
                     </table>
                   </div>

@@ -1,3 +1,4 @@
+// A password field with an eye button that shows or hides what was typed.
 import { Eye, EyeOff } from "lucide-react";
 import { useState } from "react";
 import { cn } from "../cn";

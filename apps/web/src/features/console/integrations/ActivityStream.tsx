@@ -1,11 +1,25 @@
+// The "Recent activity" card on the Integrations screen (operator, auditor): the latest committed
+// ledger transactions, updated live while the server's event stream is connected.
 import { Activity } from "lucide-react";
 import { Card, CardHeader, EmptyState, Hash, LiveDot, Skeleton } from "@/design";
 import { commandLabel } from "@/lib/console/commands";
 import { formatRelativeMs } from "@/lib/format";
 import { useLedgerActivity, useLedgerStreamState } from "@/lib/ledger";
+import type { LedgerActivityItem } from "@/lib/api/types";
 import { roleName } from "@/lib/roles";
 
+/** How many transactions the card shows. */
 const VISIBLE = 12;
+
+/**
+ * Who sent the transaction. Patient actions arrive through the anonymous relay (the server
+ * submits them for the patient), so they carry no organization.
+ */
+function senderName(item: LedgerActivityItem): string {
+  if (item.orgName !== undefined && item.orgName !== null) return item.orgName;
+  if (item.actorRole === "relay") return "Anonymous relay";
+  return roleName(item.actorRole);
+}
 
 /** Recent committed transactions, as they arrive. Carries no patient data by construction. */
 export function ActivityStream() {
@@ -43,10 +57,7 @@ export function ActivityStream() {
                 <span className="shrink-0 text-sm text-fg-subtle">{formatRelativeMs(item.at)}</span>
               </div>
               <div className="mt-0.5 flex items-center justify-between gap-3 text-sm text-fg-muted">
-                <span className="min-w-0 truncate">
-                  {item.orgName ??
-                    (item.actorRole === "relay" ? "Anonymous relay" : roleName(item.actorRole))}
-                </span>
+                <span className="min-w-0 truncate">{senderName(item)}</span>
                 <span className="flex shrink-0 items-center gap-2">
                   <span className="tabular-nums">Block {item.block}</span>
                   <Hash value={item.txId} label="Transaction id" />

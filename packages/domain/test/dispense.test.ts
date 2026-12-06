@@ -1,3 +1,5 @@
+// Filling prescriptions at the pharmacy: permit balances, the patient's credential, one-time
+// codes, stock closure, permit transfers, batches and recalls.
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { commitmentAt, newPatientSecret, newPermit } from "@lotus/zk";
@@ -57,6 +59,23 @@ test("a fill needs the patient's credential, the right product and a fresh commi
     status: 409,
   });
   await assert.rejects(world.dispense(maker, lot.id, issued, "1"), { code: "FORBIDDEN" });
+});
+
+test("a one-time code is accepted only in its plain form, so leading zeros can't reuse it", async () => {
+  const world = await World.create();
+  const { pharmacy, prescriber, lot } = await stockedPharmacy(world);
+  const issued = await world.issuePermit(prescriber, "30");
+  const commitment = commitmentAt(newPatientSecret(), 0);
+  await world.dispense(pharmacy, lot.id, issued, "1", commitment);
+  const padded = { lotId: lot.id, permitId: issued.permit.id, permitSecret: issued.permitSecret };
+  await assert.rejects(
+    world.run(pharmacy.actor, "dispense", {
+      ...padded,
+      quantity: "1",
+      commitment: `0${commitment}`,
+    }),
+    { code: "INVALID_COMMITMENT" },
+  );
 });
 
 test("a pharmacy dispenses only lots it accepted, within stock closure", async () => {

@@ -1,8 +1,7 @@
+// The domain engine's key-value store, backed by the Fabric world state (the ledger's current
+// values).
 import type { ChaincodeStub } from "fabric-shim";
-import type { Repository } from "@lotus/domain";
-
-/** Upper bound for prefix range scans: no key character sorts above U+FFFF in Fabric's UTF-8 ordering. */
-const RANGE_END = "￿";
+import { prefixUpperBound, type Repository } from "@lotus/domain";
 
 /** Domain `Repository` backed by Fabric world state. Values are JSON documents. */
 export class FabricRepository implements Repository {
@@ -29,7 +28,10 @@ export class FabricRepository implements Repository {
   async list<T>(prefix: string): Promise<Record<string, T>> {
     if (!prefix) throw new Error("A key prefix is required; use a specific prefix such as 'lot:'.");
     const entities: Record<string, T> = {};
-    for await (const { key, value } of this.#stub.getStateByRange(prefix, prefix + RANGE_END))
+    // An empty end key means "to the end of the state"; prefixUpperBound gives null only for a
+    // prefix made entirely of U+10FFFF, which no ledger key uses.
+    const end = prefixUpperBound(prefix) ?? "";
+    for await (const { key, value } of this.#stub.getStateByRange(prefix, end))
       entities[key] = JSON.parse(Buffer.from(value).toString()) as T;
     return entities;
   }

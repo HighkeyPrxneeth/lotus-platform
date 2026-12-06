@@ -1,3 +1,4 @@
+// A titled block of content inside a page, with optional description and actions.
 import type { ReactNode } from "react";
 import { cn } from "../cn";
 

@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>LOTUS Mobile preview</title>
+<style>html,body{margin:0;background:#e9e2d2}#stage{display:inline-block}</style>
+</head>
+<body>
+<div id="stage"></div>
+<script>
+// A small local renderer for the .dc.html screens: holes, sc-if, sc-for, events and setState.
+// It is a preview aid, not the canvas runtime. shoot.mjs opens this page with ?file=, ?state= and
+// ?props=, waits for window.__ready, then screenshots the first element in #stage.
+class DCLogic {
+  constructor(props) { this.props = props || {}; this.state = {}; }
+  setState(patch) { const p = typeof patch === 'function' ? patch(this.state) : patch; this.state = { ...this.state, ...p }; schedule(); }
+  forceUpdate() { schedule(); }
+}
+// comp: the screen's Component instance; tpl: its <x-dc> template; queued: a redraw is pending.
+let comp, tpl, queued = false;
+const schedule = () => { if (!queued) { queued = true; setTimeout(() => { queued = false; draw(); }, 0); } };
+// Resolves a template expression: true, false, a number, a 'quoted string', or a dotted path
+// such as item.name looked up in the current scope.
+const look = (path, scope) => {
+  path = path.trim();
+  if (path === 'true') return true; if (path === 'false') return false;
+  if (/^-?\d+(\.\d+)?$/.test(path)) return Number(path);
+  if (/^'.*'$/.test(path)) return path.slice(1, -1);
+  return path.split('.').reduce((o, k) => (o == null ? undefined : o[k]), scope);
+};
+// A hole is {{expression}} inside text or an attribute.
+const HOLE = /\{\{([^}]+)\}\}/g;
+const interp = (s, scope) => s.replace(HOLE, (_, p) => { const v = look(p, scope); return v == null ? '' : String(v); });
+function renderNodes(nodes, scope, out) { nodes.forEach((n) => renderNode(n, scope, out)); }
+function renderNode(n, scope, out) {
+  if (n.nodeType === 3) { out.appendChild(document.createTextNode(interp(n.nodeValue, scope))); return; }
+  if (n.nodeType !== 1) return;
+  const tag = n.tagName.toLowerCase();
+  // <sc-if value="{{x}}"> renders its children when x is truthy; <sc-for list="{{xs}}" as="x">
+  // renders them once per item, with $index set.
+  if (tag === 'sc-if') { const v = look(n.getAttribute('value').replace(/[{}]/g, ''), scope); if (v) renderNodes([...n.childNodes], scope, out); return; }
+  if (tag === 'sc-for') {
+    const list = look(n.getAttribute('list').replace(/[{}]/g, ''), scope) || [];
+    const as = n.getAttribute('as') || 'item';
+    list.forEach((item, i) => renderNodes([...n.childNodes], { ...scope, [as]: item, $index: i }, out));
+    return;
+  }
+  const isSvg = n.namespaceURI === 'http://www.w3.org/2000/svg';
+  const el = isSvg ? document.createElementNS(n.namespaceURI, n.tagName) : document.createElement(tag);
+  for (const a of [...n.attributes]) {
+    // An attribute that is exactly one hole keeps its value's type (a function, a boolean).
+    const whole = a.value.match(/^\{\{([^}]+)\}\}$/);
+    if (/^on[A-Z]/.test(a.name) || /^on[a-z]+$/.test(a.name) && whole) {
+      const fn = whole && look(whole[1], scope);
+      if (typeof fn === 'function') {
+        let ev = a.name.slice(2).toLowerCase();
+        if (ev === 'change' && (el.type === 'range' || tag === 'input')) ev = 'input';
+        el.addEventListener(ev, fn);
+      }
+      continue;
+    }
+    if (a.name.startsWith('hint-')) continue;
+    const v = whole ? look(whole[1], scope) : interp(a.value, scope);
+    if (v === false || v == null) continue;
+    if (a.name === 'value' && (tag === 'input' || tag === 'textarea')) { el.value = v; el.setAttribute('value', v); continue; }
+    el.setAttribute(a.name, v === true ? '' : String(v));
+  }
+  renderNodes([...(tag === 'template' ? n.content.childNodes : n.childNodes)], scope, el);
+  out.appendChild(el);
+}
+function draw() {
+  const stage = document.getElementById('stage');
+  const vals = comp.renderVals();
+  const frag = document.createDocumentFragment();
+  renderNodes([...tpl.childNodes], vals, frag);
+  stage.replaceChildren(frag);
+}
+// Loads the design file, moves its <helmet> (fonts, styles) into this page, builds its
+// Component class from its script with default props, applies ?props= and ?state=, and draws.
+async function boot() {
+  const q = new URLSearchParams(location.search);
+  const src = await (await fetch('../project/' + q.get('file'))).text();
+  const doc = new DOMParser().parseFromString(src, 'text/html');
+  const xdc = doc.querySelector('x-dc');
+  const helmet = xdc.querySelector('helmet');
+  if (helmet) { [...helmet.childNodes].forEach((c) => document.head.appendChild(document.importNode(c, true))); helmet.remove(); }
+  tpl = xdc;
+  const script = doc.querySelector('script[data-dc-script]');
+  const declared = JSON.parse(script.getAttribute('data-props') || '{}');
+  const props = {};
+  for (const [k, d] of Object.entries(declared)) if (!k.startsWith('$') && d && 'default' in d) props[k] = d.default;
+  Object.assign(props, JSON.parse(q.get('props') || '{}'));
+  const Component = new Function('DCLogic', script.textContent + '\nreturn Component;')(DCLogic);
+  comp = new Component(props);
+  comp.props = props;
+  Object.assign(comp.state, JSON.parse(q.get('state') || '{}'));
+  draw();
+  if (comp.componentDidMount) comp.componentDidMount();
+  await document.fonts.ready;
+  window.__ready = true;
+}
+boot().catch((e) => { document.body.textContent = 'preview error: ' + e.stack; window.__ready = true; });
+</script>
+</body>
+</html>

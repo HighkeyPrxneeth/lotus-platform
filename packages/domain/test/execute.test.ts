@@ -1,3 +1,5 @@
+// The command runner itself: the exported command set, request ids and replays, and which
+// actors may run commands at all.
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { COMMANDS, DomainError, execute, ROLES } from "../src/index.ts";

@@ -1,3 +1,5 @@
+// The vault gate: what a patient sees before their vault is open. A first visit gets the intro
+// cards and then the create screen; a returning patient gets the unlock screen.
 import { useState } from "react";
 import { useVault } from "../vault-context";
 import { CreateVault } from "./CreateVault";

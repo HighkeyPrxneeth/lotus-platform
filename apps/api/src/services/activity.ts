@@ -1,7 +1,10 @@
+// The public activity feed: which commands were committed, when, and by what kind of
+// organization. Each item is built from an allow-list of fields, and the most recent
+// items are kept in memory for the live indicator and its stream.
 import { ROLES } from "@lotus/domain";
 
 /**
- * One committed transaction as the public sees it. The shape is a whitelist: payloads,
+ * One committed transaction as the public sees it. The shape is an allow-list: payloads,
  * results, commitments, permit ids and report content never enter the activity feed.
  */
 export interface ActivityItem {
@@ -28,10 +31,15 @@ const PATIENT_COMMANDS = new Set([
   "acknowledge",
 ]);
 const KNOWN_ROLES = new Set<string>([...ROLES, "relay"]);
+/** A command name: a letter, then up to 47 letters or digits. */
 const COMMAND_NAME = /^[A-Za-z][A-Za-z0-9]{0,47}$/;
+/** A transaction id: 1 to 128 letters, digits, colons, underscores or dashes. */
 const TX_ID = /^[A-Za-z0-9:_-]{1,128}$/;
 
-/** Copies only whitelisted fields, validating each, so nothing else can leak through. */
+/**
+ * Copies only allow-listed fields, validating each, so nothing else can leak through.
+ * Returns null for an item that fails validation; an unknown role becomes "unknown".
+ */
 export function toActivityItem(input: {
   txId: string;
   block: number;
@@ -71,7 +79,10 @@ export class ActivityLog {
     this.capacity = capacity;
   }
 
-  /** Adds an item unless its txId was already recorded. Returns whether it was new. */
+  /**
+   * Adds an item unless its txId was already recorded, and tells every subscriber. Returns
+   * whether it was new. Past `capacity`, the oldest item is dropped.
+   */
   record(item: ActivityItem): boolean {
     if (this.seen.has(item.txId)) {
       // FireFly can index a commit before this API journals who sent it; the next poll knows.

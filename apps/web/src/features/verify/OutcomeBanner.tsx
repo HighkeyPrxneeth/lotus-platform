@@ -1,3 +1,5 @@
+// The large result banner on the verify page: a colored card with an icon, a title and plain
+// advice for each possible outcome of a pack check.
 import { CalendarX2, CircleHelp, SearchX, ShieldAlert, ShieldCheck, WifiOff } from "lucide-react";
 import type { ReactNode } from "react";
 import { cn } from "@/design";
@@ -11,7 +13,7 @@ interface OutcomeCopy {
   badge: string;
 }
 
-export const outcomeCopy: Record<VerifyOutcome, OutcomeCopy> = {
+const outcomeCopy: Record<VerifyOutcome, OutcomeCopy> = {
   registered: {
     title: "Registered lot",
     body: "This product and lot are on the LOTUS registry, in date, with no recall.",
@@ -68,6 +70,8 @@ export function OutcomeBanner({
   const copy = outcomeCopy[outcome];
   return (
     <div
+      // A recall or an unexpected error is announced at once by screen readers; the rest (including
+      // being offline) wait politely.
       role={outcome === "recalled" || outcome === "unknown" ? "alert" : "status"}
       data-outcome={outcome}
       className={cn(

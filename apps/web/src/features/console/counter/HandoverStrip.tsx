@@ -1,7 +1,10 @@
+// The status strip above the counter steps. It tells the pharmacist, in one line, whether the
+// medicine may be handed over yet: locked, blocked by a failed check, committing, or released.
 import { HandHelping, Lock, OctagonX } from "lucide-react";
 import type { ReactNode } from "react";
 import { Spinner, cn } from "@/design";
 
+/** Medicine stays at the counter in every state except "released" (the ledger has committed). */
 export type Handover = "locked" | "blocked" | "committing" | "released";
 
 const styles: Record<Handover, string> = {

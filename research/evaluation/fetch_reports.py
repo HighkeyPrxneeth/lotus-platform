@@ -33,6 +33,7 @@ POLITE_DELAY = 0.2
 
 
 def text_of(html: str) -> str:
+    """Plain text of an HTML fragment: tags dropped, entities decoded, whitespace collapsed."""
     return re.sub(r"\s+", " ", unescape(re.sub(r"<[^>]+>", " ", html))).strip()
 
 
@@ -46,6 +47,7 @@ def source_key(path: Path) -> str:
 
 
 def record(path: Path, url: str) -> None:
+    """Adds or updates a file's entry in SOURCES.json: where it came from, when, and its hash."""
     digest = hashlib.sha256()
     with open(path, "rb") as f:
         while chunk := f.read(1 << 20):
@@ -56,6 +58,7 @@ def record(path: Path, url: str) -> None:
 
 
 def download(url: str, path: Path) -> None:
+    """Downloads to a .part file first, so an interrupted download never looks complete."""
     if path.exists():
         if not SOURCES.exists() or source_key(path) not in json.loads(SOURCES.read_text()):
             record(path, url)
@@ -72,12 +75,14 @@ def download(url: str, path: Path) -> None:
 
 
 def fetch_fda() -> None:
+    """The latest bulk export of FDA drug recall (enforcement) reports."""
     entry = requests.get(FDA_INDEX, timeout=60).json()["results"]["drug"]["enforcement"]
     name = f"fda-drug-recall-reports-export-{entry['export_date']}.json.zip"
     download(entry["partitions"][0]["file"], REPORTS / "fda-drug-recall-reports" / name)
 
 
 def fetch_nhs(months: int) -> None:
+    """The last `months` monthly NHS England pharmacy dispensing files."""
     resources = requests.get(NHS_PACKAGE, timeout=60).json()["result"]["resources"]
     monthly = sorted((r for r in resources if re.fullmatch(r"DISPENSING_DATA_\d{6}", r["name"])), key=lambda r: r["name"])
     for r in monthly[-months:]:
@@ -86,6 +91,7 @@ def fetch_nhs(months: int) -> None:
 
 
 def fetch_mhra() -> None:
+    """Every MHRA medicine recall or defect notice on GOV.UK, one JSON line each, fetched politely."""
     path = REPORTS / "mhra-uk-medicine-recalls" / f"mhra-medicine-recalls-{TODAY}.jsonl"
     if path.exists():
         return

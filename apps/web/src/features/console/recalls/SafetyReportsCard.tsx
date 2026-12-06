@@ -1,3 +1,5 @@
+// A recall's "Safety reports" card: how many anonymous side-effect reports the lot has, their mean
+// severity, and a link to the lot's investigation.
 import { Activity } from "lucide-react";
 import { Link } from "react-router";
 import { Button, Card, CardBody, CardHeader, StatusPill } from "@/design";
@@ -6,7 +8,7 @@ import { formatQuantity } from "@/lib/format";
 import { averageSeverity } from "@/lib/console/recall-records";
 
 export function SafetyReportsCard({ lot }: { lot: Lot }) {
-  const average = averageSeverity(lot);
+  const meanSeverity = averageSeverity(lot);
   return (
     <Card>
       <CardHeader
@@ -27,10 +29,10 @@ export function SafetyReportsCard({ lot }: { lot: Lot }) {
             </div>
             <div className="text-sm text-fg-muted">Anonymous reports</div>
           </div>
-          {average !== null && (
+          {meanSeverity !== null && (
             <div>
               <div className="text-2xl font-semibold tracking-tight text-fg tabular-nums">
-                {average.toFixed(1)}
+                {meanSeverity.toFixed(1)}
               </div>
               <div className="text-sm text-fg-muted">Mean severity, of 5</div>
             </div>

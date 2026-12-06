@@ -1,3 +1,5 @@
+// Makes the patient's anonymous membership proof: a Groth16 proof (a short zero-knowledge proof
+// checked without seeing its private inputs) that the patient's commitment is in the lot's tree.
 import type { Groth16Proof, groth16 } from "snarkjs";
 import type { FieldInput } from "./field.ts";
 import { nullifierHash } from "./patient.ts";

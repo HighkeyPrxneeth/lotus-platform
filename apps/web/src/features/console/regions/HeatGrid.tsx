@@ -1,3 +1,6 @@
+// The regional heat grid: one row per recalled lot, one column per region, each cell shaded by how
+// many dispense records the region has. Regions with too few records are suppressed (hidden, so a
+// small group of patients can't be singled out) and drawn with hatching instead of a shade.
 import { EyeOff } from "lucide-react";
 import { Link } from "react-router";
 import { Tooltip, cn } from "@/design";
@@ -6,31 +9,32 @@ import { formatQuantity } from "@/lib/format";
 import { heatStep, type RegionCell } from "@/lib/console/regions";
 import { recallClassNames } from "@/lib/roles";
 
-/** Accent share per step, one hue from faint to full. Text stays AA on every step in both themes. */
+/**
+ * Accent share per step, one hue from faint to full. Text stays AA on every step in both themes.
+ */
 export const heatFills = [10, 24, 44, 72, 100].map(
   (share) => `color-mix(in oklab, var(--accent) ${share}%, var(--surface))`,
 );
-export const heatText = [
-  "text-fg",
-  "text-fg",
-  "text-fg",
-  "text-fg dark:text-accent-fg",
-  "text-accent-fg",
-];
+/** Text color per step, switching to the light accent text once the fill gets dark. */
+const heatText = ["text-fg", "text-fg", "text-fg", "text-fg dark:text-accent-fg", "text-accent-fg"];
 
 /** Diagonal hatching: it can't be read as a shade of the count scale. */
 export const hatch =
   "repeating-linear-gradient(135deg, var(--surface-3) 0 4px, transparent 4px 8px)";
 
-const tile =
+const tileClasses =
   "flex min-h-14 flex-col items-center justify-center rounded-md px-1 py-1.5 text-center";
 
+/**
+ * One region's cell for one recalled lot: "None" when the region has no records, a hatched "<5"
+ * when its count is suppressed, otherwise the count on a shade scaled to the largest count shown.
+ */
 function Cell({ region, cell, largest }: { region: number; cell?: RegionCell; largest: number }) {
-  const name = `Region ${region}`;
+  const regionLabel = `Region ${region}`;
   if (!cell)
     return (
-      <div role="cell" className={cn(tile, "border border-border text-fg-subtle")}>
-        <span className="text-xs sm:sr-only">{name}</span>
+      <div role="cell" className={cn(tileClasses, "border border-border text-fg-subtle")}>
+        <span className="text-xs sm:sr-only">{regionLabel}</span>
         <span className="text-sm" aria-label="no dispense records">
           None
         </span>
@@ -38,14 +42,14 @@ function Cell({ region, cell, largest }: { region: number; cell?: RegionCell; la
     );
   if (cell.suppressed)
     return (
-      <Tooltip content={`${name}: hidden to protect patients in a small group.`}>
+      <Tooltip content={`${regionLabel}: hidden to protect patients in a small group.`}>
         <div
           role="cell"
           tabIndex={0}
           style={{ backgroundImage: hatch }}
-          className={cn(tile, "border border-dashed border-border-strong text-fg-muted")}
+          className={cn(tileClasses, "border border-dashed border-border-strong text-fg-muted")}
         >
-          <span className="text-xs sm:sr-only">{name}</span>
+          <span className="text-xs sm:sr-only">{regionLabel}</span>
           <span className="flex items-center gap-1 text-sm font-medium">
             <EyeOff className="size-3 shrink-0" aria-hidden />
             &lt;5
@@ -57,20 +61,24 @@ function Cell({ region, cell, largest }: { region: number; cell?: RegionCell; la
   const step = heatStep(cell.records ?? 0, largest);
   const records = formatQuantity(cell.records ?? 0);
   return (
-    <Tooltip content={`${name}: ${records} dispense records`}>
+    <Tooltip content={`${regionLabel}: ${records} dispense records`}>
       <div
         role="cell"
         tabIndex={0}
         style={{ backgroundColor: heatFills[step] }}
-        className={cn(tile, heatText[step])}
+        className={cn(tileClasses, heatText[step])}
       >
-        <span className="text-xs sm:sr-only">{name}</span>
+        <span className="text-xs sm:sr-only">{regionLabel}</span>
         <span className="text-lg font-semibold tabular-nums">{records}</span>
       </div>
     </Tooltip>
   );
 }
 
+/**
+ * One recalled lot's row. On small screens the cells wrap in their own grid; from the sm
+ * breakpoint the row shares the header's column layout, passed in as a CSS variable.
+ */
 function Row({
   release,
   recall,
@@ -109,7 +117,7 @@ function Row({
           <Cell
             key={region}
             region={region}
-            cell={release.cells.find((c) => c.region === region)}
+            cell={release.cells.find((candidate) => candidate.region === region)}
             largest={largest}
           />
         ))}
@@ -131,6 +139,7 @@ export function HeatGrid({
   recalls: Recall[];
   lots: Lot[];
 }) {
+  // The lot name column, then one equal column per region.
   const columns = `minmax(160px, 1.6fr) repeat(${regions.length}, minmax(64px, 1fr))`;
   return (
     <div role="table" aria-label="Dispense records by recall and region" className="min-w-0">
@@ -147,13 +156,13 @@ export function HeatGrid({
         ))}
       </div>
       {releases.map((release) => {
-        const recall = recalls.find((r) => r.id === release.recallId);
+        const recall = recalls.find((candidate) => candidate.id === release.recallId);
         return (
           <Row
             key={release.recallId}
             release={release}
             recall={recall}
-            lot={lots.find((l) => l.id === recall?.lotId)}
+            lot={lots.find((lot) => lot.id === recall?.lotId)}
             regions={regions}
             largest={largest}
             columns={columns}

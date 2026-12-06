@@ -1,3 +1,6 @@
+// Routes patients use without signing in: uploading an encrypted side-effect report, and
+// submitting a report or a recall acknowledgement backed by a zero-knowledge proof (a proof
+// that they received a dispensed lot, which reveals nothing about who they are).
 import { randomUUID } from "node:crypto";
 import { Router } from "express";
 import { DomainError } from "@lotus/domain";
@@ -6,7 +9,9 @@ import { asyncRoute } from "../http/errors.ts";
 import { sha256 } from "../http/validation.ts";
 import { RELAY_ACTOR } from "../ledger/local.ts";
 
+/** Largest encrypted report accepted, in characters of JSON. */
 const MAX_ENVELOPE_LENGTH = 100_000;
+/** The ledger command behind each /anonymous/:kind path. */
 const COMMAND_BY_KIND: Record<string, string> = { report: "report", ack: "acknowledge" };
 
 /**
@@ -26,6 +31,7 @@ export function anonymousRoutes({ db, ledger, vault }: AppContext): Router {
       const id = randomUUID();
       const bytes = Buffer.from(encoded);
       const digest = sha256(bytes);
+      // Columns: id, ownerOrgId (none), name, mime, digest, bytes (sealed), anonymous, createdAt.
       db.prepare("INSERT INTO documents VALUES(?,?,?,?,?,?,?,?)").run(
         id,
         null,
@@ -45,6 +51,8 @@ export function anonymousRoutes({ db, ledger, vault }: AppContext): Router {
     asyncRoute(async (req, res) => {
       const command = COMMAND_BY_KIND[String(req.params.kind)];
       if (!command) throw new DomainError("NOT_FOUND", "Endpoint not found.", 404);
+      // A report names the envelope it uploaded and that envelope's digest; the digest is also
+      // inside the proof, so the report cannot be swapped for another one afterwards.
       if (command === "report") {
         const upload = db
           .prepare("SELECT id,digest FROM documents WHERE id=? AND anonymous=1")

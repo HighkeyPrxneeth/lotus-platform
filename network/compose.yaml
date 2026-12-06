@@ -1,8 +1,15 @@
-# LOTUS development network. Drive it with `npm run network:up|down|reset|status` (network/cli.ts),
-# which generates network/.state/ first; the services below mount files from there.
+# LOTUS development network. Drive it with `npm run network:up|down|reset|status|channel`
+# (network/cli.ts), which generates network/.state/ first; the services mount files from there.
 # Every published port binds to 127.0.0.1 only.
+#
+# The pieces: an orderer, which puts transactions into blocks; one peer per organization, which
+# keeps a copy of the ledger and runs the chaincode (the LOTUS contract); the chaincode itself as a
+# service the peers dial; FabConnect and FireFly, a REST gateway in front of Fabric; and Kubo, an
+# IPFS node for encrypted documents. Each node's MSP folder holds the certificates that say which
+# organization it belongs to.
 name: lotus
 
+# Settings both peers share; `<<: *peer` below copies them into each peer service.
 x-peer: &peer
   image: hyperledger/fabric-peer:3.1.5
   restart: unless-stopped
@@ -17,6 +24,7 @@ x-peer-environment: &peer-environment
   CORE_PEER_TLS_KEY_FILE: /etc/hyperledger/peer/tls/server.key
   CORE_PEER_TLS_ROOTCERT_FILE: /etc/hyperledger/peer/tls/ca.crt
   CORE_PEER_PROFILE_ENABLED: "false"
+  # The CLI reads Prometheus metrics on the operations port to see when gossip has connected peers.
   CORE_METRICS_PROVIDER: prometheus
   # Chaincode runs as a service, so peers need no Docker daemon (and /healthz must not probe one).
   CORE_VM_ENDPOINT: ""
@@ -53,6 +61,7 @@ services:
       ORDERER_GENERAL_LISTENPORT: "7050"
       ORDERER_GENERAL_LOCALMSPID: OrdererMSP
       ORDERER_GENERAL_LOCALMSPDIR: /etc/hyperledger/orderer/msp
+      # No system channel: the CLI joins the orderer to each channel through osnadmin.
       ORDERER_GENERAL_BOOTSTRAPMETHOD: none
       ORDERER_GENERAL_TLS_ENABLED: "true"
       ORDERER_GENERAL_TLS_PRIVATEKEY: /etc/hyperledger/orderer/tls/server.key
@@ -92,6 +101,8 @@ services:
       CORE_PEER_LISTENADDRESS: 0.0.0.0:7051
       CORE_PEER_CHAINCODEADDRESS: peer0.org1.example.com:7052
       CORE_PEER_CHAINCODELISTENADDRESS: 0.0.0.0:7052
+      # Gossip is how peers find each other and share blocks; other organizations reach this peer
+      # at its external endpoint.
       CORE_PEER_GOSSIP_BOOTSTRAP: peer0.org1.example.com:7051
       CORE_PEER_GOSSIP_EXTERNALENDPOINT: peer0.org1.example.com:7051
       CORE_OPERATIONS_LISTENADDRESS: 0.0.0.0:9444
@@ -135,6 +146,7 @@ services:
       context: ..
       dockerfile: chaincode/Dockerfile
     restart: unless-stopped
+    # chaincode.env holds the package ID the container announces; the CLI writes it when packaging.
     env_file:
       - path: ./.state/chaincode/chaincode.env
         required: false
@@ -160,6 +172,7 @@ services:
       - 127.0.0.1:15080:8080
     networks: [lotus]
 
+  # FabConnect: FireFly's connector to Fabric, one per organization, signing as that organization.
   fabconnect-org1:
     <<: *fabconnect
     volumes:

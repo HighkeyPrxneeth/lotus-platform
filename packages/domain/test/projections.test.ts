@@ -1,3 +1,5 @@
+// The read models: what each staff role sees in its snapshot, what the public feed releases, and
+// small-cell suppression in the regional release.
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { commitmentAt, newPatientSecret } from "@lotus/zk";

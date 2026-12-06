@@ -1,3 +1,5 @@
+// The safety authority's "Safety signals" table: lots whose verified anonymous reports crossed the
+// review threshold, each with a link to its recall or to draft one.
 import { Activity, ShieldPlus } from "lucide-react";
 import { Link } from "react-router";
 import { Button, DataTable, EmptyState, StatusPill, type Column } from "@/design";
@@ -5,7 +7,7 @@ import type { Lot } from "@/lib/api/types";
 import { formatQuantity } from "@/lib/format";
 import { averageSeverity } from "@/lib/console/recall-records";
 
-const columns: Column<Lot>[] = [
+const signalColumns: Column<Lot>[] = [
   {
     id: "lot",
     header: "Medicine and lot",
@@ -65,7 +67,7 @@ export function SignalsTable({ lots, loading }: { lots: Lot[]; loading: boolean 
   return (
     <DataTable
       caption="Safety signals"
-      columns={columns}
+      columns={signalColumns}
       rows={lots}
       rowKey={(lot) => lot.id}
       loading={loading}

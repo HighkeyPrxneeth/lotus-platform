@@ -1,3 +1,5 @@
+// The "How it works" section of the landing page: the five steps from custody to an anonymous
+// recall response, grouped by where each one happens.
 import { BellRing, Fingerprint, Pill, ShieldAlert, Truck } from "lucide-react";
 import type { ReactNode } from "react";
 import { cn } from "@/design";
@@ -9,6 +11,7 @@ interface Step {
   where: "ledger" | "device";
 }
 
+/** In order. The first three happen on the ledger and the last two on the patient's phone. */
 const steps: Step[] = [
   {
     title: "Custody",
@@ -48,7 +51,7 @@ export function HowItWorks() {
     <section aria-labelledby="how-title" className="mx-auto w-full max-w-6xl px-4 sm:px-6">
       <div className="max-w-2xl">
         <p className="text-sm font-medium text-accent-text">How it works</p>
-        <h2 id="how-title" className="mt-2 text-3xl font-semibold tracking-tight text-fg">
+        <h2 id="how-title" className="mt-2 text-3xl font-bold tracking-[-0.025em] text-fg">
           The supply chain is shared. Who took what stays private.
         </h2>
         <p className="mt-3 text-lg text-fg-muted">
@@ -123,6 +126,7 @@ function StepCard({ step, number }: { step: Step; number: number }) {
         >
           {step.icon}
         </span>
+        {/* "01" to "05": with five steps a single leading zero is always enough. */}
         <span className="font-mono text-xs text-fg-subtle tabular-nums">0{number}</span>
       </div>
       <h3 className="mt-4 text-base font-semibold text-fg">{step.title}</h3>

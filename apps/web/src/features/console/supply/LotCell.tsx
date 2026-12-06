@@ -1,3 +1,4 @@
+// Table cells for a lot, shared by the supply screens: its name and codes, its status, its expiry.
 import { StatusPill } from "@/design";
 import type { Lot } from "@/lib/api/types";
 import { formatDate } from "@/lib/format";
@@ -16,6 +17,7 @@ export function LotCell({ lot }: { lot: Lot | undefined }) {
   );
 }
 
+/** Recalled, expired, expiring soon (within 90 days) or active, most serious first. */
 export function LotStatus({ lot }: { lot: Lot }) {
   const state = lotState(lot);
   if (state === "recalled") return <StatusPill tone="danger">Recalled</StatusPill>;
@@ -24,13 +26,14 @@ export function LotStatus({ lot }: { lot: Lot }) {
   return <StatusPill tone="success">Active</StatusPill>;
 }
 
+/** The expiry date with the days left underneath. */
 export function ExpiryCell({ lot }: { lot: Lot }) {
-  const days = daysUntil(lot.expiry);
+  const daysLeft = daysUntil(lot.expiry);
   return (
     <div className="whitespace-nowrap">
       <div>{formatDate(lot.expiry)}</div>
       <div className="text-sm text-fg-subtle">
-        {days > 0 ? `${days} ${days === 1 ? "day" : "days"} left` : "Past expiry"}
+        {daysLeft > 0 ? `${daysLeft} ${daysLeft === 1 ? "day" : "days"} left` : "Past expiry"}
       </div>
     </div>
   );

@@ -1,7 +1,19 @@
-import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
+// React hooks for API data, built on TanStack Query: a library that fetches, caches and refreshes
+// server data, so screens showing the same data share one request and one cached copy.
+import {
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type Query,
+  type QueryClient,
+} from "@tanstack/react-query";
 import * as api from "./endpoints";
-import type { AuthResult, FdaEvent, Session, Workspace } from "./types";
+import type { AuthResult, FdaEvent, Session } from "./types";
 
+/**
+ * The cache key of each kind of data. Hooks and mutations use the same keys, so a mutation can
+ * mark exactly the data it changed as out of date ("invalidate" it), which makes it reload.
+ */
 export const queryKeys = {
   session: ["session"] as const,
   workspace: ["workspace"] as const,
@@ -21,9 +33,11 @@ export const queryKeys = {
 
 /* Queries */
 
+/** Who is signed in, the ledger mode and the CSRF token. Fresh for 30 seconds before rechecking. */
 export const useSession = () =>
   useQuery({ queryKey: queryKeys.session, queryFn: api.getSession, staleTime: 30_000 });
 
+/** Everything the signed-in organization can see: lots, stock, shipments, permits and recalls. */
 export const useWorkspace = (enabled = true) =>
   useQuery({
     queryKey: queryKeys.workspace,
@@ -32,7 +46,7 @@ export const useWorkspace = (enabled = true) =>
     staleTime: 10_000,
   });
 
-/** Selects part of the workspace snapshot; components re-render only when that part changes. */
+/** The audit journal of ledger activity. */
 export const useAudit = () => useQuery({ queryKey: queryKeys.audit, queryFn: api.getAudit });
 
 export const useInvitations = (enabled: boolean) =>
@@ -48,6 +62,7 @@ export const useIntegrations = () =>
 export const useImports = () =>
   useQuery({ queryKey: queryKeys.imports, queryFn: async () => (await api.getImports()).imports });
 
+/** The public recall feed the patient app matches against. Callers may set a polling interval. */
 export const usePublicFeed = (options: { refetchInterval?: number } = {}) =>
   useQuery({
     queryKey: queryKeys.publicFeed,
@@ -56,6 +71,7 @@ export const usePublicFeed = (options: { refetchInterval?: number } = {}) =>
     ...options,
   });
 
+/** Looks up a pack for the verify page. A failed lookup is shown at once, not retried. */
 export const useVerify = (query: api.VerifyQuery | null) =>
   useQuery({
     queryKey: queryKeys.verify(query ?? { code: "", lot: "" }),
@@ -81,12 +97,31 @@ export const useReport = (id: string | undefined) =>
 
 /* Session mutations */
 
+/**
+ * Drops every cached answer except the session itself: decrypted reports, receipts, drafts,
+ * invitations, the workspace and the rest. Called whenever the signed-in person changes or leaves
+ * (signing out, signing in, an expired session), so nothing private outlives its session.
+ *
+ * `keep` is the query whose failure revealed an expired session. It stays, in its error state:
+ * removing it while a screen still shows it would make that screen fetch it again, fail again
+ * and loop. The next sign-in drops it with the rest.
+ */
+export function dropStaffCaches(client: QueryClient, keep?: Query<unknown, unknown, unknown>) {
+  client.removeQueries({
+    predicate: (query) => query.queryKey[0] !== queryKeys.session[0] && query !== keep,
+  });
+}
+
+/**
+ * After signing in, setting up or joining: show the new user straight away, recheck the session,
+ * and drop everything cached for a previous user.
+ */
 function signedIn(client: QueryClient, result: AuthResult) {
   client.setQueryData<Session>(queryKeys.session, (current) =>
     current ? { ...current, user: result.user, csrf: result.csrf, setupRequired: false } : current,
   );
   client.invalidateQueries({ queryKey: queryKeys.session });
-  client.removeQueries({ queryKey: queryKeys.workspace });
+  dropStaffCaches(client);
 }
 
 export function useLogin() {
@@ -112,20 +147,14 @@ export function useLogout() {
       client.setQueryData<Session>(queryKeys.session, (current) =>
         current ? { ...current, user: null, csrf: null } : current,
       );
-      for (const key of [
-        queryKeys.workspace,
-        queryKeys.audit,
-        queryKeys.integrations,
-        queryKeys.imports,
-      ])
-        client.removeQueries({ queryKey: key });
+      dropStaffCaches(client);
     },
   });
 }
 
 /* Ledger mutations */
 
-export interface CommandInput {
+interface CommandInput {
   name: string;
   payload: Record<string, unknown>;
   requestId?: string;

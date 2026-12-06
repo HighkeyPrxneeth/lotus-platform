@@ -1,3 +1,6 @@
+// The public pack check at /verify: anyone can scan a pack or type its product code and lot number
+// to see whether the lot is registered, in date and not recalled, and how it moved. No account is
+// needed. The check lives in the address (?code=&lot=&namespace=), so a pack's QR link opens it.
 import { RotateCcw, Search } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { useSearchParams } from "react-router";
@@ -11,84 +14,80 @@ import { LotSummary } from "./LotSummary";
 import { OutcomeBanner } from "./OutcomeBanner";
 import { verifyOutcome } from "./outcome";
 
-const namespaces = [
+const namespaceOptions = [
   { value: "NDC", label: "NDC", description: "US National Drug Code" },
   { value: "GTIN", label: "GTIN", description: "GS1 trade item number" },
   { value: "LOCAL", label: "Local", description: "Registry-specific code" },
 ];
 
-function readQuery(params: URLSearchParams) {
-  const code = params.get("code");
-  const lot = params.get("lot");
+/** The pack to check, read from the address, or null when the code or lot is missing. */
+function packFromUrl(searchParams: URLSearchParams) {
+  const code = searchParams.get("code");
+  const lot = searchParams.get("lot");
   if (!code || !lot) return null;
-  const namespace = (params.get("namespace") ?? "NDC") as CodeNamespace;
+  const namespace = (searchParams.get("namespace") ?? "NDC") as CodeNamespace;
   return { code, lot, namespace };
 }
 
+type PackFields = { code: string; lot: string; namespace: string };
+type FieldErrors = { code?: string; lot?: string };
+
 /** Public, account-free check of a pack's registered lot, expiry, recall and custody by role. */
 export default function VerifyPage() {
-  const [params, setParams] = useSearchParams();
-  const query = readQuery(params);
-  const verify = useVerify(query);
-  const [namespace, setNamespace] = useState<string>(query?.namespace ?? "NDC");
-  const [code, setCode] = useState(query?.code ?? "");
-  const [lot, setLot] = useState(query?.lot ?? "");
+  const [searchParams, setSearchParams] = useSearchParams();
+  const pack = packFromUrl(searchParams);
+  const verify = useVerify(pack);
+  const [namespace, setNamespace] = useState<string>(pack?.namespace ?? "NDC");
+  const [code, setCode] = useState(pack?.code ?? "");
+  const [lot, setLot] = useState(pack?.lot ?? "");
   const [scanError, setScanError] = useState<string>();
-  const [errors, setErrors] = useState<{ code?: string; lot?: string }>({});
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
 
   // Keep the form in step with the URL when someone opens a pack link or uses back/forward.
   useEffect(() => {
-    if (!query) return;
-    setNamespace(query.namespace);
-    setCode(query.code);
-    setLot(query.lot);
-  }, [query?.code, query?.lot, query?.namespace]);
+    if (!pack) return;
+    setNamespace(pack.namespace);
+    setCode(pack.code);
+    setLot(pack.lot);
+  }, [pack?.code, pack?.lot, pack?.namespace]);
 
-  const check = (next: { code: string; lot: string; namespace: string }) =>
-    setParams({ code: next.code.trim(), lot: next.lot.trim(), namespace: next.namespace });
+  // Writing the pack into the address is what starts the check.
+  const checkPack = (fields: PackFields) =>
+    setSearchParams({
+      code: fields.code.trim(),
+      lot: fields.lot.trim(),
+      namespace: fields.namespace,
+    });
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    const found = {
+    const newErrors = {
       code: code.trim() ? undefined : "Enter the product code printed on the pack.",
       lot: lot.trim() ? undefined : "Enter the lot (batch) number printed on the pack.",
     };
-    setErrors(found);
-    if (found.code || found.lot) return;
-    check({ code, lot, namespace });
+    setFieldErrors(newErrors);
+    if (newErrors.code || newErrors.lot) return;
+    checkPack({ code, lot, namespace });
   };
 
-  const onScan = (text: string) => {
+  const checkScannedCode = (text: string) => {
     try {
-      const pack = parsePackCode(text);
+      const scanned = parsePackCode(text);
       setScanError(undefined);
-      setErrors({});
-      check({ code: pack.code, lot: pack.lotNumber, namespace: pack.namespace });
+      setFieldErrors({});
+      checkPack({ code: scanned.code, lot: scanned.lotNumber, namespace: scanned.namespace });
     } catch (error) {
       setScanError(errorMessage(error));
     }
   };
 
-  const outcome = verifyOutcome(verify.data, verify.error);
-  const result = verify.data;
-
   return (
     <PublicLayout>
       <div className="mx-auto w-full max-w-3xl px-4 pt-10 pb-20 sm:px-6 sm:pt-14">
-        <p className="text-sm font-medium text-accent-text">
-          Public verification · no account needed
-        </p>
-        <h1 className="mt-2 text-3xl font-semibold tracking-tight text-fg">
-          Check the record behind a medicine pack
-        </h1>
-        <p className="mt-3 max-w-2xl text-lg text-fg-muted">
-          Confirm the lot is registered, in date and not recalled, and see how it moved through the
-          supply chain. A registry check can’t prove a physical pack is genuine.
-        </p>
-
+        <VerifyIntro />
         <Card className="mt-8 p-5 sm:p-6">
           <QrScanner
-            onResult={onScan}
+            onResult={checkScannedCode}
             scanLabel="Scan the pack"
             pastePlaceholder="Paste a pack link"
           />
@@ -106,12 +105,12 @@ export default function VerifyPage() {
             <Field label="Code type">
               <Select
                 name="namespace"
-                options={namespaces}
+                options={namespaceOptions}
                 value={namespace}
                 onValueChange={setNamespace}
               />
             </Field>
-            <Field label="Product code" error={errors.code}>
+            <Field label="Product code" error={fieldErrors.code}>
               <Input
                 mono
                 name="code"
@@ -120,7 +119,7 @@ export default function VerifyPage() {
                 autoComplete="off"
               />
             </Field>
-            <Field label="Lot number" error={errors.lot}>
+            <Field label="Lot number" error={fieldErrors.lot}>
               <Input
                 mono
                 name="lot"
@@ -141,48 +140,77 @@ export default function VerifyPage() {
             </div>
           </form>
         </Card>
-
-        <div className="mt-8 grid gap-4" aria-live="polite">
-          {verify.isFetching && !result && (
-            <>
-              <Skeleton className="h-28 rounded-xl" />
-              <Skeleton className="h-48 rounded-xl" />
-            </>
-          )}
-          {outcome && !(verify.isFetching && !result) && (
-            <OutcomeBanner
-              outcome={outcome}
-              detail={outcome === "unknown" ? errorMessage(verify.error) : undefined}
-              action={
-                outcome === "offline" || outcome === "unknown" ? (
-                  <Button
-                    variant="secondary"
-                    leadingIcon={<RotateCcw aria-hidden />}
-                    onClick={() => verify.refetch()}
-                  >
-                    Try again
-                  </Button>
-                ) : undefined
-              }
-            />
-          )}
-          {result?.matches.map((match) => (
-            <LotSummary
-              key={match.id}
-              lot={match}
-              custody={result.custody}
-              recall={result.recalls.find((recall) => recall.lotId === match.id)}
-              checkedAt={result.checkedAt}
-            />
-          ))}
-          {result && (
-            <p className="text-sm text-fg-subtle">
-              A copied label can pass this check. If the pack, seal or source seems wrong, ask a
-              pharmacist before using it.
-            </p>
-          )}
-        </div>
+        <VerifyResults verify={verify} />
       </div>
     </PublicLayout>
+  );
+}
+
+function VerifyIntro() {
+  return (
+    <>
+      <p className="text-sm font-medium text-accent-text">
+        Public verification · no account needed
+      </p>
+      <h1 className="mt-2 text-3xl font-semibold tracking-tight text-fg">
+        Check the record behind a medicine pack
+      </h1>
+      <p className="mt-3 max-w-2xl text-lg text-fg-muted">
+        Confirm the lot is registered, in date and not recalled, and see how it moved through the
+        supply chain. A registry check can’t prove a physical pack is genuine.
+      </p>
+    </>
+  );
+}
+
+/** Placeholders while the first answer loads, then the outcome and every matching lot. */
+function VerifyResults({ verify }: { verify: ReturnType<typeof useVerify> }) {
+  const outcome = verifyOutcome(verify.data, verify.error);
+  const result = verify.data;
+  const waitingForAnswer = verify.isFetching && !result;
+  // Only a check that failed is worth asking again.
+  const canRetry = outcome === "offline" || outcome === "unknown";
+
+  return (
+    <div className="mt-8 grid gap-4" aria-live="polite">
+      {waitingForAnswer && (
+        <>
+          <Skeleton className="h-28 rounded-xl" />
+          <Skeleton className="h-48 rounded-xl" />
+        </>
+      )}
+      {outcome && !waitingForAnswer && (
+        <OutcomeBanner
+          outcome={outcome}
+          detail={outcome === "unknown" ? errorMessage(verify.error) : undefined}
+          action={
+            canRetry ? (
+              <Button
+                variant="secondary"
+                leadingIcon={<RotateCcw aria-hidden />}
+                onClick={() => verify.refetch()}
+              >
+                Try again
+              </Button>
+            ) : undefined
+          }
+        />
+      )}
+      {result?.matches.map((match) => (
+        <LotSummary
+          key={match.id}
+          lot={match}
+          custody={result.custody}
+          recall={result.recalls.find((recall) => recall.lotId === match.id)}
+          checkedAt={result.checkedAt}
+        />
+      ))}
+      {result && (
+        <p className="text-sm text-fg-subtle">
+          A copied label can pass this check. If the pack, seal or source seems wrong, ask a
+          pharmacist before using it.
+        </p>
+      )}
+    </div>
   );
 }

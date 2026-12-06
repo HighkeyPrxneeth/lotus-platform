@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>LOTUS · Start</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<!--KIT-->
+<style>
+a{color:inherit}a:hover{color:inherit}
+.entry{display:flex;align-items:center;gap:14px;padding:14px 14px 14px 14px;text-decoration:none;color:var(--ink);min-height:84px}
+.entry:active{transform:scale(.985)}
+.rolebtn{display:flex;align-items:center;gap:10px;min-height:56px;padding:8px 12px;border-radius:14px;text-decoration:none;color:var(--on-role);background:var(--role);font-weight:650;font-size:14.5px}
+.rolebtn:active{transform:scale(.97)}
+.langs{display:flex;gap:6px;flex-wrap:wrap}
+.lang{appearance:none;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-weight:600;font-size:14px;cursor:pointer;color:var(--ink)}
+.lang.on{border-color:var(--brand);background:var(--brand);color:var(--brand-ink)}
+.bio{width:84px;height:84px;border-radius:50%;display:grid;place-items:center;background:var(--brand-soft);color:var(--brand-text);margin:0 auto}
+</style>
+</helmet>
+<div class="lx r-patient" data-theme="{{theme}}" style="width: 390px; height: 844px;">
+<!--HX-->
+<div class="top">
+<div class="brand"><span class="mark">[[i:lotus:20]]</span>LOTUS</div>
+<span class="chip"><span class="live"></span>Ledger online</span>
+</div>
+<div class="scroll" style="padding-bottom: 28px; gap: 18px;">
+<div style="display: flex; flex-direction: column; gap: 10px; padding-top: 6px;">
+<p class="eyebrow">Medicine you can trace</p>
+<h1 class="t1" style="font-size: 34px;">Recalls that find you, privately.</h1>
+<p class="body">{{tagline}}</p>
+</div>
+
+<a class="card entry r-patient" href="Onboarding.dc.html" onClick="{{tapPatient}}">
+<span class="tile role" style="width: 52px; height: 52px; border-radius: 14px;">[[i:pill:28]]</span>
+<span style="flex: 1; display: flex; flex-direction: column; gap: 3px;">
+<span class="t3">{{medsLabel}}</span>
+<span class="small">Recall alerts that never reveal who you are</span>
+</span>
+[[i:chev]]
+</a>
+<a class="card entry r-public" href="Verify.dc.html" onClick="{{tapOther}}">
+<span class="tile role" style="width: 52px; height: 52px; border-radius: 14px;">[[i:scan:28]]</span>
+<span style="flex: 1; display: flex; flex-direction: column; gap: 3px;">
+<span class="t3">Check a pack</span>
+<span class="small">Is it genuine? Has it been recalled?</span>
+</span>
+[[i:chev]]
+</a>
+<a class="card entry r-guardian" href="Guardian.dc.html" onClick="{{tapOther}}">
+<span class="tile role" style="width: 52px; height: 52px; border-radius: 14px;">[[i:key:28]]</span>
+<span style="flex: 1; display: flex; flex-direction: column; gap: 3px;">
+<span class="t3">Guardian vault</span>
+<span class="small">Keep a recovery share for someone you trust</span>
+</span>
+[[i:chev]]
+</a>
+<button class="card entry r-operator" style="width: 100%; text-align: left; font: inherit; cursor: pointer;" onClick="{{openStaff}}">
+<span class="tile" style="width: 52px; height: 52px; border-radius: 14px; background: var(--ink); color: var(--card);">[[i:building:28]]</span>
+<span style="flex: 1; display: flex; flex-direction: column; gap: 3px;">
+<span class="t3">Work sign-in</span>
+<span class="small">Manufacturers, pharmacies, regulators and more</span>
+</span>
+[[i:chev]]
+</button>
+
+<div style="display: flex; flex-direction: column; gap: 8px;">
+<p class="eyebrow">Language</p>
+<div class="langs" role="group" aria-label="Language">
+<sc-for list="{{langs}}" as="l" hint-placeholder-count="4">
+<button class="lang {{l.cls}}" aria-pressed="{{l.on}}" onClick="{{l.pick}}">{{l.label}}</button>
+</sc-for>
+</div>
+</div>
+<p class="small" style="text-align: center;">No account for patients. Your records stay on your phone.</p>
+</div>
+
+<sc-if value="{{staffOpen}}" hint-placeholder-val="{{ false }}">
+<div class="scrim" onClick="{{closeStaff}}"></div>
+<div class="sheet r-operator" role="dialog" aria-modal="true" aria-label="Work sign-in">
+<div class="grab"></div>
+<div class="sheet-head">
+<h2 class="t2">Work sign-in</h2>
+<button class="icon-btn" aria-label="Close" onClick="{{closeStaff}}">[[i:x:20]]</button>
+</div>
+<div class="sheet-body">
+<sc-if value="{{showBio}}" hint-placeholder-val="{{ true }}">
+<div class="card pad" style="display: flex; flex-direction: column; gap: 14px; align-items: center; text-align: center;">
+<sc-if value="{{bioIdle}}" hint-placeholder-val="{{ true }}">
+<div class="bio">[[i:key:40]]</div>
+<p class="body">Use your phone's fingerprint or face unlock. No password to type at a busy counter.</p>
+<button class="btn block" onClick="{{passkey}}">Sign in with passkey</button>
+</sc-if>
+<sc-if value="{{bioBusy}}" hint-placeholder-val="{{ false }}">
+<div class="bio" style="background: var(--card);"><div class="spin" style="width: 40px; height: 40px;"></div></div>
+<p class="body">Confirm on your device…</p>
+</sc-if>
+</div>
+<div style="display: flex; align-items: center; gap: 10px;"><span style="flex: 1; height: 1.5px; background: var(--hair);"></span><span class="small">or with email</span><span style="flex: 1; height: 1.5px; background: var(--hair);"></span></div>
+<div class="field"><label for="em">Work email</label><input id="em" class="input" type="email" autocomplete="username" inputmode="email" placeholder="name@organisation.org"></div>
+<div class="field"><label for="pw">Password</label><input id="pw" class="input" type="password" autocomplete="current-password" placeholder="Password"></div>
+<button class="btn ghost block" onClick="{{passkey}}">Sign in</button>
+</sc-if>
+<sc-if value="{{showRoles}}" hint-placeholder-val="{{ false }}">
+<div class="pop" style="display: flex; align-items: center; gap: 12px;">
+<span class="tile ok" style="width: 44px; height: 44px; border-radius: 50%;">[[i:check]]</span>
+<div><p class="t3">Signed in</p><p class="small">Pick a demo account to open its app.</p></div>
+</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px;">
+<a class="rolebtn r-manufacturer" href="Manufacturer.dc.html">[[i:package:20]]Manufacturer</a>
+<a class="rolebtn r-distributor" href="Distributor.dc.html">[[i:truck:20]]Distributor</a>
+<a class="rolebtn r-pharmacy" href="Pharmacy.dc.html">[[i:scan:20]]Pharmacy</a>
+<a class="rolebtn r-prescriber" href="Prescriber.dc.html">[[i:pen:20]]Prescriber</a>
+<a class="rolebtn r-regulator" href="Regulator.dc.html">[[i:megaphone:20]]Safety authority</a>
+<a class="rolebtn r-operator" href="Consortium.dc.html">[[i:plug:20]]Operator</a>
+<a class="rolebtn r-auditor" href="Consortium.dc.html">[[i:list:20]]Auditor</a>
+<a class="rolebtn r-regulator" href="RegulatorTablet.dc.html">[[i:layers:20]]Tablet view</a>
+</div>
+</sc-if>
+</div>
+</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark","contrast"],"default":"light","section":"Look"},"showHaptics":{"editor":"boolean","default":true,"section":"Look"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { lang: 'en', staffOpen: false, bio: 'idle' }; }
+/*KIT_METHODS*/
+  renderVals() {
+    const T = {
+      en: { tag: 'Your records stay on this device.', meds: 'My medicines', label: 'English' },
+      hi: { tag: 'आपके रिकॉर्ड इसी डिवाइस पर रहते हैं', meds: 'दवाइयाँ', label: 'हिन्दी' },
+      kn: { tag: 'ನಿಮ್ಮ ದಾಖಲೆಗಳು ಈ ಸಾಧನದಲ್ಲೇ ಇರುತ್ತವೆ', meds: 'ಔಷಧಿಗಳು', label: 'ಕನ್ನಡ' },
+      te: { tag: 'మీ రికార్డులు ఈ పరికరంలోనే ఉంటాయి', meds: 'మందులు', label: 'తెలుగు' },
+    };
+    const cur = T[this.state.lang];
+    const bio = this.state.bio;
+    return {
+      ...this.kitVals(),
+      tagline: 'Every medicine lot is followed from factory to pharmacy on a shared ledger. If yours is recalled, your phone finds out, and nobody learns who you are. ' + (this.state.lang === 'en' ? '' : cur.tag),
+      medsLabel: cur.meds,
+      langs: Object.keys(T).map((k) => ({ label: T[k].label, on: String(this.state.lang === k), cls: this.state.lang === k ? 'on' : '', pick: () => { this.haptic('select'); this.setState({ lang: k }); } })),
+      staffOpen: this.state.staffOpen,
+      showBio: bio !== 'done', bioIdle: bio === 'idle', bioBusy: bio === 'busy', showRoles: bio === 'done',
+      openStaff: () => { this.haptic('tap'); this.setState({ staffOpen: true }); },
+      closeStaff: () => { this.haptic('tap'); this.setState({ staffOpen: false, bio: 'idle' }); },
+      passkey: () => { this.haptic('tap'); this.setState({ bio: 'busy' }); this.later(() => { this.haptic('success'); this.setState({ bio: 'done' }); }, 1100); },
+      tapPatient: () => this.haptic('tap'),
+      tapOther: () => this.haptic('tap'),
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,3 +1,6 @@
+// Integration tests against the running Fabric network (and FireFly, when configured):
+// first-run setup, staff commits, safe retries, and commands that collide on one lot.
+// Each test is skipped with a reason when the network is not running.
 import assert from "node:assert/strict";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { setTimeout as delay } from "node:timers/promises";
@@ -18,7 +21,10 @@ const fabricSkip = await fabricUnavailable();
 const fireflySkip = await fireflyUnavailable();
 const PASSWORD = "Fabric-integration-passphrase-2026";
 
-/** A temp staff database whose operator is the network's bootstrap identity. */
+/**
+ * Adds an operator account directly to the test's staff database, using the identity the
+ * network was bootstrapped with, and signs it in.
+ */
 async function signedInOperator(running: Running) {
   const ledger = running.service.ledger as FabricLedger;
   const reader = ledger.config.publicReader;
@@ -40,6 +46,7 @@ async function signedInOperator(running: Running) {
   return { operator, ledger };
 }
 
+/** Calls `read` every half second until it returns a value, or gives up after `timeoutMs`. */
 async function waitFor<T>(
   read: () => Promise<T | undefined>,
   timeoutMs = 20_000,
@@ -121,7 +128,7 @@ test(
     assert.equal(registered.ledger, "fabric");
     const workspace = await staff.call("/workspace");
     assert.equal(
-      workspace.stocks.find((s: { lotId: string }) => s.lotId === registered.result.lot.id)
+      workspace.stocks.find((stock: { lotId: string }) => stock.lotId === registered.result.lot.id)
         .available,
       "500",
     );
@@ -167,6 +174,7 @@ test(
     );
     assert.equal(changed.error?.code, "IDEMPOTENCY_CONFLICT");
 
+    // The chaincode finds the stored result only with the digest of the original content.
     const reader = ledger.config.publicReader;
     const digest = createHash("sha256")
       .update(
@@ -178,7 +186,7 @@ test(
       )
       .digest("hex");
     assert.equal(
-      (await ledger.firefly!.call(reader, "CommandResult", { requestId, expectedDigest: digest }))
+      (await ledger.firefly!.query(reader, "CommandResult", { requestId, expectedDigest: digest }))
         .found,
       true,
     );
@@ -191,6 +199,7 @@ test(
   async (t) => {
     const running = await startService(t, { mode: "fabric", fabricConfigPath, fireflyConfigPath });
     const { operator } = await signedInOperator(running);
+    /** Creates an organization of this type and a signed-in staff member for it. */
     const join = async (type: string) => {
       const created = await operator.command("createOrganization", {
         name: `Collision ${type} ${randomUUID()}`,

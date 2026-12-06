@@ -1,3 +1,5 @@
+// A colored status dot for live connections: the console's ledger indicator and activity drawer,
+// the integrations activity stream and the landing page's network strip.
 import { cn } from "../cn";
 
 export type LiveState = "live" | "connecting" | "offline";

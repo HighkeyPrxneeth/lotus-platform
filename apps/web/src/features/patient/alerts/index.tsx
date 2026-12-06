@@ -1,3 +1,6 @@
+// The Alerts tab: recalls that affect this patient (each with its response form), recalls published
+// for everyone else, and a list of received medicines to report a side effect for. All matching
+// happens on this device. Text is translated.
 import { BellOff, CloudOff, Pill } from "lucide-react";
 import { useState } from "react";
 import { Callout, Card, EmptyState, StatusPill } from "@/design";
@@ -10,15 +13,23 @@ import { RecallCard } from "./RecallCard";
 import { PublicNotices } from "./PublicNotices";
 import { ReportSheet } from "./ReportSheet";
 
+/**
+ * One medicine per lot, because side-effect reports are made per lot. A Map keeps each lot where it
+ * first appeared, and a later medicine of the same lot replaces the value kept for it.
+ */
+function onePerLot(medicines: Medicine[]): Medicine[] {
+  const byLot = new Map<string, Medicine>();
+  for (const medicine of medicines) byLot.set(medicine.record.lotId, medicine);
+  return [...byLot.values()];
+}
+
 export default function AlertsScreen() {
   const t = useT();
   const wallet = useWallet();
   const { language } = useVault();
   const { affected, feed, medicines, notices, state, checkedAt } = useRecallCheck();
   const [reporting, setReporting] = useState<Medicine | null>(null);
-  const lots = [
-    ...new Map(medicines.map((medicine) => [medicine.record.lotId, medicine])).values(),
-  ];
+  const lots = onePerLot(medicines);
 
   return (
     <>
@@ -35,7 +46,9 @@ export default function AlertsScreen() {
               key={item.recall.id}
               affected={item}
               onReport={() =>
-                setReporting(medicines.find((m) => m.record.lotId === item.recall.lotId) ?? null)
+                setReporting(
+                  medicines.find((medicine) => medicine.record.lotId === item.recall.lotId) ?? null,
+                )
               }
             />
           ))}

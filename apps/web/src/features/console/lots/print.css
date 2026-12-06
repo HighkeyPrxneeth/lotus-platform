@@ -1,4 +1,7 @@
-/* Only the pack label prints: the portal sits directly under <body>, next to the app root. */
+/*
+ * When a pack label is on the page, printing shows only the label. PackLabel puts its print copy
+ * directly under <body>, next to the app root, and these rules hide every other child of <body>.
+ */
 @media print {
   body:has(> [data-print-label]) > :not([data-print-label]) {
     display: none !important;

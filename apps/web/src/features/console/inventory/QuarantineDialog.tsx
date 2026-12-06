@@ -1,3 +1,6 @@
+// The "Move to quarantine" dialog on the Inventory screen (manufacturer, distributor, pharmacy).
+// Quarantined units are held aside: they can't be shipped or dispensed, only returned or written
+// off.
 import { ShieldOff } from "lucide-react";
 import { useState } from "react";
 import { Button, Callout, Dialog, DialogClose, DialogContent, toast } from "@/design";
@@ -7,6 +10,7 @@ import { quantityError, toUnits, type HeldLot } from "@/lib/console/supply";
 import { LotCell } from "../supply/LotCell";
 import { QuantityField } from "../supply/fields";
 
+/** Kept separate so its quantity state starts fresh each time the dialog opens. */
 function QuarantineBody({ held, onClose }: { held: HeldLot; onClose: () => void }) {
   const command = useCommand();
   const [quantity, setQuantity] = useState("");

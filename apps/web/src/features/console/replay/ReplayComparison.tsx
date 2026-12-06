@@ -1,8 +1,11 @@
+// The Replay lab's result: dispense records a whole-product recall would have touched, next to
+// those the exact-lot recall touched, and how many records the narrower scope spared.
 import { Scale } from "lucide-react";
 import { Card, CardBody, CardHeader, EmptyState } from "@/design";
 import type { ReplayResult } from "@/lib/api/types";
 import { formatQuantity } from "@/lib/format";
 
+/** One labeled bar, its length relative to the larger of the two counts. */
 function Bar({
   label,
   hint,
@@ -47,7 +50,7 @@ export function ReplayComparison({ result }: { result: ReplayResult | null }) {
       </Card>
     );
   const largest = Math.max(result.productRecords, result.exactRecords);
-  const spared = result.productRecords - result.exactRecords;
+  const sparedRecords = result.productRecords - result.exactRecords;
   return (
     <Card>
       <CardHeader
@@ -69,8 +72,8 @@ export function ReplayComparison({ result }: { result: ReplayResult | null }) {
           emphasis
         />
         <p className="border-t border-border pt-3 text-fg-muted">
-          Lot-level scope left {formatQuantity(spared)} dispense{" "}
-          {spared === 1 ? "record" : "records"} out of the recall.{" "}
+          Lot-level scope left {formatQuantity(sparedRecords)} dispense{" "}
+          {sparedRecords === 1 ? "record" : "records"} out of the recall.{" "}
           {result.recalled.length === 0 &&
             "These lots were already recalled, so nothing new was issued."}
         </p>

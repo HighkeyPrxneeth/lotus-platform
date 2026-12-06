@@ -1,9 +1,12 @@
+// The network operator's Overview panel, "Consortium readiness": for each role, whether an
+// approved organization with active staff exists yet, linking to where the gap can be filled.
 import { CircleCheck, CircleDashed } from "lucide-react";
 import { Link } from "react-router";
 import { Card, CardHeader } from "@/design";
 import { ROLES, type Role, type Workspace } from "@/lib/api/types";
 import { roleName } from "@/lib/roles";
 
+/** What each role does, shown while the role has no organization yet. */
 const ROLE_JOBS: Partial<Record<Role, string>> = {
   manufacturer: "Registers lots",
   distributor: "Moves stock",
@@ -16,27 +19,28 @@ const ROLE_JOBS: Partial<Record<Role, string>> = {
 /** Whether every role the supply chain needs has an organization with active staff. */
 export function OperatorPanel({ workspace }: { workspace: Workspace }) {
   const roles = ROLES.filter((role) => role !== "operator");
-  const rows = roles.map((role) => {
-    const orgs = workspace.organizations.filter((o) => o.type === role);
-    const staff = workspace.actors.filter((a) => a.role === role && a.active).length;
-    return { role, orgs: orgs.length, staff };
-  });
-  const ready = rows.filter((row) => row.staff > 0).length;
+  const rows = roles.map((role) => ({
+    role,
+    orgCount: workspace.organizations.filter((organization) => organization.type === role).length,
+    staffCount: workspace.actors.filter((actor) => actor.role === role && actor.active).length,
+  }));
+  const readyCount = rows.filter((row) => row.staffCount > 0).length;
 
   return (
     <Card className="mt-4">
       <CardHeader
         title="Consortium readiness"
-        description={`${ready} of ${rows.length} roles have an approved organization with active staff.`}
+        description={`${readyCount} of ${rows.length} roles have an approved organization with active staff.`}
       />
       <ul className="grid border-t border-border sm:grid-cols-2 lg:grid-cols-3">
-        {rows.map(({ role, orgs, staff }) => (
+        {rows.map(({ role, orgCount, staffCount }) => (
           <li key={role} className="border-b border-border last:border-0 sm:border-r">
+            {/* With an organization in place, the next step is inviting its staff. */}
             <Link
-              to={orgs ? "/console/staff" : "/console/organizations"}
+              to={orgCount ? "/console/staff" : "/console/organizations"}
               className="flex items-start gap-2.5 px-5 py-3 transition-colors duration-150 ease-out hover:bg-surface-2/60"
             >
-              {staff ? (
+              {staffCount ? (
                 <CircleCheck className="mt-0.5 size-4 shrink-0 text-success" aria-hidden />
               ) : (
                 <CircleDashed className="mt-0.5 size-4 shrink-0 text-fg-subtle" aria-hidden />
@@ -44,9 +48,7 @@ export function OperatorPanel({ workspace }: { workspace: Workspace }) {
               <span className="min-w-0">
                 <span className="block font-medium text-fg">{roleName(role)}</span>
                 <span className="block text-sm text-fg-muted">
-                  {orgs
-                    ? `${orgs} ${orgs === 1 ? "organization" : "organizations"}, ${staff} staff`
-                    : `None yet. ${ROLE_JOBS[role]}.`}
+                  {roleSummary(role, orgCount, staffCount)}
                 </span>
               </span>
             </Link>
@@ -55,4 +57,11 @@ export function OperatorPanel({ workspace }: { workspace: Workspace }) {
       </ul>
     </Card>
   );
+}
+
+/** "2 organizations, 5 staff", or what the role does when it has no organization yet. */
+function roleSummary(role: Role, orgCount: number, staffCount: number) {
+  if (!orgCount) return `None yet. ${ROLE_JOBS[role]}.`;
+  const organizations = orgCount === 1 ? "organization" : "organizations";
+  return `${orgCount} ${organizations}, ${staffCount} staff`;
 }

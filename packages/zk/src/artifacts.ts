@@ -1,3 +1,4 @@
+// Where the compiled circuit and its keys live on disk (Node only; browsers fetch them by URL).
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
@@ -14,6 +15,7 @@ export const artifacts = Object.freeze({
   verificationKey: artifact("verification_key.json"),
 });
 
+/** The parsed verification key, as `groth16.verify` takes it. */
 export function loadVerificationKey(): unknown {
   return JSON.parse(readFileSync(artifacts.verificationKey, "utf8"));
 }

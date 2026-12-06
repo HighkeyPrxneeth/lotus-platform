@@ -1,0 +1,10 @@
+[
+ {"name":"pr1-issue","file":"Prescriber.dc.html","group":"over","label":"Prescriber: issue a permit"},
+ {"name":"pr2-hand","file":"Prescriber.dc.html","state":{"view":"handover","issued":1},"group":"over","label":"Hand the permit over"},
+ {"name":"r1-home","file":"Regulator.dc.html","group":"over","label":"Safety authority: overview"},
+ {"name":"r2-detail","file":"Regulator.dc.html","state":{"tab":"recalls","detail":true},"group":"over","label":"Recall: anonymous responses"},
+ {"name":"r3-issue","file":"Regulator.dc.html","state":{"tab":"recalls","issue":"form","cls":1},"group":"over","label":"Issue a recall"},
+ {"name":"r4-hold","file":"Regulator.dc.html","state":{"tab":"recalls","issue":"confirm","cls":1,"holding":true},"group":"over","label":"Press and hold to issue"},
+ {"name":"r5-signals","file":"Regulator.dc.html","state":{"tab":"signals","open":0},"group":"over","label":"Signals: encrypted reports"},
+ {"name":"r6-regions","file":"Regulator.dc.html","state":{"tab":"regions"},"group":"over","label":"Regions: small counts hidden"}
+]

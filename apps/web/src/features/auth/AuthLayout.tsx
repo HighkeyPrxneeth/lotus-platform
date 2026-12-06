@@ -1,9 +1,11 @@
+// The shared frame of the staff sign-in, setup and invitation pages: the form on the left and,
+// on wide screens, a brand panel with three short promises on the right.
 import { FileCheck2, ShieldCheck, UserRoundX } from "lucide-react";
 import type { ReactNode } from "react";
 import { LogoMark } from "@/design";
 import { PublicLayout } from "@/app/public/PublicLayout";
 
-export interface AuthLayoutProps {
+interface AuthLayoutProps {
   title: ReactNode;
   description?: ReactNode;
   children: ReactNode;

@@ -1,8 +1,10 @@
+// A short list of what restoring an out-of-date backup loses and what it still finds again: fills
+// come back because they are found in the public feed. Text is translated.
 import { CircleCheck, CircleMinus } from "lucide-react";
 import { Card } from "@/design";
 import { useT } from "../vault-context";
 
-/** Shared by Backup and Recovery: exactly what a late backup can and can't bring back. */
+/** Shared by Backup and Recovery: exactly what an out-of-date backup can and can't bring back. */
 export function StaleBackupNote() {
   const t = useT();
   return (

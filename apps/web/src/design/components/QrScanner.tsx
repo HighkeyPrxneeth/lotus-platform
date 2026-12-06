@@ -1,3 +1,5 @@
+// A QR code reader that uses the device camera, with a text box to paste the code instead when
+// there is no camera or it is blocked.
 import { Camera, CameraOff, ClipboardPaste } from "lucide-react";
 import type { Html5Qrcode } from "html5-qrcode";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
@@ -21,10 +23,74 @@ export interface QrScannerProps {
 
 /** Why the camera didn't start, in terms a person can act on. */
 export function cameraProblem(failure: unknown, secure = globalThis.isSecureContext !== false) {
+  // Browsers allow the camera only on secure (https or localhost) pages.
   if (!secure) return "https";
+  // Browsers word a refused permission differently, so the error text is matched loosely.
   return /NotAllowed|PermissionDenied|Permission denied/i.test(String(failure))
     ? "blocked"
     : "other";
+}
+
+/**
+ * Starts the camera: the rear-facing one if the device has it, otherwise a camera whose name
+ * sounds rear-facing, otherwise the first camera. Throws the first error if there is no camera.
+ */
+async function startCamera(
+  library: typeof Html5Qrcode,
+  instance: Html5Qrcode,
+  onScan: (text: string) => void,
+) {
+  // The whole frame is read, so a dense receipt code doesn't have to fit inside a box.
+  const options = { fps: 10 };
+  try {
+    await instance.start({ facingMode: "environment" }, options, onScan, undefined);
+  } catch (failure) {
+    // A counter webcam usually has no rear-facing mode, so fall back to any camera.
+    const cameras = await library.getCameras();
+    const camera = cameras.find(({ label }) => /back|rear|environment/i.test(label));
+    if (!cameras.length) throw failure;
+    await instance.start((camera ?? cameras[0]!).id, options, onScan, undefined);
+  }
+}
+
+/** The box for typing or pasting a code by hand. Empty or blank text is not submitted. */
+function PasteForm({
+  onResult,
+  pasteLabel,
+  pastePlaceholder,
+  submitLabel,
+}: {
+  onResult: (text: string) => void;
+  pasteLabel: string;
+  pastePlaceholder: string;
+  submitLabel: string;
+}) {
+  const [pasted, setPasted] = useState("");
+
+  const submitPaste = (event: FormEvent) => {
+    event.preventDefault();
+    const value = pasted.trim();
+    if (!value) return;
+    onResult(value);
+    setPasted("");
+  };
+
+  return (
+    <form onSubmit={submitPaste} className="flex min-w-0 flex-1 gap-2">
+      <div className="min-w-0 flex-1">
+        <Input
+          aria-label={pasteLabel}
+          placeholder={pastePlaceholder}
+          value={pasted}
+          onChange={(event) => setPasted(event.target.value)}
+          leadingIcon={<ClipboardPaste aria-hidden />}
+        />
+      </div>
+      <Button type="submit" variant="secondary" disabled={!pasted.trim()}>
+        {submitLabel}
+      </Button>
+    </form>
+  );
 }
 
 /**
@@ -43,12 +109,14 @@ export function QrScanner({
   cameraBlockedLabel = "Camera access is blocked. Allow it in your browser, or paste the code below.",
   className,
 }: QrScannerProps) {
+  // The camera library finds its video box by element id. React's ids contain punctuation, so
+  // only the letters and digits are kept.
   const elementId = `qr-${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
   const [scanning, setScanning] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [pasted, setPasted] = useState("");
   const scanner = useRef<Html5Qrcode | null>(null);
 
+  // Turn the camera off when the scanner leaves the page.
   useEffect(
     () => () => {
       scanner.current?.stop().catch(() => undefined);
@@ -63,6 +131,7 @@ export function QrScanner({
       const instance = new Html5Qrcode(elementId);
       scanner.current = instance;
       setScanning(true);
+      // The camera can report the same code several times before it stops; pass on the first only.
       let handled = false;
       const onScan = (text: string) => {
         if (handled) return;
@@ -71,27 +140,13 @@ export function QrScanner({
         setScanning(false);
         onResult(text);
       };
-      // The whole frame is read, so a dense receipt code doesn't have to fit inside a box.
-      const options = { fps: 10 };
-      try {
-        await instance.start({ facingMode: "environment" }, options, onScan, undefined);
-      } catch (failure) {
-        // A counter webcam usually has no rear-facing mode, so fall back to any camera.
-        const cameras = await Html5Qrcode.getCameras();
-        const camera = cameras.find(({ label }) => /back|rear|environment/i.test(label));
-        if (!cameras.length) throw failure;
-        await instance.start((camera ?? cameras[0]!).id, options, onScan, undefined);
-      }
+      await startCamera(Html5Qrcode, instance, onScan);
     } catch (failure) {
       setScanning(false);
       const problem = cameraProblem(failure);
-      setError(
-        problem === "https"
-          ? cameraHttpsLabel
-          : problem === "blocked"
-            ? cameraBlockedLabel
-            : cameraErrorLabel,
-      );
+      if (problem === "https") setError(cameraHttpsLabel);
+      else if (problem === "blocked") setError(cameraBlockedLabel);
+      else setError(cameraErrorLabel);
     }
   };
 
@@ -100,16 +155,9 @@ export function QrScanner({
     setScanning(false);
   };
 
-  const submitPaste = (event: FormEvent) => {
-    event.preventDefault();
-    const value = pasted.trim();
-    if (!value) return;
-    onResult(value);
-    setPasted("");
-  };
-
   return (
     <div className={cn("grid gap-3", className)}>
+      {/* The camera picture. The library puts its <video> inside the box with elementId. */}
       <div
         className={cn(
           "relative overflow-hidden rounded-lg border border-border bg-black",
@@ -128,20 +176,12 @@ export function QrScanner({
             {scanLabel}
           </Button>
         )}
-        <form onSubmit={submitPaste} className="flex min-w-0 flex-1 gap-2">
-          <div className="min-w-0 flex-1">
-            <Input
-              aria-label={pasteLabel}
-              placeholder={pastePlaceholder}
-              value={pasted}
-              onChange={(event) => setPasted(event.target.value)}
-              leadingIcon={<ClipboardPaste aria-hidden />}
-            />
-          </div>
-          <Button type="submit" variant="secondary" disabled={!pasted.trim()}>
-            {submitLabel}
-          </Button>
-        </form>
+        <PasteForm
+          onResult={onResult}
+          pasteLabel={pasteLabel}
+          pastePlaceholder={pastePlaceholder}
+          submitLabel={submitLabel}
+        />
       </div>
       {error && (
         <p className="text-sm text-danger-text" role="alert">

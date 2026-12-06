@@ -1,11 +1,9 @@
-/**
- * The patient's encrypted browser vault.
- *
- * The vault holds one long-lived patient secret plus prescription permits and receipts, encrypted
- * with a key derived from the patient's passphrase and stored in IndexedDB. Recall matching and
- * Groth16 proving (see recalls.ts, proofs.ts) both run in the page, so the secret never leaves the
- * device except as guardian shares and inside the encrypted backup.
- */
+// The patient's encrypted browser vault.
+//
+// The vault holds one long-lived patient secret plus prescription permits and receipts, encrypted
+// with a key derived from the patient's passphrase and stored in IndexedDB. Recall matching and
+// Groth16 proving (see recalls.ts, proofs.ts) both run in the page, so the secret never leaves the
+// device except as guardian shares and inside the encrypted backup.
 import { commitmentAt, newPatientSecret, recoverSecret, splitSecret } from "@lotus/zk";
 import type { PublicFeed } from "@/lib/api/types";
 import { base64ToBytes, bytesToBase64 } from "@/lib/encoding";
@@ -14,9 +12,13 @@ import { keyValueStore } from "./idb";
 import { MIN_PASSPHRASE_LENGTH, deriveKey, newSalt, seal, unseal, type Sealed } from "./sealed";
 import { TextError } from "@/lib/i18n";
 
-/** Indices skipped after a restore, because codes shown after the backup left no local trace. */
+/**
+ * Indices skipped after a restore, because codes shown after the backup left no local trace. A
+ * commitment index must never be used twice, so the restored vault starts safely past them.
+ */
 export const RESTORE_INDEX_SKIP = 20;
 
+/** A prescription the patient has added, with the secret that proves it is theirs. */
 export interface VaultPermit {
   id: string;
   code: string;
@@ -37,6 +39,7 @@ export interface VaultReceipt {
   at: number;
 }
 
+/** A person holding one share of the patient's secret, for recovery. */
 export interface Guardian {
   name: string;
   /** Null once restored from a backup, which never carries shares. */
@@ -51,30 +54,39 @@ export interface GuardianArrangement {
   guardians: Guardian[];
 }
 
-export interface SentAcknowledgement {
+/** What the patient sent about a recall, so the app shows it as done. */
+interface SentAcknowledgement {
   /** Null when the ledger reported an earlier acknowledgement from this secret. */
   action: 1 | 2 | 3 | null;
   at: number;
 }
 
-export interface SentReport {
+/** A side-effect report the patient sent about a lot. */
+interface SentReport {
   id: string | null;
   severity: number | null;
   at: number;
 }
 
-export interface BackupMark {
+/** When the last backup was made and how many items it held, to tell whether it is out of date. */
+interface BackupMark {
   at: number;
   permits: number;
   receipts: number;
   codes: number;
 }
 
+/** Everything the vault holds, encrypted as one value. */
 export interface Wallet {
   version: 2;
-  /** Decimal string of the patient secret field element. */
+  /**
+   * Decimal string of the patient secret field element (a number below the size limit the proof
+   * system works with). Every commitment and nullifier is computed from it.
+   */
   secret: string;
+  /** The next unused commitment index. */
   nextIndex: number;
+  /** Every index already handed out in a counter code. */
   issuedIndices: number[];
   permits: VaultPermit[];
   receipts: VaultReceipt[];
@@ -89,10 +101,14 @@ export interface Wallet {
   createdAt: number;
 }
 
+/** What is saved in IndexedDB: the sealed wallet and the salt its key was made with. */
 interface StoredVault extends Sealed {
   salt: string;
 }
 
+/**
+ * A backup file: the wallet sealed with a key made from the patient secret (not the passphrase).
+ */
 export interface EncryptedBackup extends Sealed {
   version: 2;
   at: number;
@@ -101,11 +117,15 @@ export interface EncryptedBackup extends Sealed {
 const store = keyValueStore("lotus-private-vault");
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
+/** The unlocked vault's key, held in memory only until the vault locks or the page closes. */
 let sessionKey: CryptoKey | null = null;
+/** The chain of pending saves: each save starts only after the one before it has finished. */
 let queue: Promise<unknown> = Promise.resolve();
 
+/** Whether this browser has a vault, without needing the passphrase. */
 export const hasVault = async () => Boolean(await store.read<StoredVault>("vault"));
 
+/** Forgets the key, so the vault must be unlocked with the passphrase again. */
 export const lockVault = () => {
   sessionKey = null;
 };
@@ -117,13 +137,16 @@ export function saveVault(wallet: Wallet): Promise<Wallet> {
   const task = queue.then(async () => {
     const current = await store.read<StoredVault>("vault");
     if (!current) throw new TextError("errUnavailable");
-    await store.write("vault", { salt: current.salt, ...(await seal(key, wallet)) });
+    const sealed = await seal(key, wallet);
+    await store.write("vault", { salt: current.salt, ...sealed });
     return wallet;
   });
+  // A failed save must not block the saves queued after it.
   queue = task.catch(() => undefined);
   return task;
 }
 
+/** A fresh wallet with a new random patient secret. */
 export const newWallet = (language: Language = "en"): Wallet => ({
   version: 2,
   secret: newPatientSecret().toString(),
@@ -147,11 +170,13 @@ export async function createVault(passphrase: string, wallet = newWallet()): Pro
     throw new TextError("passphraseShort");
   const salt = newSalt();
   const key = await deriveKey(passphrase, salt);
-  await store.write("vault", { salt, ...(await seal(key, wallet)) });
+  const sealed = await seal(key, wallet);
+  await store.write("vault", { salt, ...sealed });
   sessionKey = key;
   return wallet;
 }
 
+/** Opens the vault with the passphrase and keeps its key for later saves. */
 export async function unlockVault(passphrase: string): Promise<Wallet> {
   const raw = await store.read<StoredVault>("vault");
   if (!raw) throw new TextError("errNoVault");
@@ -173,6 +198,7 @@ export async function allocateIndex(wallet: Wallet): Promise<{ wallet: Wallet; i
   return { wallet: next, index };
 }
 
+/** The code shown at the pharmacy counter (read by parsePatientCode in the console). */
 export interface CounterCode {
   v: 2;
   permitId: string;
@@ -220,6 +246,10 @@ export async function withGuardians(wallet: Wallet, names?: string[]): Promise<W
   };
 }
 
+/**
+ * The backup's AES key: the SHA-256 of the labeled patient secret. Anyone with the secret (or two
+ * guardian shares, which recover it) can make the key again; no one else can.
+ */
 async function backupKey(secret: string, usage: KeyUsage) {
   return crypto.subtle.importKey(
     "raw",
@@ -230,16 +260,17 @@ async function backupKey(secret: string, usage: KeyUsage) {
   );
 }
 
-const withoutShares = (wallet: Wallet): Wallet =>
-  wallet.guardians
-    ? {
-        ...wallet,
-        guardians: {
-          ...wallet.guardians,
-          guardians: wallet.guardians.guardians.map((guardian) => ({ ...guardian, share: null })),
-        },
-      }
-    : wallet;
+/** A copy of the wallet with every guardian share blanked out (the names stay). */
+const withoutShares = (wallet: Wallet): Wallet => {
+  if (!wallet.guardians) return wallet;
+  return {
+    ...wallet,
+    guardians: {
+      ...wallet.guardians,
+      guardians: wallet.guardians.guardians.map((guardian) => ({ ...guardian, share: null })),
+    },
+  };
+};
 
 /** A backup that only the guardian-recovered secret can open. Shares themselves are excluded. */
 export async function exportBackup(wallet: Wallet): Promise<EncryptedBackup> {
@@ -258,6 +289,7 @@ export async function exportBackup(wallet: Wallet): Promise<EncryptedBackup> {
   };
 }
 
+/** Records that a backup was just made, with how many items it held. */
 export const markBackedUp = (wallet: Wallet, at: number): Wallet => ({
   ...wallet,
   backup: {
@@ -274,6 +306,7 @@ export interface BackupStatus {
   missing: { permits: number; receipts: number; codes: number };
 }
 
+/** Whether a backup exists and, if so, what has been added since. */
 export function backupStatus(wallet: Wallet): BackupStatus {
   const { backup } = wallet;
   const missing = {
@@ -286,6 +319,7 @@ export function backupStatus(wallet: Wallet): BackupStatus {
   return { state: behind ? "behind" : "current", missing };
 }
 
+/** Reads a backup file's text. Throws a plain-language error for anything else. */
 export function parseBackup(text: string): EncryptedBackup {
   try {
     const backup = JSON.parse(text) as EncryptedBackup;
@@ -296,6 +330,7 @@ export function parseBackup(text: string): EncryptedBackup {
   throw new TextError("errNotBackup");
 }
 
+/** The wallet in a backup, or null if this secret cannot open it or it belongs to another vault. */
 async function openBackup(secret: string, backup: EncryptedBackup): Promise<Wallet | null> {
   const key = await backupKey(secret, "decrypt");
   try {
@@ -311,6 +346,7 @@ async function openBackup(secret: string, backup: EncryptedBackup): Promise<Wall
   }
 }
 
+/** Recovers the patient secret from two different guardian shares. */
 async function combineShares(shares: string[]): Promise<string> {
   if (new Set(shares).size < 2) throw new TextError("errTwoShares");
   try {
@@ -339,6 +375,7 @@ export async function restoreBackup(
 export async function importBackup(wallet: Wallet, backup: EncryptedBackup): Promise<Wallet> {
   const restored = await openBackup(wallet.secret, backup);
   if (!restored) throw new TextError("errOtherVault");
+  // One item per id. The open wallet's items come last in each list, so its copy wins.
   const unique = <T extends { id: string }>(items: T[]) => [
     ...new Map(items.map((item) => [item.id, item])).values(),
   ];
@@ -355,5 +392,7 @@ export async function importBackup(wallet: Wallet, backup: EncryptedBackup): Pro
   };
 }
 
+/** Saves the public feed on the device, so recalls can still be checked offline. */
 export const cacheFeed = (feed: PublicFeed) => store.write("feed", feed);
+/** The feed saved by cacheFeed, if any. */
 export const cachedFeed = () => store.read<PublicFeed>("feed");

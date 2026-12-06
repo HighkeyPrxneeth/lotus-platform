@@ -7,16 +7,18 @@
       name="description"
       content="Lot-level medicine traceability with private recall matching and anonymous proofs."
     />
-    <meta name="theme-color" content="#faf6ec" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#0a0b0d" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#f5f5f2" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0e1113" media="(prefers-color-scheme: dark)" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="icon" href="/icon-192.png" type="image/png" sizes="192x192" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <title>LOTUS · Medicine you can trace</title>
+    <!-- Runs before the page is drawn so the saved light or dark theme applies at once. -->
     <script src="/theme-init.js"></script>
   </head>
   <body>
+    <!-- The single page the app is built from: src/main.tsx mounts React into #root. -->
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

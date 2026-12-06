@@ -1,3 +1,5 @@
+// The Fabric contract against an in-memory stand-in for the peer: bootstrap, certificate
+// enrollment, command execution, error format and prefix-only range scans.
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { Context } from "fabric-contract-api";
@@ -107,7 +109,7 @@ describe("Lotus contract", () => {
     ]);
     const snapshot = (await contract.Snapshot(admin)) as { organizations: { name: string }[] };
     assert.deepEqual(
-      snapshot.organizations.map((o) => o.name),
+      snapshot.organizations.map((organization) => organization.name),
       ["Acme Pharma"],
     );
   });
@@ -123,7 +125,12 @@ describe("Lotus contract", () => {
   it("rejects callers whose certificate is not enrolled, until the operator enrolls it", async () => {
     const { stub, contract, admin } = await bootstrapped();
     const relay = context(stub, "Org1MSP", USER_ID);
-    await assert.rejects(contract.Snapshot(relay), /not enrolled/);
+    // Refusals carry "CODE(status): message", so the API can answer 403 or 409 as the local
+    // ledger does, rather than reporting a server fault.
+    await assert.rejects(
+      contract.Snapshot(relay),
+      /^Error: UNKNOWN_IDENTITY\(403\): .*not enrolled/,
+    );
     await assert.rejects(
       contract.EnrollIdentity(relay, "Org1MSP", USER_ID, "anonymous-relay"),
       /not enrolled/,
@@ -131,7 +138,7 @@ describe("Lotus contract", () => {
     await contract.EnrollIdentity(admin, "Org1MSP", USER_ID, "anonymous-relay");
     await assert.rejects(
       contract.EnrollIdentity(admin, "Org1MSP", USER_ID, "anonymous-relay"),
-      /already assigned/,
+      /^Error: CONFLICT\(409\): Certificate is already assigned/,
     );
     await assert.rejects(
       contract.EnrollIdentity(admin, "Org1MSP", "x509::other", "nobody"),
@@ -167,13 +174,17 @@ describe("Lotus contract", () => {
     assert.ok(stub.ranges.length > 0);
     for (const [start, end] of stub.ranges) {
       assert.ok(start.endsWith(":"), `range starts at a key prefix, got "${start}"`);
-      assert.equal(end, start + "￿");
+      // The range ends just past the prefix: its last character raised by one (":" becomes ";").
+      assert.equal(end, `${start.slice(0, -1)};`);
     }
   });
 
   it("serves only public objects and the public feed", async () => {
     const { contract, admin } = await bootstrapped();
-    await assert.rejects(contract.PublicObject(admin, "actor:operator-1"), /not public/);
+    await assert.rejects(
+      contract.PublicObject(admin, "actor:operator-1"),
+      /^Error: FORBIDDEN\(403\): Object is not public/,
+    );
     assert.equal(await contract.PublicObject(admin, "lot:missing"), null);
     const feed = (await contract.PublicFeed(admin)) as { network: string; checkedAt: number };
     assert.equal(feed.network, "lotus-test");
@@ -181,7 +192,9 @@ describe("Lotus contract", () => {
   });
 
   it("exposes exactly the transaction functions clients call", () => {
-    const names = Object.getOwnPropertyNames(Lotus.prototype).filter((n) => n !== "constructor");
+    const names = Object.getOwnPropertyNames(Lotus.prototype).filter(
+      (name) => name !== "constructor",
+    );
     assert.deepEqual(names.sort(), [
       "Bootstrap",
       "CommandResult",

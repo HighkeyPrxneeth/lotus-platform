@@ -1,11 +1,11 @@
-/**
- * What a benchmark run sends. Rounds run in this order, so the closing feed and snapshot rounds
- * read a ledger that the write rounds have grown.
- *
- * `PublicFeed` and `Snapshot` cost time in proportion to the ledger, and `lotus-smoke` keeps every
- * earlier run's state, so fixed rates would mean something different on every run. Their rates
- * are shares of the capacity probed just before the rounds start.
- */
+// What a benchmark run sends. Rounds run in this order, so the closing feed and snapshot rounds
+// read a ledger that the write rounds have grown.
+//
+// `PublicFeed` and `Snapshot` cost time in proportion to the ledger, and `lotus-smoke` keeps every
+// earlier run's state, so fixed rates would mean something different on every run. Their rates
+// are shares of the capacity probed just before the rounds start.
+
+/** Caliper worker processes; each acts as one pharmacy. */
 export const WORKERS = Number(process.env.LOTUS_BENCH_WORKERS ?? 4);
 export const DEFAULT_SECONDS = 20;
 
@@ -24,9 +24,13 @@ export type Kind =
  * - `single`: one lot per worker
  * - `pool`: `POOL_LOTS_PER_WORKER` lots per worker, cycled round robin
  */
-export type SlotSet = "shared" | "single" | "pool";
+type SlotSet = "shared" | "single" | "pool";
 
-/** Open-loop fixed rate, open-loop linear ramp, or a constant number of unfinished requests. */
+/**
+ * Open-loop fixed rate, open-loop linear ramp, or a constant number of unfinished requests.
+ * Open loop means requests go out on schedule without waiting for earlier ones to finish, so an
+ * overloaded network shows up as latency and failures rather than as a slower send rate.
+ */
 export type Rate = { tps: number } | { from: number; to: number } | { load: number };
 
 export interface Round {
@@ -48,6 +52,7 @@ export interface ReadCapacity {
   snapshotTps: number;
 }
 
+/** A round before its label and sizes are worked out. */
 interface Spec {
   kind: Kind;
   rate: Rate;
@@ -103,7 +108,8 @@ const WRITES: Spec[] = [
   },
 ];
 
-const twoPlaces = (value: number) => Math.round(value * 100) / 100;
+/** Rounds to two decimal places. */
+export const twoPlaces = (value: number) => Math.round(value * 100) / 100;
 
 /** Three fixed shares of capacity, then a ramp that ends at twice capacity. */
 const scanRounds = (kind: Kind, capacity: number, description: string): Spec[] => [
@@ -151,18 +157,24 @@ const isFill = (kind: Kind) => kind === "dispense" || kind === "dispense-batch";
 
 const fillsPerTx = ({ kind }: Spec) => (kind === "dispense-batch" ? BATCH_FILLS : 1);
 
+/** Enough transactions to last about `seconds` at the round's mean rate, split among workers. */
 const txPerWorker = ({ rate }: Spec, seconds: number) =>
   "load" in rate ? CLOSED_LOOP_TX : Math.max(1, Math.ceil((meanTps(rate) * seconds) / WORKERS));
 
+/**
+ * Every round in order. Each fill needs an unused patient commitment, so each dispense round
+ * starts where the previous one stopped in the worker's list (`commitmentOffset`).
+ */
 export function buildPlan(seconds: number, capacity: ReadCapacity): Round[] {
-  let commitments = 0;
+  let commitmentsUsed = 0;
   return [...readsBeforeWrites(capacity), ...WRITES, ...READS_AFTER_WRITES].map((spec) => {
     const fills = fillsPerTx(spec);
-    const tx = txPerWorker(spec, seconds);
-    const commitmentOffset = commitments;
-    if (isFill(spec.kind)) commitments += tx * fills;
+    const txCount = txPerWorker(spec, seconds);
+    const commitmentOffset = commitmentsUsed;
+    if (isFill(spec.kind)) commitmentsUsed += txCount * fills;
+    // For example "dispense-pool-100tps"; rounds without slots skip that part.
     const label = [spec.kind, spec.slots, spec.name].filter(Boolean).join("-");
-    return { ...spec, label, fills, txPerWorker: tx, commitmentOffset };
+    return { ...spec, label, fills, txPerWorker: txCount, commitmentOffset };
   });
 }
 
@@ -173,6 +185,7 @@ export const commitmentsPerWorker = (seconds: number) =>
     0,
   );
 
+/** A rate as the results table shows it. */
 export const rateLabel = (rate: Rate) => {
   if ("tps" in rate) return `${rate.tps}`;
   return "from" in rate ? `${rate.from} to ${rate.to}` : `${rate.load} in flight`;

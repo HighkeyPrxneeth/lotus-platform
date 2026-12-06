@@ -1,8 +1,10 @@
+// Form fields shared by the supply sheets: a quantity in base units, a lot picker and an
+// organization picker.
 import { Field, Input, Select, type SelectOption } from "@/design";
 import { formatQuantity } from "@/lib/format";
 import type { HeldLot } from "@/lib/console/supply";
 
-export interface QuantityFieldProps {
+interface QuantityFieldProps {
   label?: string;
   value: string;
   onChange: (value: string) => void;
@@ -13,6 +15,7 @@ export interface QuantityFieldProps {
   max?: bigint;
 }
 
+/** A whole-number quantity, with a "Use all" shortcut when the most that can be used is known. */
 export function QuantityField({
   label = "Quantity in base units",
   value,
@@ -22,12 +25,13 @@ export function QuantityField({
   hint,
   max,
 }: QuantityFieldProps) {
+  const eligibleHint = max !== undefined ? `${formatQuantity(max)} eligible` : undefined;
   return (
     <Field
       label={label}
       required
       error={error}
-      hint={hint ?? (max !== undefined ? `${formatQuantity(max)} eligible` : undefined)}
+      hint={hint ?? eligibleHint}
       aside={
         max !== undefined && max > 0n ? (
           <button
@@ -52,24 +56,23 @@ export function QuantityField({
   );
 }
 
-export interface LotPickerProps {
+interface LotPickerProps {
   label?: string;
   lots: HeldLot[];
   value: string;
   onChange: (lotId: string) => void;
   error?: string;
-  hint?: string;
   /** What to show under each lot, usually the eligible units. */
   describe: (held: HeldLot) => string;
 }
 
+/** Picks one of the lots this organization holds. */
 export function LotPicker({
   label = "Lot",
   lots,
   value,
   onChange,
   error,
-  hint,
   describe,
 }: LotPickerProps) {
   const options: SelectOption[] = lots.map((held) => ({
@@ -78,7 +81,7 @@ export function LotPicker({
     description: describe(held),
   }));
   return (
-    <Field label={label} required error={error} hint={hint}>
+    <Field label={label} required error={error}>
       <Select
         options={options}
         value={value}
@@ -90,6 +93,7 @@ export function LotPicker({
   );
 }
 
+/** Picks a receiving organization, showing each one's facility. */
 export function OrgPicker({
   label,
   organizations,

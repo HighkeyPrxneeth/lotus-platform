@@ -1,9 +1,12 @@
-// Turns one run's per-transaction records into the results table.
+// Turns one run's per-transaction records into the results table. Latency is from creation to
+// final status; percentiles (p50, p95: the value half, or 95%, of transactions beat) are computed
+// here because Caliper's own report has none.
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { rateLabel, type Round } from "./plan.ts";
+import { rateLabel, twoPlaces, type Round } from "./plan.ts";
 import type { CpuSample } from "./sampler.ts";
 
+/** One transaction as the workload recorded it; times are milliseconds since 1970. */
 interface TxRow {
   start: number;
   end: number;
@@ -12,6 +15,7 @@ interface TxRow {
   wrong: boolean;
 }
 
+/** What the peer counted during the round: new blocks, and transactions per validation code. */
 interface LedgerDelta {
   blocks: number;
   codes: Record<string, number>;
@@ -38,14 +42,14 @@ export interface RoundResult {
   cpu: Record<string, number>;
 }
 
+/** The value at `share` of the way through a sorted list (nearest rank), or 0 for an empty one. */
 const percentile = (sorted: readonly number[], share: number) =>
   sorted[Math.max(0, Math.ceil(sorted.length * share) - 1)] ?? 0;
 
 const mean = (values: readonly number[]) =>
   values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : 0;
 
-const round2 = (value: number) => Math.round(value * 100) / 100;
-
+/** Average CPU per container over the samples taken between `from` and `to`. */
 function cpuDuring(samples: readonly CpuSample[], from: number, to: number) {
   const inside = samples.filter((sample) => sample.at >= from && sample.at <= to);
   const names = [...new Set(inside.flatMap((sample) => Object.keys(sample.cpu)))];
@@ -65,7 +69,7 @@ export function failureCauses(dir: string) {
     round = /Started round \d+ \((.+)\)/.exec(line)?.[1] ?? round;
     const error = /Failed to perform \w+ transaction .* with error: (.*)$/.exec(line)?.[1];
     if (!error) continue;
-    const cause = causeOf(error);
+    const cause = classifyFailure(error);
     const counts = causes.get(round) ?? {};
     counts[cause] = (counts[cause] ?? 0) + 1;
     causes.set(round, counts);
@@ -73,7 +77,11 @@ export function failureCauses(dir: string) {
   return causes;
 }
 
-function causeOf(error: string) {
+/**
+ * A short name for a failure. Validation code 11 is an MVCC read conflict: the transaction read a
+ * value that another transaction changed before it was committed, so the peer rejected it.
+ */
+function classifyFailure(error: string) {
   const code = /status code: (\d+)/.exec(error)?.[1];
   if (code) return code === "11" ? "MVCC read conflict" : `validation code ${code}`;
   if (error.includes("exceeding concurrency limit")) return "peer concurrency limit";
@@ -81,6 +89,7 @@ function causeOf(error: string) {
   return error.slice(0, 80);
 }
 
+/** The figures for one round, from its workers' records and the peer's counters. */
 export function roundResult(
   dir: string,
   round: Round,
@@ -98,6 +107,7 @@ export function roundResult(
   const firstStart = Math.min(...rows.map((row) => row.start));
   const lastStart = Math.max(...rows.map((row) => row.start));
   const lastEnd = Math.max(...rows.map((row) => row.end));
+  // Send rate spans the sends; throughput spans from the first send to the last answer.
   const throughputTps = succeeded.length / ((lastEnd - firstStart) / 1000);
   return {
     label: round.label,
@@ -106,9 +116,9 @@ export function roundResult(
     succeeded: succeeded.length,
     failed: rows.length - succeeded.length,
     wrongAnswers: rows.filter((row) => row.wrong).length,
-    sendTps: round2(rows.length / ((lastStart - firstStart) / 1000)),
-    throughputTps: round2(throughputTps),
-    fillsPerSecond: round2(throughputTps * round.fills),
+    sendTps: twoPlaces(rows.length / ((lastStart - firstStart) / 1000)),
+    throughputTps: twoPlaces(throughputTps),
+    fillsPerSecond: twoPlaces(throughputTps * round.fills),
     avgMs: Math.round(mean(latencies)),
     p50Ms: percentile(latencies, 0.5),
     p95Ms: percentile(latencies, 0.95),
@@ -121,6 +131,7 @@ export function roundResult(
   };
 }
 
+/** Table column title and container name for each CPU column. */
 const CPU_COLUMNS = [
   ["chaincode", "lotus-chaincode-1"],
   ["org1 peer", "lotus-peer0-org1-1"],
@@ -149,19 +160,20 @@ export function resultsTable(results: readonly RoundResult[]) {
     "Blocks",
     ...CPU_COLUMNS.map(([name]) => `${name} CPU %`),
   ];
-  const rows = results.map((r) => [
-    r.label,
-    r.sendTps,
-    r.throughputTps,
-    r.avgMs,
-    r.p50Ms,
-    r.p95Ms,
-    r.succeeded,
-    r.failed,
-    r.validationCodes.MVCC_READ_CONFLICT ?? 0,
-    otherFailures(r),
-    r.blocks,
-    ...CPU_COLUMNS.map(([, container]) => r.cpu[container] ?? "n/a"),
+  const rows = results.map((result) => [
+    result.label,
+    result.sendTps,
+    result.throughputTps,
+    result.avgMs,
+    result.p50Ms,
+    result.p95Ms,
+    result.succeeded,
+    result.failed,
+    result.validationCodes.MVCC_READ_CONFLICT ?? 0,
+    otherFailures(result),
+    result.blocks,
+    ...CPU_COLUMNS.map(([, container]) => result.cpu[container] ?? "n/a"),
   ]);
+  // A Markdown table: header, separator, then one line per round.
   return [head, head.map(() => "---"), ...rows].map((row) => `| ${row.join(" | ")} |`).join("\n");
 }

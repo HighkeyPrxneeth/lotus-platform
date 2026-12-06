@@ -63,13 +63,14 @@ more state. Each run records the ledger size it started from. `npm run network:r
 | `register-lot-*`    | `registerLot` submit                                                         |
 | `dispense-shared-*` | `dispense` on one lot, from each worker's pharmacy with its own stock        |
 | `dispense-single-*` | `dispense` with one lot per worker                                           |
-| `dispense-pool-*`   | `dispense` with 20 lots per worker, cycled round robin                       |
+| `dispense-pool-*`   | `dispense` with 50 lots per worker, cycled round robin                       |
 | `dispense-batch-*`  | `dispenseBatch` of 25 fills in a transaction, with one lot per worker        |
 | `*-grown-*`         | The read rounds again, on the ledger the write rounds left behind            |
 
 Send rates are open loop: a worker does not wait for a transaction before sending the next one, so
-overload shows up as latency and failures. The MVCC column comes from the peer's
-`ledger_transaction_count` metric for the round, not from the client.
+overload shows up as latency and failures. An MVCC conflict is a transaction the peer rejects
+because a value it read was changed by another transaction first. The MVCC column comes from the
+peer's `ledger_transaction_count` metric for the round, not from the client.
 
 After the rounds, `reconcile.ts` compares Caliper's committed counts with the units dispensed and
 lots registered on the ledger, and the run fails if they differ.

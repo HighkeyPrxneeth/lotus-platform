@@ -1,3 +1,4 @@
+// Tests for the QR scanner. The camera library is replaced with a fake, so no real camera is used.
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";

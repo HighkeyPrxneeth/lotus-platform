@@ -1,3 +1,6 @@
+// The "Register a lot" side sheet for manufacturers. It creates a lot (product code, lot number,
+// expiry) on the ledger and issues its first units into this organization's available stock,
+// optionally with a public certificate of analysis.
 import { PackagePlus } from "lucide-react";
 import { useId, useState } from "react";
 import {
@@ -16,11 +19,12 @@ import { useCommand } from "@/lib/api/queries";
 import type { CodeNamespace, Lot, Workspace } from "@/lib/api/types";
 import { quantityError } from "@/lib/console/supply";
 import { useAttachment } from "@/lib/console/use-documents";
+import { endOfDay } from "@/lib/format";
 import { useForm, type FormErrors } from "@/lib/console/use-form";
 import { FileField } from "../supply/FileField";
 import { QuantityField } from "../supply/fields";
 
-type Values = {
+type RegisterLotValues = {
   namespace: CodeNamespace;
   code: string;
   name: string;
@@ -29,13 +33,48 @@ type Values = {
   quantity: string;
 };
 
-const namespaces: { value: CodeNamespace; label: string; description: string }[] = [
+/** The coding systems a product code can come from. */
+const codeNamespaces: { value: CodeNamespace; label: string; description: string }[] = [
   { value: "NDC", label: "NDC", description: "US National Drug Code" },
   { value: "GTIN", label: "GTIN", description: "Global Trade Item Number" },
   { value: "LOCAL", label: "LOCAL", description: "Your internal product code" },
 ];
 
-const endOfDay = (date: string) => Math.floor(new Date(`${date}T23:59:59`).getTime() / 1000);
+/** True when this organization already registered the same product code and lot number. */
+function alreadyRegistered(workspace: Workspace, values: RegisterLotValues) {
+  return workspace.lots.some(
+    (lot) =>
+      lot.manufacturerId === workspace.user.orgId &&
+      lot.namespace === values.namespace &&
+      lot.code === values.code.trim() &&
+      lot.lotNumber === values.lotNumber.trim(),
+  );
+}
+
+function registerLotErrors(
+  values: RegisterLotValues,
+  workspace: Workspace,
+): FormErrors<RegisterLotValues> {
+  const errors: FormErrors<RegisterLotValues> = {};
+  if (!values.code.trim()) errors.code = "Enter the product code.";
+  if (!values.name.trim()) errors.name = "Enter the medicine name and strength.";
+  if (!values.lotNumber.trim()) errors.lotNumber = "Enter the lot number on the pack.";
+  else if (alreadyRegistered(workspace, values))
+    errors.lotNumber = "You already registered this product and lot.";
+  if (!values.expiry) errors.expiry = "Choose the expiry date.";
+  // The lot expires at the end of the chosen day (in seconds), so compare in milliseconds.
+  else if (endOfDay(values.expiry) * 1000 <= Date.now())
+    errors.expiry = "Expiry must be in the future.";
+  const quantity = quantityError(values.quantity);
+  if (quantity) errors.quantity = quantity;
+  return errors;
+}
+
+function submitLabel(uploading: boolean, committing: boolean) {
+  if (uploading) return "Storing certificate…";
+  if (committing) return "Committing…";
+  return "Register lot";
+}
 
 function RegisterForm({
   workspace,
@@ -53,33 +92,13 @@ function RegisterForm({
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState<unknown>(null);
 
-  const form = useForm<Values>(
+  const form = useForm<RegisterLotValues>(
     { namespace: "NDC", code: "", name: "", lotNumber: "", expiry: "", quantity: "" },
-    (values) => {
-      const errors: FormErrors<Values> = {};
-      if (!values.code.trim()) errors.code = "Enter the product code.";
-      if (!values.name.trim()) errors.name = "Enter the medicine name and strength.";
-      if (!values.lotNumber.trim()) errors.lotNumber = "Enter the lot number on the pack.";
-      else if (
-        workspace.lots.some(
-          (lot) =>
-            lot.manufacturerId === workspace.user.orgId &&
-            lot.namespace === values.namespace &&
-            lot.code === values.code.trim() &&
-            lot.lotNumber === values.lotNumber.trim(),
-        )
-      )
-        errors.lotNumber = "You already registered this product and lot.";
-      if (!values.expiry) errors.expiry = "Choose the expiry date.";
-      else if (endOfDay(values.expiry) * 1000 <= Date.now())
-        errors.expiry = "Expiry must be in the future.";
-      const quantity = quantityError(values.quantity);
-      if (quantity) errors.quantity = quantity;
-      return errors;
-    },
+    (values) => registerLotErrors(values, workspace),
   );
 
-  const submit = async (values: Values) => {
+  // The certificate (if any) is stored first, so the lot can point at it when it is registered.
+  const submit = async (values: RegisterLotValues) => {
     setUploadError(null);
     let documentId: string | undefined;
     if (certificate) {
@@ -124,7 +143,7 @@ function RegisterForm({
         <div className="grid grid-cols-[112px_1fr] gap-3">
           <Field label="Namespace" required>
             <Select
-              options={namespaces}
+              options={codeNamespaces}
               value={form.values.namespace}
               onValueChange={(value) => form.set("namespace", value as CodeNamespace)}
             />
@@ -177,7 +196,7 @@ function RegisterForm({
           loading={uploading || command.isPending}
           leadingIcon={<PackagePlus aria-hidden />}
         >
-          {uploading ? "Storing certificate…" : command.isPending ? "Committing…" : "Register lot"}
+          {submitLabel(uploading, command.isPending)}
         </Button>
       </div>
     </div>

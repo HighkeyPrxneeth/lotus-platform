@@ -1,8 +1,10 @@
+// Helpers for prescription permits and the products they cover, for the prescriber's screens.
 import type { Lot, Permit } from "@/lib/api/types";
 import { nowSeconds } from "@/lib/format";
 
 export type PermitState = "active" | "exhausted" | "expired";
 
+/** A permit is used up once its balance is zero, and expired from its expiry second onward. */
 export function permitState(permit: Permit, now = nowSeconds()): PermitState {
   if (BigInt(permit.balance) === 0n) return "exhausted";
   return permit.expiry <= now ? "expired" : "active";
@@ -14,6 +16,7 @@ export const permitStateLabels: Record<PermitState, string> = {
   expired: "Expired",
 };
 
+/** One product (a medicine code in a code system), with how many of its lots are registered. */
 export interface Product {
   key: string;
   name: string;
@@ -23,6 +26,7 @@ export interface Product {
   recalledLots: number;
 }
 
+/** Identifies a product by its code system and code, such as "NDC 12345-678". */
 export const productKey = (item: { namespace: string; code: string }) =>
   `${item.namespace} ${item.code}`;
 

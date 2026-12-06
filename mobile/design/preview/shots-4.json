@@ -1,0 +1,8 @@
+[
+ {"name":"ph1-pack","file":"Pharmacy.dc.html","group":"pharmacy","label":"Counter: scan the pack"},
+ {"name":"ph2-blocked","file":"Pharmacy.dc.html","state":{"step":"blocked"},"group":"pharmacy","label":"Recalled lot blocked"},
+ {"name":"ph3-review","file":"Pharmacy.dc.html","state":{"step":"review","checksDone":4},"group":"pharmacy","label":"Automatic checks"},
+ {"name":"ph4-done","file":"Pharmacy.dc.html","state":{"step":"done"},"group":"pharmacy","label":"Receipt: hand over"},
+ {"name":"ph5-ship","file":"Pharmacy.dc.html","state":{"tab":"incoming","ship":0,"slide":62},"group":"pharmacy","label":"Slide to accept stock"},
+ {"name":"ph6-stock","file":"Pharmacy.dc.html","state":{"tab":"stock"},"group":"pharmacy","label":"Stock by lot"}
+]
