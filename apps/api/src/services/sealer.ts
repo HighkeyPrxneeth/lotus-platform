@@ -9,6 +9,12 @@ import { RELAY_ACTOR } from "../ledger/local.ts";
 const SEAL_BATCH = 200;
 
 /**
+ * Error codes that mean the ledger itself can't be reached, not that one lot failed. Every other
+ * lot would wait out the same timeout, so the pass ends and the next one tries again.
+ */
+const LEDGER_UNREACHABLE = new Set(["FIREFLY_UNAVAILABLE", "COMMIT_UNKNOWN"]);
+
+/**
  * Folds pending fills into their lots' trees. It polls a small dedicated query rather than the
  * public feed, so it stays cheap as the ledger grows and also seals fills it didn't see go past,
  * such as those made before a restart. A failed seal is retried on the next pass; sealing a fill
@@ -49,7 +55,8 @@ export class Sealer {
   /**
    * Groups the pending fills by lot and seals each lot's fills in batches, one command at a time.
    * A lot whose seal fails is left for the next pass while the other lots carry on; the first
-   * failure is then reported, once every lot has had its turn.
+   * failure is then reported, once every lot has had its turn. If the ledger can't be reached at
+   * all, the pass ends straight away.
    */
   private async sealPending() {
     const commitmentsByLot = new Map<string, string[]>();
@@ -63,6 +70,7 @@ export class Sealer {
       try {
         await this.sealLot(lotId, commitments);
       } catch (error) {
+        if (LEDGER_UNREACHABLE.has((error as { code?: string })?.code ?? "")) throw error;
         failures.push(error);
       }
     }
