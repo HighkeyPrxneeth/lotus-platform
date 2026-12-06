@@ -197,6 +197,8 @@ export class FabricLedger implements Ledger {
   private readonly orgNames = new Map<string, string>();
   /** The end of the enrollment queue (see enrollIdentity). */
   private enrollmentQueue: Promise<unknown> = Promise.resolve();
+  /** Pool certificates the ledger reported as already assigned; they are never offered again. */
+  private readonly takenCertificates = new Set<string>();
   private cachedFeed: { at: number; value: Promise<PublicFeed> } | null = null;
   private cachedStatus: { at: number; value: Promise<LedgerHealth> } | null = null;
 
@@ -409,17 +411,28 @@ export class FabricLedger implements Ledger {
   enrollIdentity(operator: Actor, actor: Actor): Promise<void> {
     const task = this.enrollmentQueue.then(async () => {
       if (this.config.identities[actor.id]) return;
-      const identity = this.unusedPoolIdentity(actor);
       const contract = await this.connection.contract(operator);
-      // A refusal here (operator authority, an unknown actor, a certificate already in use) is the
-      // server's own fault, not the invitee's, so it is left as a server fault and logged.
-      await contract.submitTransaction(
-        "EnrollIdentity",
-        identity.mspId,
-        fabricIdentityString(identity.certificate),
-        actor.id,
-      );
-      this.connection.saveIdentity(actor.id, identity);
+      // A certificate gateway.json lists as spare may already be assigned on the ledger (after
+      // gateway.json was restored from a backup, say). The chaincode then refuses it, and the next
+      // spare certificate is tried. Any other refusal (operator authority, an unknown actor) is
+      // the server's own fault, not the invitee's, so it is left as a server fault and logged.
+      while (true) {
+        const identity = this.unusedPoolIdentity(actor);
+        try {
+          await contract.submitTransaction(
+            "EnrollIdentity",
+            identity.mspId,
+            fabricIdentityString(identity.certificate),
+            actor.id,
+          );
+        } catch (error) {
+          if (!/Certificate is already assigned/.test(failureText(error))) throw error;
+          this.takenCertificates.add(identity.certificate);
+          continue;
+        }
+        this.connection.saveIdentity(actor.id, identity);
+        return;
+      }
     });
     this.enrollmentQueue = task.catch(() => {});
     return task;
@@ -431,9 +444,10 @@ export class FabricLedger implements Ledger {
    * manufacturers and distributors are Org2MSP, everyone else Org1MSP.
    */
   private unusedPoolIdentity(actor: Actor) {
-    const used = new Set(
-      Object.values(this.config.identities).map((identity) => identity.certificate),
-    );
+    const used = new Set([
+      ...Object.values(this.config.identities).map((identity) => identity.certificate),
+      ...this.takenCertificates,
+    ]);
     const mspId = ["manufacturer", "distributor"].includes(actor.role) ? "Org2MSP" : "Org1MSP";
     const identity = this.config.identityPool?.find(
       (candidate) => candidate.mspId === mspId && !used.has(candidate.certificate),
