@@ -48,7 +48,11 @@ test("inserting leaves matches building from the full list", () => {
 });
 
 test("a path deeper than the circuit's MAX_DEPTH is refused instead of padded wrongly", () => {
-  // One leaf past a full 16-level tree makes a 17-level tree. Building it takes a few seconds.
-  const tree = new LotMerkleTree(Array.from({ length: 2 ** MAX_DEPTH + 1 }, (_, i) => i + 1));
+  // A 17-level tree where leaf 0 has a sibling at every level. Hashing 2^16 + 1 real leaves would
+  // take seconds, and path() reads only the layers, so they are written directly.
+  const tree = new LotMerkleTree();
+  tree.layers = Array.from({ length: MAX_DEPTH + 2 }, (_, level) =>
+    level === MAX_DEPTH + 1 ? [1n] : [1n, 2n],
+  );
   assert.throws(() => tree.path(0), /deeper than the proof circuit supports/);
 });
