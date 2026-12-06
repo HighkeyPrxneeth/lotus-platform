@@ -257,5 +257,7 @@ test("a pending fill written with a leading zero is skipped, not allowed to bloc
     lotId: lot.id,
     commitments: [padded, commitment],
   });
-  assert.equal(result.sealed, 1, "the plain fill is sealed; the padded one is left alone");
+  assert.equal(result.sealed, 1, "the plain fill is sealed; the padded one is not");
+  // The padded entry is removed, or the sealer would name it again on every pass.
+  assert.equal(await world.repo.get(`pending:${lot.id}:${padded}`), null);
 });

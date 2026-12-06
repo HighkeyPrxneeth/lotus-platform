@@ -40,12 +40,15 @@ export async function seal({ state, actor, payload, now }: CommandContext): Prom
     `A seal names between 1 and ${MAX_SEAL} commitments.`,
   );
   // A fill named twice is sealed once. A commitment not written plainly (a leading zero, say) is
-  // skipped like a stale one: dispense refuses those, and one already stored on a ledger must not
-  // stop the rest of the lot from being sealed.
-  const uniqueCommitments = [...new Set(commitments as string[])].filter((value) =>
-    FIELD_DECIMAL.test(value),
-  );
-  const ordered = uniqueCommitments.sort(byNumericValue);
+  // never sealed: dispense refuses those, and one already stored on a ledger must not stop the rest
+  // of the lot. Its pending entry is removed, or the sealer would name it again on every pass.
+  const uniqueCommitments = [...new Set(commitments as string[])];
+  for (const value of uniqueCommitments.filter((value) => !FIELD_DECIMAL.test(value))) {
+    const key = pendingKey(lot.id, value);
+    if (await state.get<PendingLeaf>(key)) state.delete(key);
+  }
+  const plainCommitments = uniqueCommitments.filter((value) => FIELD_DECIMAL.test(value));
+  const ordered = plainCommitments.sort(byNumericValue);
 
   let segment = lot.currentSegment;
   let tree = (await state.get<TreeSegment>(treeKey(lot.id, segment))) || emptySegment();
@@ -79,7 +82,8 @@ export async function seal({ state, actor, payload, now }: CommandContext): Prom
     state.delete(key);
     sealed++;
   }
-  // Nothing new was sealed (a stale list), so nothing is written.
+  // Nothing new was sealed (a stale list), so no tree or root is written. (The command itself is
+  // still recorded, under its request id.)
   if (!sealed) return { sealed };
   saveTreeAndRoot();
   state.event("FillsSealed", { lotId: lot.id, sealed });
