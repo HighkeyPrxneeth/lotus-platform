@@ -125,13 +125,25 @@ function buildContext(config: Config, db: DatabaseSync, ledger: Ledger): AppCont
  * 5. The built web app, when there is one.
  * 6. The error handler last, so it catches errors from everything above.
  */
+/**
+ * Rejects JSON bodies with a field named toString or valueOf, anywhere. Such a field makes
+ * String(), template strings and Number() throw when the server reads a value as text or a number
+ * (`{"token": {"toString": 1}}`), which would surface as a server fault rather than bad input.
+ * The body parser answers the thrown error with a 400.
+ */
+function refuseConversionOverrides(key: string, value: unknown): unknown {
+  if (key === "toString" || key === "valueOf")
+    throw new Error(`A request field may not be named "${key}".`);
+  return value;
+}
+
 function buildExpressApp(context: AppContext): Express {
   const { config, db } = context;
   const app = express();
   // Drops the "X-Powered-By: Express" header, which only helps an attacker identify the server.
   app.disable("x-powered-by");
   app.use(securityHeaders);
-  app.use(express.json({ limit: "8mb" }));
+  app.use(express.json({ limit: "8mb", reviver: refuseConversionOverrides }));
   app.use("/api", rateLimit(), sessionMiddleware(db));
   for (const routes of ROUTERS) app.use("/api", routes(context));
   app.use("/api", apiNotFound);

@@ -46,3 +46,17 @@ test("rule and HTTP errors still reach the client with their own status, code an
     body: { error: { code: "DRAFT_ID_TAKEN", message: "Taken." } },
   });
 });
+
+test("a request field that overrides toString is refused as bad input, not a server fault", async (t) => {
+  const { startService } = await import("./support/harness.ts");
+  const logged = t.mock.method(console, "error", () => {});
+  const { base } = await startService(t);
+  // { toString: 1 } makes String() throw on the server, wherever a field is read as text.
+  const response = await fetch(`${base}/api/join`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Origin: base },
+    body: JSON.stringify({ token: { toString: 1 }, password: "Staff-test-passphrase-123" }),
+  });
+  assert.equal(response.status, 400);
+  assert.equal(logged.mock.callCount(), 0, "nothing for the server log");
+});
