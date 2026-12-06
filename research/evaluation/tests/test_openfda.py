@@ -131,7 +131,7 @@ def test_fetch_ndc_maps_identity_and_returns_none_when_missing(monkeypatch):
     assert openfda.fetch_ndc("missing") is None
 
 
-def test_main_writes_both_replay_copies(tmp_path, monkeypatch, capsys):
+def test_main_writes_the_research_copy_and_keeps_the_web_sample(tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(openfda, "ROOT", tmp_path / "evaluation")
     monkeypatch.setattr(openfda, "REPO", tmp_path)
     events = [
@@ -164,15 +164,38 @@ def test_main_writes_both_replay_copies(tmp_path, monkeypatch, capsys):
         "events": events,
         "ndc_directory": [{"product_ndc": "1111-2222", "generic_name": "1111-2222"}],
     }
-    for path in (
-        tmp_path / "evaluation" / "data" / "out" / "fda-replay.json",
-        tmp_path / "apps" / "web" / "src" / "generated" / "fda-replay.json",
-    ):
-        assert json.loads(path.read_text()) == expected
-        assert path.read_text() == json.dumps(expected, indent=2)
+    research_copy = tmp_path / "evaluation" / "data" / "out" / "fda-replay.json"
+    assert json.loads(research_copy.read_text()) == expected
+    assert research_copy.read_text() == json.dumps(expected, indent=2)
+    # Without --replace-web-sample the web app's sample, which the browser journeys and the
+    # demo rely on, is left alone.
+    assert not (tmp_path / "apps").exists()
+    report = (
+        "Wrote 2 recall events and 1 NDC records to:\n"
+        f"  {research_copy}\n"
+        "The web app still shows its sample; add --replace-web-sample to use these instead.\n"
+    )
+    assert capsys.readouterr().out == report * 2
+
+
+def test_main_replaces_the_web_sample_when_asked(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(openfda, "ROOT", tmp_path / "evaluation")
+    monkeypatch.setattr(openfda, "REPO", tmp_path)
+    events = [{"recall_number": "R1", "product_ndc": ["1111-2222"]}]
+    monkeypatch.setattr(openfda, "fetch_enforcement", lambda limit, classification: events)
+    monkeypatch.setattr(openfda, "fetch_ndc", lambda ndc: {"product_ndc": ndc})
+    monkeypatch.setattr(sys, "argv", ["openfda.py", "--replace-web-sample"])
+
+    openfda.main()
+
+    research_copy = tmp_path / "evaluation" / "data" / "out" / "fda-replay.json"
+    web_sample = tmp_path / "apps" / "web" / "src" / "data" / "fda-replay.json"
+    assert web_sample.read_text() == research_copy.read_text()
+    assert json.loads(web_sample.read_text())["events"] == events
     assert capsys.readouterr().out == (
-        "Wrote 2 recall events and 1 NDC records\n"
-        "Wrote 2 recall events and 1 NDC records\n"
+        "Wrote 1 recall events and 1 NDC records to:\n"
+        f"  {research_copy}\n"
+        f"  {web_sample}\n"
     )
 
 
