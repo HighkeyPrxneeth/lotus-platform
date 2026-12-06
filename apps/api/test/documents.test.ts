@@ -1,6 +1,7 @@
 // Tests for document downloads: what a HEAD request (headers only) reads.
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import type { LocalLedger } from "../src/ledger/local.ts";
 import { staffWorkspace, startService } from "./support/harness.ts";
 
 test("HEAD answers a document's recorded digest without reading or decrypting its bytes", async (t) => {
@@ -28,8 +29,7 @@ test("HEAD answers a document's recorded digest without reading or decrypting it
   assert.notEqual(get.status, 200, "a full download still decrypts and checks the bytes");
 });
 
-test("a document's digest comes from the ledger record, not the API's own copy", async (t) => {
-  t.mock.method(console, "error", () => {});
+test("a stored digest that disagrees with the ledger record is refused, not served", async (t) => {
   const { base, service } = await startService(t);
   const { staff } = await staffWorkspace(base);
   const upload = await staff.Manufacturer.call("/documents", {
@@ -38,12 +38,37 @@ test("a document's digest comes from the ledger record, not the API's own copy",
     public: true,
     base64: Buffer.from("Verified laboratory certificate").toString("base64"),
   });
-  // Change the API's own copy of the digest; the ledger's record is what counts.
-  service.db.prepare("UPDATE documents SET digest=? WHERE id=?").run("0".repeat(64), upload.id);
-
   const head = await fetch(`${base}/api/documents/${upload.id}`, { method: "HEAD" });
-  assert.equal(head.headers.get("x-content-sha256"), upload.digest);
-  const get = await fetch(`${base}/api/documents/${upload.id}`);
-  assert.equal(get.status, 200, "the bytes still match the ledger's digest");
-  assert.equal(await get.text(), "Verified laboratory certificate");
+  assert.equal(head.headers.get("x-content-sha256"), upload.digest, "the ledger's digest");
+
+  // Change the API's own copy of the digest: the two no longer describe the same file.
+  service.db.prepare("UPDATE documents SET digest=? WHERE id=?").run("0".repeat(64), upload.id);
+  for (const method of ["HEAD", "GET"])
+    assert.equal((await fetch(`${base}/api/documents/${upload.id}`, { method })).status, 409);
+});
+
+test("a ledger record whose owner no longer matches the stored file is not served", async (t) => {
+  const { base, service } = await startService(t);
+  const { staff } = await staffWorkspace(base);
+  const upload = await staff.Manufacturer.call("/documents", {
+    name: "batch-record.txt",
+    mime: "text/plain",
+    public: false,
+    base64: Buffer.from("Private batch record").toString("base64"),
+  });
+  // A record overwritten by another organization, as a ledger may already hold: made public and
+  // claimed by the distributor.
+  const { repository } = service.ledger as LocalLedger;
+  const record = repository.read<Record<string, unknown>>(`document:${upload.id}`)!;
+  const distributor = await staff.Distributor.call("/workspace");
+  repository.write(`document:${upload.id}`, {
+    ...record,
+    public: true,
+    ownerOrgId: distributor.user.orgId,
+  });
+
+  const anonymous = await fetch(`${base}/api/documents/${upload.id}`);
+  assert.equal(anonymous.status, 409);
+  const body = (await anonymous.json()) as { error: { code: string } };
+  assert.equal(body.error.code, "DOCUMENT_MISMATCH");
 });

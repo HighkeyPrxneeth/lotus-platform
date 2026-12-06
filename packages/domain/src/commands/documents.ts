@@ -39,6 +39,15 @@ export async function registerDocument({
     document.cid = payload.cid;
     document.ciphertextDigest = payload.ciphertextDigest;
   }
+  // A document is registered once. Without this, anyone allowed to register documents could
+  // overwrite another organization's record (its digest, owner or public flag), since document ids
+  // appear in the public feed.
+  fail(
+    !(await state.get(`document:${document.id}`)),
+    "DOCUMENT_EXISTS",
+    "A document with this ID is already registered.",
+    409,
+  );
   state.put(`document:${document.id}`, document);
   return { document };
 }

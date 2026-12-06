@@ -19,6 +19,7 @@ const MAX_BASE64_LENGTH = 7_500_000;
 
 interface DocumentRow {
   id: string;
+  ownerOrgId: string | null;
   name: string;
   digest: string;
   bytes: Uint8Array;
@@ -93,6 +94,14 @@ export function documentRoutes({ db, ledger, ipfs, vault }: AppContext): Router 
       // Anonymous report uploads share this table but are never served here.
       if (!row || row.anonymous || !record)
         throw new DomainError("DOCUMENT_NOT_FOUND", "Document is unavailable.", 404);
+      // The ledger record must still describe the file stored here. A record that was registered
+      // again over the original (another owner, or another digest) is not trusted for access.
+      if (record.ownerOrgId !== row.ownerOrgId || record.digest !== row.digest)
+        throw new DomainError(
+          "DOCUMENT_MISMATCH",
+          "This document's ledger record does not match the stored file.",
+          409,
+        );
       if (!mayRead(record, req.user))
         throw new DomainError("FORBIDDEN", "This document is restricted.", 403);
       // Always a download, never shown inline, and the file name is reduced to safe characters.
