@@ -15,6 +15,9 @@ const MAX_SEAL = 200;
 /** Orders decimal strings by their numeric value ("9" before "10"). */
 const byNumericValue = (a: string, b: string): number => (BigInt(a) < BigInt(b) ? -1 : 1);
 
+/** Up to 78 decimal digits, leading zeros allowed: the shape every named commitment must have. */
+const DIGITS = /^[0-9]{1,78}$/;
+
 /**
  * Folds pending fills into the lot's tree. The caller names the fills because a range scan would
  * be re-run when Fabric validates this transaction, and any fill arriving meanwhile would then
@@ -32,12 +35,16 @@ export async function seal({ state, actor, payload, now }: CommandContext): Prom
     Array.isArray(commitments) &&
       commitments.length > 0 &&
       commitments.length <= MAX_SEAL &&
-      commitments.every((value) => typeof value === "string" && FIELD_DECIMAL.test(value)),
+      commitments.every((value) => typeof value === "string" && DIGITS.test(value)),
     "INVALID_SEAL",
     `A seal names between 1 and ${MAX_SEAL} commitments.`,
   );
-  // A fill named twice is sealed once.
-  const uniqueCommitments = [...new Set(commitments as string[])];
+  // A fill named twice is sealed once. A commitment not written plainly (a leading zero, say) is
+  // skipped like a stale one: dispense refuses those, and one already stored on a ledger must not
+  // stop the rest of the lot from being sealed.
+  const uniqueCommitments = [...new Set(commitments as string[])].filter((value) =>
+    FIELD_DECIMAL.test(value),
+  );
   const ordered = uniqueCommitments.sort(byNumericValue);
 
   let segment = lot.currentSegment;

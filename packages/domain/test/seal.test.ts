@@ -242,3 +242,20 @@ test("fills sealed after the recall can still respond", async () => {
   );
   assert.equal(result.accepted, true);
 });
+
+test("a pending fill written with a leading zero is skipped, not allowed to block its lot", async () => {
+  const world = await World.create();
+  const { pharmacy, prescriber, lot } = await stockedPharmacy(world);
+  const issued = await world.issuePermit(prescriber, "10");
+  const commitment = commitmentAt(newPatientSecret(), 0).toString();
+  await world.dispense(pharmacy, lot.id, issued, "1", BigInt(commitment));
+  // Dispense refuses padded commitments, but a ledger may still hold one; it must not block sealing.
+  const padded = `0${commitmentAt(newPatientSecret(), 7)}`;
+  await world.repo.put(`pending:${lot.id}:${padded}`, { lotId: lot.id, commitment: padded });
+
+  const result = await world.run(RELAY, "seal", {
+    lotId: lot.id,
+    commitments: [padded, commitment],
+  });
+  assert.equal(result.sealed, 1, "the plain fill is sealed; the padded one is left alone");
+});
