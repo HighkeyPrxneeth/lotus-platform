@@ -2,11 +2,17 @@
 
 Writes:
   research/evaluation/data/out/fda-replay.json   replay events for the regulator dashboard
-  apps/web/src/data/fda-replay.json              same file, replacing the web app's sample
+  apps/web/src/data/fda-replay.json              with --replace-web-sample only: the same file,
+                                                 replacing the sample the web app shows
+
+The web app's sample notices are what the care browser journey and the demo seed expect (their
+lot numbers match seeded lots), so replace them only on purpose; `git checkout
+apps/web/src/data/fda-replay.json` brings the sample back.
 
 Needs network access to api.fda.gov, so it is not part of `npm run research`.
 
 Usage:  python research/evaluation/openfda.py --limit 50 [--classification "Class I"]
+                                              [--replace-web-sample]
 """
 from __future__ import annotations
 
@@ -46,6 +52,9 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--limit", type=int, default=50)
     ap.add_argument("--classification", default=None)
+    ap.add_argument("--replace-web-sample", action="store_true",
+                    help="also overwrite apps/web/src/data/fda-replay.json, the sample the browser "
+                         "journeys and demo expect")
     args = ap.parse_args()
 
     events = fetch_enforcement(args.limit, args.classification)
@@ -55,11 +64,18 @@ def main() -> None:
     payload = {"source": "openFDA drug enforcement + NDC directory", "sample": False, "events": events, "ndc_directory": directory}
     out = ROOT / "data" / "out"
     out.mkdir(parents=True, exist_ok=True)
+    targets = [out / "fda-replay.json"]
     # The web app imports apps/web/src/data/fda-replay.json (the replay and import screens).
-    for path in (out / "fda-replay.json", REPO / "apps" / "web" / "src" / "data" / "fda-replay.json"):
+    if args.replace_web_sample:
+        targets.append(REPO / "apps" / "web" / "src" / "data" / "fda-replay.json")
+    for path in targets:
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps(payload, indent=2))
-    print(f"Wrote {len(events)} recall events and {len(directory)} NDC records")
+    print(f"Wrote {len(events)} recall events and {len(directory)} NDC records to:")
+    for path in targets:
+        print(f"  {path}")
+    if not args.replace_web_sample:
+        print("The web app still shows its sample; add --replace-web-sample to use these instead.")
 
 
 if __name__ == "__main__":
