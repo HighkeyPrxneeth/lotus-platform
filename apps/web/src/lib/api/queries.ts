@@ -1,6 +1,12 @@
 // React hooks for API data, built on TanStack Query: a library that fetches, caches and refreshes
 // server data, so screens showing the same data share one request and one cached copy.
-import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
+import {
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type Query,
+  type QueryClient,
+} from "@tanstack/react-query";
 import * as api from "./endpoints";
 import type { AuthResult, FdaEvent, Session } from "./types";
 
@@ -95,9 +101,15 @@ export const useReport = (id: string | undefined) =>
  * Drops every cached answer except the session itself: decrypted reports, receipts, drafts,
  * invitations, the workspace and the rest. Called whenever the signed-in person changes or leaves
  * (signing out, signing in, an expired session), so nothing private outlives its session.
+ *
+ * `keep` is the query whose failure revealed an expired session. It stays, in its error state:
+ * removing it while a screen still shows it would make that screen fetch it again, fail again
+ * and loop. The next sign-in drops it with the rest.
  */
-export function dropStaffCaches(client: QueryClient) {
-  client.removeQueries({ predicate: (query) => query.queryKey[0] !== queryKeys.session[0] });
+export function dropStaffCaches(client: QueryClient, keep?: Query<unknown, unknown, unknown>) {
+  client.removeQueries({
+    predicate: (query) => query.queryKey[0] !== queryKeys.session[0] && query !== keep,
+  });
 }
 
 /**

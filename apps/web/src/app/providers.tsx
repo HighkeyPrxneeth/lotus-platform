@@ -14,7 +14,7 @@ import type { Session } from "@/lib/api/types";
 export function createQueryClient() {
   const client: QueryClient = new QueryClient({
     queryCache: new QueryCache({
-      onError: (error) => {
+      onError: (error, failedQuery) => {
         // An expired staff session surfaces on whichever query runs first. Clearing the user lets
         // the console redirect to sign-in instead of showing a broken page, and the session's
         // cached answers go with it.
@@ -22,7 +22,7 @@ export function createQueryClient() {
           client.setQueryData<Session>(queryKeys.session, (current) =>
             current ? { ...current, user: null, csrf: null } : current,
           );
-          dropStaffCaches(client);
+          dropStaffCaches(client, failedQuery);
         }
       },
     }),

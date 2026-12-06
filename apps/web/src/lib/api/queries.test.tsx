@@ -58,7 +58,7 @@ describe("cached staff answers", () => {
     expect(cachedKeys(client)).toEqual(["session"]);
   });
 
-  it("are all dropped when a request finds the session has expired", async () => {
+  it("are dropped when a request finds the session has expired, all but the failed request", async () => {
     const client = createQueryClient();
     seedStaffCaches(client);
 
@@ -70,7 +70,10 @@ describe("cached staff answers", () => {
       })
       .catch(() => undefined);
 
-    expect(cachedKeys(client)).toEqual(["session"]);
+    // The failed request stays (in its error state) so a screen still showing it does not refetch
+    // in a loop; it holds no answer, and the next sign-in drops it.
+    expect(cachedKeys(client)).toEqual(["session", "audit"]);
+    expect(client.getQueryData(queryKeys.audit)).toBeUndefined();
     expect(client.getQueryData(queryKeys.session)).toMatchObject({ user: null, csrf: null });
   });
 });
