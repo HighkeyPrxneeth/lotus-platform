@@ -22,3 +22,19 @@ test("one lot whose seal fails does not stop the other lots being sealed", async
   await assert.rejects(new Sealer(ledger, 0).flush(), /lot-a cannot be sealed/);
   assert.deepEqual(sealedLots, ["lot-b"]);
 });
+
+test("a seal that fails on the timer is logged, not silently dropped", async (t) => {
+  const logged = t.mock.method(console, "error", () => {});
+  const ledger = {
+    pendingFills: async () => [{ lotId: "lot-a", commitment: "1" }],
+    run: async () => {
+      throw new Error("lot-a cannot be sealed");
+    },
+  } as unknown as Ledger;
+  const sealer = new Sealer(ledger, 5);
+  sealer.start();
+  await new Promise((resolve) => setTimeout(resolve, 60));
+  await sealer.stop();
+  assert.ok(logged.mock.callCount() >= 1);
+  assert.match(String(logged.mock.calls[0]!.arguments.join(" ")), /lot-a cannot be sealed/);
+});

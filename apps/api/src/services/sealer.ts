@@ -28,7 +28,10 @@ export class Sealer {
   /** Starts sealing on a timer; an interval of 0 or less turns the timer off. */
   start() {
     if (this.intervalMs <= 0) return;
-    this.timer = setInterval(() => void this.flush().catch(() => {}), this.intervalMs);
+    // A failed pass is retried on the next tick, but logged so a lot that keeps failing is seen.
+    const pass = () =>
+      this.flush().catch((error) => console.error("LOTUS: sealing failed; retrying:", error));
+    this.timer = setInterval(() => void pass(), this.intervalMs);
     // unref: the timer alone does not keep the process running.
     this.timer.unref();
   }
