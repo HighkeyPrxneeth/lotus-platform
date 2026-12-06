@@ -45,6 +45,8 @@ export class Sealer {
 
   /**
    * Groups the pending fills by lot and seals each lot's fills in batches, one command at a time.
+   * A lot whose seal fails is left for the next pass while the other lots carry on; the first
+   * failure is then reported, once every lot has had its turn.
    */
   private async sealPending() {
     const commitmentsByLot = new Map<string, string[]>();
@@ -53,11 +55,22 @@ export class Sealer {
       commitments.push(commitment);
       commitmentsByLot.set(lotId, commitments);
     }
+    const failures: unknown[] = [];
     for (const [lotId, commitments] of commitmentsByLot) {
-      for (let start = 0; start < commitments.length; start += SEAL_BATCH) {
-        const batch = commitments.slice(start, start + SEAL_BATCH);
-        await this.ledger.run(RELAY_ACTOR, "seal", { lotId, commitments: batch }, randomUUID());
+      try {
+        await this.sealLot(lotId, commitments);
+      } catch (error) {
+        failures.push(error);
       }
+    }
+    if (failures.length > 0) throw failures[0];
+  }
+
+  /** Seals one lot's pending fills, at most SEAL_BATCH per command. */
+  private async sealLot(lotId: string, commitments: string[]) {
+    for (let start = 0; start < commitments.length; start += SEAL_BATCH) {
+      const batch = commitments.slice(start, start + SEAL_BATCH);
+      await this.ledger.run(RELAY_ACTOR, "seal", { lotId, commitments: batch }, randomUUID());
     }
   }
 
